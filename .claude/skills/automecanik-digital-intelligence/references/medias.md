@@ -28,6 +28,7 @@ Niveaux selon `capability-acceptance` (L0 documentée … L4 opérationnelle). R
 | Fabrique média du backend | `backend/src/modules/media-factory/`, drapeau `MEDIA_FACTORY_ENABLED` (`media-factory.flag.ts`, éteint par défaut) | L1, module non chargé en DEV (drapeau absent) ; tests unitaires présents | lire seulement ; ne jamais activer le drapeau (GO de Marwane) |
 | Voix de synthèse | `media-factory/services/tts.service.ts` (Azure Speech, clé requise) | payant, non prouvé | hors production ; rendu muet à la place, comme le précédent ci-dessus |
 | Générateurs d'images ou de vidéos externes | `workspaces/marketing/fafa-media-factory/prompts/higgsfield/` | payant (crédits), connecteur en lecture seule | conception seulement (prompts), jamais d'appel |
+| Images fabriquées par Codex | abonnement de Marwane, demande écrite par le 08 (§7, « Image fabriquée ») | non prouvé (L0) | une vraie photo de départ permise par le §7, avec sa description, ou une description seule pour une pièce neuve ; jamais la photo d’un concurrent ni d’un article vendu ; aucun service payant en plus |
 | Images fixes et carrousels | aucun chemin dédié ; candidats existants : image fixe d'une composition Remotion, capture d'un rendu HTML par Playwright (déjà présent dans le dépôt) | non prouvé (L0) | la mission autorisée essaie le candidat en DEV sans installation : réussi ⇒ preuve et fichiers ; échoué ⇒ conception, motif écrit |
 | Skills de la fabrique | `workspaces/marketing/.claude/skills/` : `creative-pattern-extractor` (analyse), `fafa-script-generator` (script), `fafa-remotion-template-planner` (composition et charge de rendu), `fafa-video-prompt-builder` (prompts), `fafa-brand-safety-reviewer` (gates G1–G7) | L0 (instructions) ; chargés depuis `workspaces/marketing/` | lire le SKILL.md concerné et le suivre, ne pas le recopier |
 | Gates vidéo | `backend/src/modules/media-factory/services/video-gates.service.ts` | L1 (tests unitaires présents) | revue par `fafa-brand-safety-reviewer`, verdict proposé, jamais un drapeau d'approbation |
@@ -102,8 +103,8 @@ déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque 
    vérification et limites. Garder les alertes et consignes critiques visibles sans média.
    Ne pas répéter le comparatif R1, imposer l’achat ou généraliser couple, intervalle,
    cause, référence, emplacement ou geste. Préserver #diagnostic-rapide et /diagnostic-auto.
-5. **Image**. Photo autorisée de la référence pour le produit vendu. Illustration IA
-   générique explicitement signalée seulement. Une seule variante établie suffit pour
+5. **Image**. Photo autorisée de la référence pour le produit vendu. Image fabriquée
+   par IA : seulement dans les conditions du §7. Une seule variante établie suffit pour
    une vue unique. Décrire les indices, le cadrage et les contours à préserver sur mobile.
    Pour un geste ou emplacement, exiger application identifiée, vue d’ensemble avec repère fixe
    et détail concordant du même montage. L’application et la vue où le véhicule se reconnaît
@@ -133,7 +134,7 @@ la limite et conserver le texte. Lire le résultat pour la relecture et le résu
 dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
 
 - Par usage renseigner `pg_id`, `role` (R1 ou R3), `section`, `intention`, `application`,
-  `question`, `sources` (liste de `{id,version}`), `choix` (texte, image ou video),
+  `question`, `sources` (liste de `{id,version}`), `choix` (texte, garder, image ou video),
   `motif`, `vigilance`, `action` et `test` lecteur. Pour le texte préciser le
   `manque` éventuel. Pour une autre forme non publiée, garder le texte et décrire le brief.
 - Pour un média, relever `actif` (identifiant), `original` et `fichier` (SHA-256 du parent
@@ -143,11 +144,10 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
   `annotations` (interface). Si `comparaison`, renseigner `variantes`. Si `localisation`,
   fournir `repere` et confirmer `memeMontage`. Vidéo selon les champs du
   [contrôle](../scripts/verifier-medias.mjs). Une déclaration ne remplace aucune preuve.
-- Regrouper les besoins équivalents entre sections et rôles. Justifier chaque usage
-  d’un original partagé. Recadrage et compression gardent leur filiation. Une ressemblance
-  ne justifie ni fusion ni suppression. À décision inchangée réutiliser sa provenance
+- Regrouper les besoins équivalents entre sections et rôles. Recadrage et compression
+  gardent leur filiation. Une ressemblance ne justifie ni fusion ni suppression. À décision inchangée réutiliser sa provenance
   sans écriture, tâche ou coût. Sur changement revoir seulement l’usage dépendant.
-  Même original à deux emplacements : seulement recadré, avec la raison dans `recadrage`.
+  Même original à deux emplacements, R1 et R3 réunies : refusé, même recadré (§7).
   Avant la remise, inscrire dans le bloc le choix de chaque emplacement, `section` portant son nom
   (R1 : HERO, TYPES ; R3 : HERO, S1, S2, S3, S4_DEPOSE, S4_REPOSE), en `attente` tant que Marwane n’a pas répondu.
   Le contrôle ne valide aucun nouvel usage. Ne jamais promouvoir une URL, réinitialiser
@@ -200,12 +200,15 @@ Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne 
 | démontage | la zone à regarder, l’ancien joint | l’emplacement, le couple ou le nombre de tours sur un autre montage |
 | remontage | un seul geste, la main et la pièce | l’emplacement, le couple ou le nombre de tours sur un autre montage |
 | panne | le signe visible, en gros plan | la cause |
+| usure | la face usée, en gros plan, à côté de la neuve si possible | l’épaisseur restante, la cause |
 | voyant | le symbole, dessiné par la page | la cause |
 | diagnostic | le constat et le point à contrôler | le résultat du contrôle |
 | erreur à éviter | bon et mauvais état côte à côte | que l’erreur explique le symptôme |
 | intervalle | sans image : donnée de la page | — |
 
-Une image par question, sans quota. Pas deux fois la même vue sur une page.
+Une image par question, sans quota. **Une image ne sert qu’une fois** pour la page gamme et la page conseils
+réunies, même recadrée (Marwane, 31 décembre 2026, 20:02 UTC). L’image de partage (OG) n’est pas
+comptée ; les autres contrôles valent pour elle. En double, le contrôle garde l’usage approuvé, sinon celui de R1.
 
 **Neuf ou non, selon le cas.** « neuf et pour certain cas uniquement soyez intelligent au lieu appliquer a la
 lettre » (Marwane, 24 décembre 2026, 12:40 UTC ; précise sa demande du 23 décembre, 20:58 UTC). Là où le client
@@ -216,16 +219,72 @@ démontage ou à la comparaison. Une photo trop sombre pour lire la pièce ne se
 
 ### Où chercher, dans cet ordre
 
-1. **L’existant** : dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
-2. **Nos prises**, photo et vidéo pendant la même séance, en large et en vertical.
-3. **Une photo sous licence libre**, sauf CC BY-SA. Noter auteur, licence, adresse et date du relevé. Les
+**L’image en ligne d’abord.** « garder images originale et ameliorer quand neccessaire » (Marwane, 31 décembre 2026,
+21:11 UTC). Dire pour chaque bloc ce qui est servi aujourd’hui, puis : garder, améliorer, ou rien n’existait.
+Améliorer seulement si l’image est trop petite, montre la mauvaise pièce, un texte faux, un prix ou un délai, ou si ses droits
+sont refusés. La remplaçante se compare à elle côte à côte, à la taille affichée, téléphone et ordinateur, et une personne qui
+ne l’a pas choisie la juge meilleure. Sinon l’image en ligne reste. L’ancien fichier n’est jamais supprimé, et le
+retour est prêt avant la pose.
+
+Les images d’origine des gammes sont à Marwane (« image a moi stocker sur s3 », 31 décembre 2026, 21:13 UTC) : chercher d’abord
+l’original en grand, puis Codex peut l’améliorer (netteté, fond, lumière, forme intacte).
+Ce sont des images de gamme, pas la photo d’un article vendu, qui ne se refait jamais. Toute autre image d’origine
+inconnue ne se donne à aucun outil d’images sans avis du 18.
+
+Bloc vide ou image à améliorer : « on prend de vraie photo bien expliquer pour les bloc et on reproduit en
+amelorant » (Marwane, 31 décembre 2026, 21:36 UTC). Choisir la vraie photo qui explique le mieux le bloc, puis Codex la refait en
+mieux. Si la photo est déjà nette et claire, elle sert telle quelle.
+
+1. **L’existant** : image servie, dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
+2. **Nos photos** : originaux des gammes, prises, photo et vidéo pendant la même séance, en large et en vertical.
+3. **Une photo sous licence libre**, sauf CC BY-SA. Noter auteur (même pour CC0), licence, adresse et date du relevé. Les
    auteurs se citent sur une page « Crédits photos », liée en bas de page, pas sur l’image ni dans la légende.
-4. **Un schéma ou un symbole**, quand une photo ne montre pas le détail.
-5. **Une illustration IA signalée** (§6, étape 5). Jamais pour une pièce vendue, un geste ou une panne.
+4. **Une image refaite par Codex** à partir d’une vraie photo (2 ou 3), dans les conditions ci-dessous.
+5. **Un schéma ou un symbole**, quand une image ne montre pas le détail.
+
+**Image fabriquée.** Décisions de Marwane du 31 décembre 2026 (20:41, 20:45 et 21:36 UTC), qui permettent
+de fabriquer l’image d’une pièce. La ligne
+« Visuel généré par IA », sous l’image, suit l’avis de Codex (18) et le oui de Marwane (21:05 UTC).
+
+- **Photo de départ** : une vraie photo, à nous ou sous CC0, domaine public ou CC BY avec sa version. La liste est
+  complète : une autre licence demande l’avis du 18 et un changement de cette règle. Jamais une photo de
+  `rack-images`. La joindre, avec une description écrite : ce que l’image explique, ce qui ne change pas, ce qui
+  s’améliore. Auteur et licence se citent aussi pour l’image refaite. Aucun lien à ouvrir.
+- Toute autre photo, celles des meilleurs résultats Google comprises, s’étudie et ne se joint pas : on en retient
+  l’idée du plan. Sans photo de départ, seule une pièce neuve, sans défaut ni geste, peut se fabriquer d’après une
+  description ; une usure, un diagnostic ou un geste, jamais (avis de Codex, 11). Pour toute pièce fabriquée, le
+  relecteur confirme sur le rendu qu’elle est neuve, seule, sans défaut ni geste (`neuveSansGeste`).
+- **Deux images refaites d’après la même photo comptent pour une seule**, R1 et R3 réunies. De même pour une photo
+  gardée et sa version refaite : noter `photoDepart` aussi pour une photo posée telle quelle.
+- **Usure, panne, diagnostic, geste de dépose ou de pose, erreur à éviter** : la pièce, le défaut, le geste, les mains
+  et leur position restent ceux de la photo de départ. Seuls la netteté, la lumière, le fond et le cadrage
+  s’améliorent. Le 11 relit le rendu face à la photo de départ, note chaque détail changé (`ecartsDepart`), puis signe
+  `relecture11` pour ces deux fichiers. Un détail changé sur la pièce, le défaut ou le geste, ou un doute : garder la
+  vraie photo ou le texte en ligne. Le pilote vérifie dans le dossier de la gamme que la fabrication et l’avis du 11
+  viennent de deux sessions distinctes et portent sur les mêmes fichiers. Deux noms différents ne suffisent pas. Sans
+  cette preuve, garder la photo réelle ou le texte. Marwane voit toutes les
+  images, une par une, refus compris avec leur raison, à côté de la photo de départ et de cette liste. D’après Codex (11),
+  son choix ne remplace pas la relecture : une image refusée pour la sécurité ne part pas en ligne. Une pièce montrée usée ou abîmée suit cette règle, même
+  classée « pièce ».
+- **Interdit de reproduire la photo d’un article vendu**, la nôtre comme celle d’un autre marchand. Une fiche
+  produit ne sert pas non plus de modèle à décrire. Les `referencesReelles` servent alors à contrôler la forme et
+  le geste : guides, constructeurs, fabricants.
+- Pièce générique, sans marque, référence ni logo. Elle ne sert jamais de photo d’un article sur la fiche produit,
+  dans le panier ou dans un flux marchand.
+- Un relecteur indépendant compare le rendu final, ses recadrages, sa légende et les précautions avant et après
+  aux sources du §6. Pour tout geste ou emplacement, vérifier l’application, le repère et le même montage. Aucune
+  compatibilité, mesure ou conclusion de panne déduite de l’image. Le 11 qualifie tout fait de sécurité et toute
+  valeur chiffrée. Codex relit toute incidence sur la sécurité, y compris pièce, usure, montage et précaution
+  retirée (P52). Consigner la version relue. Si la preuve manque, garder le texte et ses alertes.
+- Ne pas employer « image d’illustration ». Avant diffusion, le 18 apprécie le contexte. Si le visuel réaliste peut
+  passer pour une prise de vue authentique d’un objet réel ou plausible, afficher « Visuel généré par IA » à
+  proximité immédiate, clairement et de façon accessible dès la première exposition. Écarter tout visuel trompeur
+  sur la référence, la quantité ou la compatibilité. Conserver et vérifier les marques d’origine IA dans chaque
+  fichier, versions légères comprises.
 
 L’image du catalogue reste avec l’article vendu, sa marque et sa référence : conditions générales TecAlliance
-(GTC 3.2, 1er avril 2026, §2.1.2.5 à 2.1.2.9). Dans un guide, même détourée ou sans marque : non, et le contrôle
-la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime s’il dit autre chose. Chercher le
+(GTC 3.2, 1er avril 2026, §2.1.2.5 à 2.1.2.9). Dans un guide, même détourée, sans marque ou refaite : non, et le
+contrôle la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime s’il dit autre chose. Chercher le
 catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
 
 Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
@@ -250,8 +309,8 @@ principe de cadrage, jamais l’image.
 - Face utile vers le lecteur ; un gros plan par explication, relié à sa vue d’ensemble.
 - Retouches : exposition, couleurs, détourage, recadrage, texte étranger effacé. Géométrie intacte.
   La marque imprimée sur la pièce réelle peut rester.
-- Fichier au moins aussi large que son affichage. Repères, flèches et mesures écrits par la page, avec les
-  couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
+- **Nette** : fichier au moins aussi large que son affichage, jamais agrandi, arrêt sur image compris.
+  Repères, flèches et mesures écrits par la page, avec les couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
 
 Pour la vidéo, filmer le même geste cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
 
@@ -266,10 +325,18 @@ nomme la pièce, sans mots-clés ajoutés. Relire avec `.claude/prompts/_shared/
 
 Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (booléen), `vehiculePrise` (privé),
 `provenance` (catalogue, prise, libre, schema, generee), `referencesReelles` (trois au moins), `preuvePiece`,
-`auteur`, `licence`, `licenceLe`, `momentVideo`, `retouche`, `nePasConclure`, `reemploiVideo`. `verifier-medias.mjs` refuse une proposition nouvelle
-si `vehiculeVisible` n’est pas `false`, si `type`, `provenance` ou `preuvePiece` manque, si moins de trois
+`auteur`, `licence`, `licenceLe`, `momentVideo`, `retouche`, `nePasConclure`, `reemploiVideo`,
+`largeur` et `affichee` (pixels du fichier et de son plus grand affichage). `enLigne` (adresse de l’image servie avant, ou
+« aucune ») ; si elle est remplacée, `remplacement` (pourquoi) et `planche` (l’avant et l’après côte à côte, et qui les a regardés). Image
+d’origine gardée : `choix` « garder », avec `enLigne` et `motif`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
+`auteur`, `relecteur`, `neuveSansGeste` (`true`, pour une pièce ou un contenu livré), `signalementIA` (« Visuel généré par IA », ou « avis du 18 » et sa référence s’il en dispense) et `photoDepart` (adresse ou fichier, ou « aucune »).
+Avec une photo de départ : `droitsDepart` (« à nous » ou la licence), `creditDepart` (auteur, sauf « à nous » ; « inconnu » admis
+pour CC0 et domaine public) et `empreinteDepart` (SHA-256 du fichier de départ). Pour une usure, un diagnostic ou un geste, en plus :
+`ecartsDepart` et `relecture11` (« conforme, qui, date, source » et les 8 premiers signes de `empreinteDepart`, « rendu » et ceux de `fichier`).
+`verifier-medias.mjs` refuse une proposition nouvelle si `vehiculeVisible` n’est pas `false`, si `type`, `provenance` ou `preuvePiece` manque, si moins de trois
 références sont notées, si `provenance` vaut `catalogue`, si `auteur` ou `licence` manque pour une licence libre, si la licence est CC BY-SA,
-ou si une image générée montre une pièce, un contenu livré, un démontage, un remontage ou une panne.
+si le fichier est moins large que son affichage, si l’image d’avant n’est pas notée ou est remplacée sans comparaison, ou si un champ d’une image fabriquée manque ou si son auteur
+est aussi son relecteur.
 
 Montrer à Marwane la vraie page ou la maquette validée de ce rôle, en 1440 et 390 px, jamais une mise en
 page refaite pour l’occasion. Dire la source, les droits et ce qui reste à photographier. Un accord sur le style
