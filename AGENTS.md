@@ -20,8 +20,9 @@ Signaler toute protection ou capacité manquante avant l’action concernée.
 éditoriale R1 ou R3, même « améliore cet article » ou « prépare un visuel »,
 charger `automecanik-digital-intelligence` et lire
 [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
-et les §4 et 7. Étudier les meilleures vidéos de la gamme avant le plan.
-En tirer des idées sans reprendre leurs images. Identifier la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+et les §4 et 7. Étudier les meilleures vidéos avant le plan d’une page ou d’un film.
+Pour une image seule, voir le §7. Chaque bloc et chaque scène choisit ses propres
+références, images ou vidéos. Ne reprendre aucune capture. Identifier la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
 avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
 Hors demande éditoriale ou vidéo de gamme, ne pas lancer ce contrôle. Aucun rendu automatique.
 

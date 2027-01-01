@@ -154,16 +154,61 @@ function captureVideo(d) {
     d.photoDepart,
     d.choix === "image" && d.actif,
     d.choix === "garder" && d.enLigne,
-  ].some((v) => {
-    if (!text(v)) return false;
-    if (/\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v)) return true;
-    return (
-      adresse(v) &&
+  ].some(estLienVideo);
+}
+
+function estLienVideo(v) {
+  if (!text(v)) return false;
+  return (
+    /\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v) ||
+    (adresse(v) &&
       /(^|\.)(youtu\.be|youtube\.com|vimeo\.com|tiktok\.com)$/i.test(
         new URL(v).hostname,
-      )
-    );
-  });
+      ))
+  );
+}
+
+function dateReleve(date, maintenant) {
+  return (
+    text(date) &&
+    /^\d{4}-\d\d-\d\d$/.test(date) &&
+    Date.parse(date) <= maintenant &&
+    new Date(date).toISOString().slice(0, 10) === date
+  );
+}
+
+// L'inspiration est une observation. Elle ne sert ni de fichier de départ ni de preuve de droits.
+function imagesEtudiees(pgId, etude, maintenant) {
+  const images = new Set();
+  if (
+    !Number.isSafeInteger(pgId) ||
+    etude?.pg_id !== pgId ||
+    !Array.isArray(etude.images)
+  )
+    return images;
+  for (const i of etude.images) {
+    if (
+      i?.niveau === "vue" &&
+      text(i.source) &&
+      (adresse(i.source) || sha(i.source)) &&
+      !estLienVideo(i.source) &&
+      i.capture !== true &&
+      i.momentVideo == null &&
+      dateReleve(i.date, maintenant) &&
+      text(i.observation)
+    )
+      images.add(i.source);
+  }
+  return images;
+}
+
+function inspirationEtudiee(plan, vues, images) {
+  // Les premiers dossiers ne référençaient que des vidéos.
+  if (plan.typeInspiration === "image") return images.has(plan.inspiration);
+  return (
+    (plan.typeInspiration === undefined || plan.typeInspiration === "video") &&
+    vues.has(cleVideo(plan.inspiration))
+  );
 }
 
 // Le minutage reste dans le relevé privé. Un titre ou des sous-titres ne prouvent aucun plan.
@@ -202,10 +247,7 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
       v.vues < 0 ||
       !text(v.moment) ||
       !/^(?:\d+:)?\d+:[0-5]\d$/.test(v.moment) ||
-      !text(v.date) ||
-      !/^\d{4}-\d\d-\d\d$/.test(v.date) ||
-      !(Date.parse(v.date) <= maintenant) ||
-      new Date(v.date).toISOString().slice(0, 10) !== v.date
+      !dateReleve(v.date, maintenant)
     )
       continue;
     if (!vues.has(cle)) vues.set(cle, v.langue);
@@ -220,7 +262,7 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
   };
 }
 
-function correspondance(d, etude, vues) {
+function correspondance(d, etude, vues, images) {
   const visuel = d.choix === "garder" ? d.enLigne : d.fichier;
   return (
     Array.isArray(etude.plans) &&
@@ -231,7 +273,7 @@ function correspondance(d, etude, vues) {
         norm(p.section) === norm(d.section) &&
         p.visuel === visuel &&
         p.capture === false &&
-        vues.has(cleVideo(p.inspiration)) &&
+        inspirationEtudiee(p, vues, images) &&
         [p.passage, p.detail, p.idee].every(text),
     )
   );
@@ -516,10 +558,11 @@ function defauts(d, refuses) {
 
 function choixImages(role, pgId, inventaire, etude, maintenant) {
   const { vues, manque } = controlerEtude(pgId, etude, maintenant);
+  const referencesImages = imagesEtudiees(pgId, etude, maintenant);
   const plan = (d) =>
     captureVideo(d)
       ? "capture vidéo"
-      : !manque && !correspondance(d, etude, vues)
+      : !manque && !correspondance(d, etude, vues, referencesImages)
         ? "passage, détail et inspiration du visuel"
         : null;
   const refuses = new Set(
@@ -755,14 +798,22 @@ function lireEtude(dir) {
 }
 
 if (import.meta.main) {
-  if (["--etude", "--avant-rendu"].includes(process.argv[2])) {
+  if (
+    ["--etude", "--etude-images", "--avant-rendu"].includes(process.argv[2])
+  ) {
     const dir = process.argv[3];
     const { pg_id } = JSON.parse(
       readFileSync(join(dir, "mesures.json"), "utf8"),
     );
     const etude = lireEtude(dir);
-    const { vues, manque } = controlerEtude(pg_id, etude);
-    const erreurs = manque ? [manque] : [];
+    const maintenant = Date.now();
+    const { vues, manque } = controlerEtude(pg_id, etude, maintenant);
+    const images = imagesEtudiees(pg_id, etude, maintenant);
+    const erreurs = [];
+    if (process.argv[2] === "--etude-images") {
+      if (!images.size && !vues.size)
+        erreurs.push("image ou vidéo étudiée pour le bloc");
+    } else if (manque) erreurs.push(manque);
     if (!manque && process.argv[2] === "--avant-rendu") {
       if (
         !text(etude.presentation) ||
@@ -774,7 +825,7 @@ if (import.meta.main) {
             sha(s?.imageCle) &&
             s.capture === false &&
             s.droits === "verifies" &&
-            vues.has(cleVideo(s.inspiration)) &&
+            inspirationEtudiee(s, vues, images) &&
             [s.vue, s.duree, s.texte, s.preuve].every(text),
         )
       )
@@ -783,7 +834,7 @@ if (import.meta.main) {
         );
     }
     console.log(
-      `Gamme ${pg_id}, ${vues.size} vidéos documentées. ${erreurs.join(", ") || "Contrôle documentaire uniquement."}`,
+      `Gamme ${pg_id}, ${vues.size} vidéos et ${images.size} images documentées. ${erreurs.join(", ") || "Contrôle documentaire uniquement."}`,
     );
     if (erreurs.length) process.exitCode = 1;
   } else if (process.argv[2] === "--remise") {

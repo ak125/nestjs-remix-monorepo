@@ -126,8 +126,9 @@ devient une archive.
   même « améliore cet article » ou « prépare un visuel », charger
   `automecanik-digital-intelligence` et lire [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
   et les §4 et 7. Après l’inventaire, étudier les meilleures vidéos de la gamme
-  avant le plan. Inspiration seulement, aucune capture à reprendre ni à fournir
-  à un générateur. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+  avant le plan de page ou de film. Pour une image seule, suivre le §7.
+  Séparer les références de chaque scène et de chaque bloc. Une image ou une
+  vidéo peut inspirer l’un, l’autre ou les deux. Aucune capture à reprendre. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
   avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
   Aucun rendu automatique. Une correction technique relève du domaine de code
   concerné. Clarifier si le périmètre reste ambigu.

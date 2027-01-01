@@ -943,6 +943,45 @@ test("étude avant conception et remise, preuves par gamme, langue et vidéo dis
   assert.ok(rendre(page, trois, { etude: null }).manques.length);
   assert.deepEqual(rendre([], trois, { titre: true, etude: null }).manques, []);
 });
+const referenceImage = {
+  source: "https://photo.example/portee.jpg",
+  niveau: "vue",
+  date: "2026-12-30",
+  observation: "Un profil montre les deux lèvres du joint",
+};
+
+test("une photo étudiée suffit au cadrage du bloc sans scène ni photo de départ", () => {
+  const etude = etudePour(page);
+  etude.images = [referenceImage];
+  etude.plans[0].inspiration = referenceImage.source;
+  etude.plans[0].typeInspiration = "image";
+  assert.deepEqual(rendre(page, trois, { etude }).manques, []);
+  for (const champs of [
+    { niveau: "inaccessible" },
+    { date: "2099-01-01" },
+    { observation: "" },
+    { capture: true },
+    { source: "https://youtu.be/abcd" },
+  ]) {
+    const image = { ...referenceImage, ...champs };
+    etude.images = [image];
+    etude.plans[0].inspiration = image.source;
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+});
+test("la référence observée ne remplace ni le type ni la preuve du visuel", () => {
+  const etude = etudePour(page);
+  const plan = etude.plans[0];
+  for (const typeInspiration of ["image", "inconnu"]) {
+    plan.typeInspiration = typeInspiration;
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+  plan.typeInspiration = "image";
+  plan.inspiration = referenceImage.source;
+  etude.images = [referenceImage];
+  plan.visuel = referenceImage.source;
+  assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+});
 test("le plan lie le passage et le visuel exact à une idée observée", () => {
   for (const champs of [
     { visuel: "périmé" },
@@ -1003,10 +1042,12 @@ test("dossier réel en ligne de commande, du relevé à la remise et aux images 
     "```json medias\n" + JSON.stringify(page) + "\n```\n",
   );
   verifier(1, "--etude", dir);
+  verifier(1, "--etude-images", dir);
   verifier(1, "--remise", "R3", dir);
   verifier(0, "--remise", "R3", dir, "--titre");
   enregistrer();
   verifier(0, "--etude", dir);
+  verifier(0, "--etude-images", dir);
   assert.match(verifier(0, "--remise", "R3", dir), /manque : rien/);
   verifier(1, "--avant-rendu", dir);
   e.presentation = "Planche montrée, journal du lot";
@@ -1034,6 +1075,41 @@ test("dossier réel en ligne de commande, du relevé à la remise et aux images 
   e.scenes = [scene];
   enregistrer();
   verifier(0, "--avant-rendu", dir);
+  // Le film a son propre choix. Aucun besoin des visuels de la page pour le rendre.
+  e.images = [referenceImage];
+  e.scenes = [
+    { ...scene, typeInspiration: "image", inspiration: referenceImage.source },
+  ];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  verifier(0, "--remise", "R3", dir);
+  // Sens inverse : photo pour la page et vidéo pour le film, sans autre lien.
+  e.scenes = [scene];
+  e.plans[0].inspiration = referenceImage.source;
+  e.plans[0].typeInspiration = "image";
+  enregistrer();
+  verifier(0, "--remise", "R3", dir);
+  verifier(0, "--avant-rendu", dir);
+  e.scenes = [
+    { ...scene, typeInspiration: "image", inspiration: referenceImage.source },
+  ];
+  e.plans = [];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  verifier(1, "--remise", "R3", dir);
+  e.images = [];
+  enregistrer();
+  verifier(1, "--avant-rendu", dir);
+  e.images = [referenceImage];
+  const imagesSeules = { pg_id: e.pg_id, images: e.images };
+  writeFileSync(
+    join(dir, "08-medias.md"),
+    "```json videos\n" + JSON.stringify(imagesSeules) + "\n```\n",
+  );
+  verifier(0, "--etude-images", dir);
+  verifier(1, "--etude", dir);
+  verifier(1, "--avant-rendu", dir);
+  verifier(1, "--remise", "R3", dir);
   e.videos[0].url = "https://youtu.be/abcd";
   e.videos[1].url = "https://www.youtube.com/watch?v=abcd&t=30";
   enregistrer();

@@ -205,6 +205,7 @@ ou une description Google seuls, le relevé suffit. Le contrôle, depuis la raci
 Hors titre ou description seuls, commencer par l’étude des meilleures vidéos de la gamme
 ([médias §4](medias.md)). Le contrôle de remise relit `json videos` dans `08-medias.md`
 et refuse toute image de bloc sans passage, détail et idée reliés au visuel exact.
+Une idée peut venir d’une image ou d’une vidéo étudiée. Le choix reste indépendant des scènes du film.
 Il lit le bloc `json medias` de `00-existant.md` et `mesures.json`, et rend une ligne à recopier en tête
 de `06-remise.md` et du message de remise. Il échoue si un emplacement n'a ni image ni raison écrite, si
 la page n'a aucune image, ou si le relevé manque ou date de plus de 90 jours. Il vérifie que le travail

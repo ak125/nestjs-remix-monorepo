@@ -38,7 +38,9 @@ Ces interdits sont tenus par la relecture humaine ; G5 ne les détecte pas en V1
 - ❌ Committer / publier / réutiliser **en sortie** un asset source (frame, cut, montage, texte écran) — l'analyse éphémère `/watch` est OK, sa sortie n'entre jamais dans un brief / script / manifest
   - Même sous licence libre, aucune capture à poser, retoucher ou transmettre à un générateur.
     Pour R1/R3 et les vidéos de gamme, étudier les meilleures vidéos avant conception.
-    Rattacher l’idée et le moment observé au dossier de gamme selon le §4 de
+    Une vidéo peut inspirer une image de bloc, une photo peut inspirer une scène.
+    Choisir les sources de chaque volet séparément. Rattacher l’idée et le moment observé
+    au dossier de gamme selon les §4 et 7 de
     [la méthode médias](../../../../../.claude/skills/automecanik-digital-intelligence/references/medias.md).
 - ❌ Recopier un script de trop près : tournures, enchaînement des phrases, texte écran
 - ❌ Reprendre montage **frame-by-frame** — plans / cadrages / durées / séquence, **même rebrandé AutoMecanik** (rebrand non opposable, voir Contrat)

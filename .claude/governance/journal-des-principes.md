@@ -242,8 +242,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
   Pour les pages R1/R3 et les vidéos de gamme, la conception commence par l'étude des
   meilleures vidéos de la gamme après inventaire. En retenir les idées sans reprendre leurs
-  images, même comme entrée d'un générateur. Justifier chaque visuel par le passage et le
-  détail qu'il éclaire. Montrer les images clés avant le rendu vidéo. Les titres seuls et les
+  images, même comme entrée d'un générateur. L'image de bloc et la vidéo finale se conçoivent
+  séparément. Chaque bloc ou scène peut s'inspirer d'une image ou d'une vidéo, commune ou
+  différente. Justifier le visuel par le passage et le détail qu'il éclaire. Montrer les
+  images clés originales avant le rendu vidéo. Les titres seuls et les
   corrections urgentes de sécurité conservent leur circuit. Source, décision de l'owner du
   1er janvier 2027 sur les vidéos et les images de bloc.
   L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :

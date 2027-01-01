@@ -52,16 +52,22 @@ le registre (décision 319).
 
 ## 4. Vidéos
 
-**Première étape créative par gamme, pour la vidéo, les images et les pages R1/R3.**
+**Volet vidéo et étude préalable des pages de gamme R1/R3.** Pour une image seule, suivre le §7.
 Après identification du rôle et du `pg_id`, reprendre le dossier, les refus et les briefs
-existants (§6). Avant le plan, le script, le prompt ou le choix de l’image, étudier les meilleures
+existants (§6). Avant le plan de page, le script ou le découpage du film, étudier les meilleures
 vidéos selon [gamme §2](gamme.md) avec le skill marketing `creative-pattern-extractor`.
 Justifier la sélection par la pertinence pour le lecteur, les vues datées et la lisibilité du geste.
 Reprendre les observations encore valides. Une vidéo inaccessible reste signalée et ne compte pas.
 Noter dans [08-medias.md](gabarit-dossier.md) le moment vu et l’idée utile, avec nos mots.
 Ne jamais extraire une image pour la réutiliser, la publier ou la donner à Codex, même sous licence libre.
 
-Depuis la racine, avant conception puis avant tout rendu vidéo autorisé, respectivement
+Le 08 crée une vidéo originale. Choisir le rythme, le geste et la progression d'après les vidéos
+étudiées. Une image observée peut aussi inspirer le cadrage d’une scène. Créer son propre script,
+ses plans et ses images clés. Ne pas reproduire le montage source. Les références du film peuvent
+être identiques à celles des blocs, différentes ou partiellement communes. Aucune image de page
+n’est requise pour le film. Aucun rendu vidéo n’est requis pour une image de page.
+
+Depuis la racine, contrôler l’étude avant le plan, puis les scènes avant le rendu vidéo autorisé.
 
 ```sh
 node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude <dossier>
@@ -178,10 +184,16 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
 
 Règle unique pour les images de bloc. Elle reprend le brief images du filtre à huile (Space, 2 novembre au
 10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane des 23
-et 24 décembre 2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
+et 24 décembre 2026. Demander d’abord si un média sert (§6). **Volet image.** Choisir la référence
+qui explique le mieux ce bloc, indépendamment du film. Pour préparer une image seule,
+contrôler le relevé de ses inspirations avant le brief avec
+`node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude-images <dossier>`.
+Ce contrôle ne dispense ni des références réelles ci-dessous ni de l’étude de gamme pour la remise d’une page.
 Chaque image montre ce que le texte du bloc explique. Écarter une proposition hors sujet.
 Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
-cadrage dans le relevé des vidéos. Le 06 relit le sens, le 08 vérifie la provenance et le fichier.
+cadrage issue d’une image ou d’une vidéo observée. Décrire l’idée à Codex avec ses propres mots.
+L’inspiration ne devient jamais automatiquement une photo de départ. Seule la procédure
+« Image fabriquée » autorise une photo de départ et vérifie ses droits séparément. Le 06 relit le sens, le 08 vérifie la provenance et le fichier.
 Le 07 vérifie le placement sur la page du bon rôle à 390 et 1440 px, dans le circuit autorisé.
 Si le montage manque, signaler « intégration non vérifiée » et conserver les preuves en privé.
 
@@ -261,7 +273,7 @@ amelorant » (Marwane, 31 décembre 2026, 21:36 UTC). Choisir la vraie photo qui
 mieux. Si la photo est déjà nette et claire, elle sert telle quelle.
 
 1. **L’existant** : image servie, dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
-2. **Nos photos** : originaux des gammes, prises, photo et vidéo pendant la même séance, en large et en vertical.
+2. **Nos photos** : originaux des gammes, prises adaptées au bloc. Une séance commune photo et vidéo est possible.
 3. **Une photo sous licence libre**, sauf CC BY-SA. Noter auteur (même pour CC0), licence, adresse et date du relevé. Les
    auteurs se citent sur une page « Crédits photos », liée en bas de page, pas sur l’image ni dans la légende.
 4. **Une image refaite par Codex** à partir d’une vraie photo (2 ou 3), dans les conditions ci-dessous.
@@ -323,9 +335,9 @@ pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit
 ### Regarder, puis cadrer
 
 Étudier au moins trois images réelles de la même pièce, dont celles des meilleurs résultats de google.fr et
-de Google Images ([collecte](collecte.md)), et les vidéos étudiées de `08-medias.md`
-([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)). En tirer un plan par bloc (geste, cadrage, moment), avec
-`creative-pattern-extractor`. Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
+de Google Images ([collecte](collecte.md)). Consulter les vidéos utiles du relevé de gamme
+([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)) avec `creative-pattern-extractor`.
+Une photo peut suffire comme inspiration d’un bloc. En tirer un plan par bloc (geste, cadrage, moment). Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
 principe de cadrage, jamais l’image.
 
 - Lumière douce, matière et marquages lisibles, aucun reflet sur la base ou le joint. Même fond et même
@@ -336,7 +348,7 @@ principe de cadrage, jamais l’image.
 - **Nette** : fichier au moins aussi large que son affichage, jamais agrandi.
   Repères, flèches et mesures écrits par la page, avec les couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
 
-Pour la vidéo, filmer le même geste cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
+Pour une prise vidéo du geste choisi au §4, prévoir cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
 
 Refuser aussi : photo d’ambiance ; prix, délai, couple ou avis dans l’image ; pièce impossible (papier plissé
 visible sur un filtre vissé fermé, joint absent) ; compteur en miles ; filigrane ;
