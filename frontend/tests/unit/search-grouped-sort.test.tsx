@@ -327,16 +327,16 @@ describe("barre de tri — icônes des boutons inactifs", () => {
     "Prix décroissant",
     "Trier par marque",
   ];
-  const classes = (titre: string) =>
-    screen.getByRole("button", { name: titre }).className.split(" ");
   const sontLisibles = (actifs: string[]) => {
     for (const titre of TITRES) {
       const actif = actifs.includes(titre);
-      expect([titre, classes(titre).includes("text-white")]).toEqual([
+      // Chaque recherche par rôle parcourt aussi les boutons des cartes produit.
+      const bouton = screen.getByRole("button", { name: titre });
+      expect([titre, bouton.classList.contains("text-white")]).toEqual([
         titre,
         actif,
       ]);
-      expect([titre, classes(titre).includes("text-gray-700")]).toEqual([
+      expect([titre, bouton.classList.contains("text-gray-700")]).toEqual([
         titre,
         !actif,
       ]);
