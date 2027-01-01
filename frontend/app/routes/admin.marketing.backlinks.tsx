@@ -142,7 +142,9 @@ export default function BacklinksPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.da30plus}</div>
+              <div className="text-2xl font-bold">
+                {stats.da30plus ?? "Non mesuré"}
+              </div>
               <p className="text-xs text-muted-foreground">Haute autorité</p>
             </CardContent>
           </Card>
@@ -162,6 +164,17 @@ export default function BacklinksPage() {
           </Card>
         </div>
       )}
+
+      <p className="text-sm text-muted-foreground">
+        Collecte automatique non implémentée : Google ne fournit pas les liens
+        entrants par son API. Dernier lien enregistré :{" "}
+        {stats?.dernierAjout
+          ? new Date(stats.dernierAjout).toLocaleDateString("fr-FR", {
+              timeZone: "Europe/Paris",
+            })
+          : "aucun"}
+        . Un export Search Console est un échantillon, pas un inventaire.
+      </p>
 
       <Card>
         <CardHeader>

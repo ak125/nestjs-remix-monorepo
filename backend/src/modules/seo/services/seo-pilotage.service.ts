@@ -7,7 +7,6 @@ import {
   WeeklyReport,
   MonthlyReport,
   ZombiePage,
-  CannibalizationCluster,
   IndexationError,
   WeeklyAlert,
   MonthlyAction,
@@ -16,7 +15,6 @@ import {
   AutoDiagnostic,
   AutoDiagnosticType,
   AUTO_DECISION_RULES,
-  detectAutoDiagnostics,
   getRecommendedActionForDiagnostic,
 } from '../types/seo-pilotage.types';
 import { KpiHealth } from '../types/seo-kpis.types';
@@ -35,7 +33,14 @@ export interface AutoDiagnosticsReport {
   byType: Record<AutoDiagnosticType, number>;
   diagnostics: AutoDiagnostic[];
   topActions: string[];
+  /** Contrôles non faits, et pourquoi : une liste vide n'est pas un feu vert. */
+  nonMesure: string[];
 }
+
+const SANS_SEARCH_CONSOLE =
+  'impressions, clics, positions et évolutions : ce rapport ne lit pas la Search Console';
+/** `null` : lecture en échec. Une liste vide reste une vraie liste vide. */
+type Lecture<T> = Promise<T | null>;
 
 /**
  * Service de Pilotage SEO
@@ -150,23 +155,32 @@ export class SeoPilotageService extends SupabaseBaseService {
         weekNumber: this.getWeekNumber(now),
       },
       summary: {
-        totalImpressions: 0, // TODO: Intégrer GSC API
-        totalClicks: 0,
-        avgCtr: 0,
-        avgPosition: 0,
-        impressionsDelta: 0,
-        clicksDelta: 0,
+        totalImpressions: null,
+        totalClicks: null,
+        avgCtr: null,
+        avgPosition: null,
+        impressionsDelta: null,
+        clicksDelta: null,
         health: this.calculateOverallHealth(roleHealth),
       },
       byRole: this.buildRoleMetrics(roleHealth),
-      topGainers: [], // TODO: Calculer depuis GSC data
-      topLosers: [],
+      topGainers: null,
+      topLosers: null,
       indexationErrors,
-      newErrors: indexationErrors.filter(
-        (e) => e.firstDetected > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-      ).length,
-      resolvedErrors: 0,
+      newErrors: null,
+      resolvedErrors: null,
       alerts,
+      nonMesure: [
+        SANS_SEARCH_CONSOLE,
+        'erreurs nouvelles et résolues : la date de détection n’est pas enregistrée',
+        ...(roleHealth === null ? ['santé par rôle : lecture en échec'] : []),
+        ...(roleHealth?.length === 0
+          ? ['santé par rôle : aucune page notée']
+          : []),
+        ...(indexationErrors === null
+          ? ['erreurs d’indexation : lecture en échec']
+          : []),
+      ],
       generatedAt: new Date(),
     };
 
@@ -178,7 +192,7 @@ export class SeoPilotageService extends SupabaseBaseService {
    * Récupère la santé par rôle depuis la DB
    * 🛡️ Utilise callRpc() via RPC Safety Gate avec validation SQL
    */
-  private async getRoleHealthSummary(): Promise<
+  private async getRoleHealthSummary(): Lecture<
     Array<{
       page_role: PageRole;
       total: number;
@@ -206,7 +220,7 @@ export class SeoPilotageService extends SupabaseBaseService {
 
     if (error) {
       this.logger.error('Erreur récupération santé par rôle:', error);
-      return [];
+      return null;
     }
 
     return data || [];
@@ -215,38 +229,33 @@ export class SeoPilotageService extends SupabaseBaseService {
   /**
    * Récupère les erreurs d'indexation
    */
-  private async getIndexationErrors(): Promise<IndexationError[]> {
+  private async getIndexationErrors(): Lecture<IndexationError[]> {
     const { data, error } = await this.supabase
       .from('__seo_page')
       .select(
         `
         url,
         page_role,
-        meta_robots,
-        canonical_url,
-        is_indexable_hint,
-        created_at
+        meta_robots
       `,
       )
       .eq('is_indexable_hint', true)
+      .ilike('meta_robots', '%noindex%')
       .limit(100);
 
     if (error) {
       this.logger.error('Erreur récupération erreurs indexation:', error);
-      return [];
+      return null;
     }
 
-    // Pour l'instant, on simule les erreurs basées sur meta_robots
-    return (data || [])
-      .filter((page) => page.meta_robots?.includes('noindex'))
-      .map((page) => ({
-        url: page.url,
-        pageRole: page.page_role as PageRole | null,
-        errorType: 'noindex' as const,
-        firstDetected: new Date(page.created_at),
-        lastChecked: new Date(),
-        severity: 'warning' as const,
-      }));
+    return (data || []).map((page) => ({
+      url: page.url,
+      pageRole: page.page_role as PageRole | null,
+      errorType: 'noindex' as const,
+      firstDetected: null,
+      lastChecked: new Date(),
+      severity: 'warning' as const,
+    }));
   }
 
   /**
@@ -257,13 +266,13 @@ export class SeoPilotageService extends SupabaseBaseService {
       page_role: PageRole;
       with_risk: number;
       avg_score: number;
-    }>,
-    indexationErrors: IndexationError[],
+    }> | null,
+    indexationErrors: IndexationError[] | null,
   ): WeeklyAlert[] {
     const alerts: WeeklyAlert[] = [];
 
     // Alerte: Rôles avec beaucoup de risques
-    for (const role of roleHealth) {
+    for (const role of roleHealth ?? []) {
       if (role.with_risk > 10) {
         alerts.push({
           id: `risk-${role.page_role}`,
@@ -277,17 +286,14 @@ export class SeoPilotageService extends SupabaseBaseService {
       }
     }
 
-    // Alerte: Nouvelles erreurs d'indexation
-    const newErrors = indexationErrors.filter(
-      (e) => e.firstDetected > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    );
-    if (newErrors.length > 5) {
+    const errors = indexationErrors ?? [];
+    if (errors.length > 5) {
       alerts.push({
-        id: 'new-indexation-errors',
+        id: 'indexable-noindex',
         type: 'indexation_issue',
-        severity: newErrors.length > 20 ? 'critical' : 'warning',
-        message: `${newErrors.length} nouvelles erreurs d'indexation cette semaine`,
-        affectedUrls: newErrors.slice(0, 5).map((e) => e.url),
+        severity: errors.length > 20 ? 'critical' : 'warning',
+        message: `${errors.length === 100 ? 'Au moins 100' : errors.length} pages dites indexables portent noindex`,
+        affectedUrls: errors.slice(0, 5).map((e) => e.url),
         recommendedAction:
           'Vérifier les causes et corriger (robots.txt, noindex, redirects)',
       });
@@ -313,14 +319,11 @@ export class SeoPilotageService extends SupabaseBaseService {
     // 1. Détecter les pages zombies
     const zombiePages = await this.detectZombiePages();
 
-    // 2. Détecter la cannibalisation
-    const cannibalization = await this.detectCannibalization();
-
-    // 3. Récupérer couverture par rôle
+    // 2. Récupérer couverture par rôle
     const roleCoverage = await this.getRoleCoverage();
 
-    // 4. Générer actions recommandées
-    const actions = this.generateMonthlyActions(zombiePages, cannibalization);
+    // 3. Générer actions recommandées
+    const actions = this.generateMonthlyActions(zombiePages?.pages ?? []);
 
     const report: MonthlyReport = {
       period: {
@@ -330,44 +333,53 @@ export class SeoPilotageService extends SupabaseBaseService {
         year: now.getFullYear(),
       },
       summary: {
-        totalImpressions: 0,
-        totalClicks: 0,
-        avgCtr: 0,
-        avgPosition: 0,
-        impressionsDeltaPercent: 0,
-        clicksDeltaPercent: 0,
-        indexedPages: roleCoverage.reduce(
-          (sum, r) => sum + (r.indexedPages || 0),
-          0,
-        ),
-        indexedPagesChange: 0,
-        health: 'healthy',
+        totalImpressions: null,
+        totalClicks: null,
+        avgCtr: null,
+        avgPosition: null,
+        impressionsDeltaPercent: null,
+        clicksDeltaPercent: null,
+        indexedPages: null,
+        indexedPagesChange: null,
+        health: null,
       },
-      cannibalization: {
-        clustersFound: cannibalization.length,
-        highPriorityClusters: cannibalization.filter(
-          (c) => c.priority === 'high',
-        ),
-        estimatedTrafficLoss: 0,
-      },
+      cannibalization: null,
       zombiePages: {
-        total: zombiePages.length,
-        byRole: this.countZombiesByRole(zombiePages),
-        topZombies: zombiePages.slice(0, 20),
-        estimatedCrawlBudgetWaste: this.estimateCrawlBudgetWaste(zombiePages),
+        total: zombiePages?.total ?? null,
+        byRole:
+          zombiePages && zombiePages.pages.length === zombiePages.total
+            ? this.countZombiesByRole(zombiePages.pages)
+            : null,
+        topZombies: zombiePages?.pages.slice(0, 20) ?? null,
+        estimatedCrawlBudgetWaste: null,
       },
       roleCoverage: this.buildRoleCoverageMap(roleCoverage),
       actions,
       historicalComparison: {
-        vsLastMonth: { impressions: 0, clicks: 0, position: 0 },
-        vs3MonthsAgo: { impressions: 0, clicks: 0, position: 0 },
+        vsLastMonth: null,
+        vs3MonthsAgo: null,
         vsLastYear: null,
       },
+      nonMesure: [
+        SANS_SEARCH_CONSOLE,
+        'pages indexées et santé du mois : aucun relevé d’indexation lu',
+        'cannibalisation : détection non implémentée',
+        'budget de crawl : aucun journal de robots lu',
+        ...(zombiePages === null ? ['pages froides : lecture en échec'] : []),
+        ...(zombiePages && zombiePages.pages.length < zombiePages.total
+          ? [
+              `pages froides par rôle : ${zombiePages.pages.length} lues sur ${zombiePages.total}`,
+            ]
+          : []),
+        ...(roleCoverage === null
+          ? ['couverture par rôle : lecture en échec']
+          : []),
+      ],
       generatedAt: new Date(),
     };
 
     this.logger.log(
-      `✅ Rapport mensuel: ${zombiePages.length} zombies, ${cannibalization.length} cannibalisations`,
+      `Rapport mensuel généré, ${report.nonMesure.length} points non mesurés`,
     );
     return report;
   }
@@ -375,89 +387,60 @@ export class SeoPilotageService extends SupabaseBaseService {
   /**
    * Détecte les pages zombies
    */
-  private async detectZombiePages(): Promise<ZombiePage[]> {
-    const { data, error } = await this.supabase
+  private async detectZombiePages(): Lecture<{
+    pages: ZombiePage[];
+    total: number;
+  }> {
+    const { data, error, count } = await this.supabase
       .from('__seo_page')
-      .select(
-        `
-        url,
-        page_role,
-        temperature
-      `,
-      )
+      .select('url, page_role, temperature', { count: 'exact' })
       .in('temperature', ['cold', 'exclude'])
       .limit(200);
 
-    if (error) {
+    if (error || count === null) {
       this.logger.error('Erreur détection zombies:', error);
-      return [];
+      return null;
     }
 
-    return (data || []).map((page) => ({
-      url: page.url,
-      pageRole: page.page_role as PageRole | null,
-      impressions90d: 0,
-      clicks90d: 0,
-      avgPosition90d: 100,
-      reasons: ['low_impressions'] as ZombiePage['reasons'],
-      zombieScore: page.temperature === 'exclude' ? 90 : 60,
-      // Une température seule ne justifie jamais un noindex : elle vient d'un
-      // score, pas d'une mesure de trafic (aucune n'est lue ici).
-      recommendation: 'improve',
-    }));
+    const pages = (data || []).map(
+      (page): ZombiePage => ({
+        url: page.url,
+        pageRole: page.page_role as PageRole | null,
+        impressions90d: null,
+        clicks90d: null,
+        avgPosition90d: null,
+        reasons: [],
+        zombieScore: page.temperature === 'exclude' ? 90 : 60,
+        // Une température seule ne justifie jamais un noindex : elle vient d'un
+        // score, pas d'une mesure de trafic (aucune n'est lue ici).
+        recommendation: 'improve',
+      }),
+    );
+    return { pages, total: count };
   }
 
   /**
-   * Détecte la cannibalisation (URLs sur mêmes requêtes)
-   * Note: Nécessite intégration GSC pour données réelles
+   * Nombre de pages par rôle, compté par la base : une lecture simple s'arrête à 1 000 lignes.
    */
-  private async detectCannibalization(): Promise<CannibalizationCluster[]> {
-    // Pour l'instant, retourne vide - nécessite intégration GSC
-    // TODO: Implémenter avec données GSC réelles
-    return [];
-  }
-
-  /**
-   * Récupère la couverture par rôle
-   */
-  private async getRoleCoverage(): Promise<
-    Array<{
-      page_role: PageRole;
-      totalPages: number;
-      indexedPages: number;
-    }>
-  > {
-    const { data, error } = await this.supabase
-      .from('__seo_page')
-      .select('page_role')
-      .not('page_role', 'is', null);
-
-    if (error) {
-      this.logger.error('Erreur récupération couverture:', error);
-      return [];
-    }
-
-    // Compter par rôle
-    const counts = new Map<PageRole, number>();
-    for (const row of data || []) {
-      const role = row.page_role as PageRole;
-      counts.set(role, (counts.get(role) || 0) + 1);
-    }
-
-    return Array.from(counts.entries()).map(([role, count]) => ({
-      page_role: role,
-      totalPages: count,
-      indexedPages: Math.floor(count * 0.85), // Estimation 85% indexé
-    }));
+  private async getRoleCoverage(): Lecture<Map<PageRole, number>> {
+    const counts = await Promise.all(
+      Object.values(PageRole).map(async (role) => {
+        const { count, error } = await this.supabase
+          .from('__seo_page')
+          .select('url', { count: 'exact', head: true })
+          .eq('page_role', role);
+        if (error) this.logger.error('Erreur récupération couverture:', error);
+        return [role, error ? null : count] as const;
+      }),
+    );
+    if (counts.some(([, count]) => count === null)) return null;
+    return new Map(counts as Array<[PageRole, number]>);
   }
 
   /**
    * Génère les actions mensuelles recommandées
    */
-  private generateMonthlyActions(
-    zombies: ZombiePage[],
-    cannibalization: CannibalizationCluster[],
-  ): MonthlyAction[] {
+  private generateMonthlyActions(zombies: ZombiePage[]): MonthlyAction[] {
     const actions: MonthlyAction[] = [];
 
     // Actions pour zombies critiques
@@ -494,23 +477,7 @@ export class SeoPilotageService extends SupabaseBaseService {
         effort: 'high',
         impact: 'high',
         targetUrls: improvableZombies.slice(0, 5).map((z) => z.url),
-        description: `Améliorer ${improvableZombies.length} pages à potentiel (contenu + maillage)`,
-        status: 'pending',
-      });
-    }
-
-    // Actions pour cannibalisation
-    for (const cluster of cannibalization.filter(
-      (c) => c.priority === 'high',
-    )) {
-      actions.push({
-        id: `cannib-${cluster.primaryQuery.replace(/\s+/g, '-')}`,
-        type: cluster.recommendation === 'merge' ? 'merge_pages' : 'redirect',
-        priority: 'high',
-        effort: 'medium',
-        impact: 'high',
-        targetUrls: cluster.urls.map((u) => u.url),
-        description: `Résoudre cannibalisation sur "${cluster.primaryQuery}": ${cluster.reasoning}`,
+        description: `Examiner ${improvableZombies.length} pages classées froides ; trafic non mesuré ici`,
         status: 'pending',
       });
     }
@@ -530,17 +497,24 @@ export class SeoPilotageService extends SupabaseBaseService {
   }
 
   private calculateOverallHealth(
-    roleHealth: Array<{ avg_score: number; with_risk: number }>,
-  ): KpiHealth {
-    if (roleHealth.length === 0) return 'healthy';
+    roleHealth: Array<{
+      avg_score: number | null;
+      with_risk: number;
+    }> | null,
+  ): KpiHealth | null {
+    // Un score ou un compte de risques absent n'est pas un score moyen de 50.
+    if (
+      !roleHealth?.length ||
+      roleHealth.some(
+        (r) => !Number.isFinite(r.avg_score) || !Number.isFinite(r.with_risk),
+      )
+    )
+      return null;
 
     const avgScore =
-      roleHealth.reduce((sum, r) => sum + (r.avg_score || 50), 0) /
+      roleHealth.reduce((sum, r) => sum + (r.avg_score ?? 0), 0) /
       roleHealth.length;
-    const totalRisks = roleHealth.reduce(
-      (sum, r) => sum + (r.with_risk || 0),
-      0,
-    );
+    const totalRisks = roleHealth.reduce((sum, r) => sum + r.with_risk, 0);
 
     if (avgScore < 30 || totalRisks > 100) return 'critical';
     if (avgScore < 50 || totalRisks > 50) return 'warning';
@@ -553,19 +527,19 @@ export class SeoPilotageService extends SupabaseBaseService {
       total: number;
       hot: number;
       stable: number;
-    }>,
+    }> | null,
   ): WeeklyReport['byRole'] {
     const result = {} as WeeklyReport['byRole'];
 
     for (const role of Object.values(PageRole)) {
-      const data = roleHealth.find((r) => r.page_role === role);
+      const data = roleHealth?.find((r) => r.page_role === role);
       result[role] = {
-        pageCount: data?.total || 0,
-        impressions: 0,
-        clicks: 0,
-        avgCtr: 0,
-        avgPosition: 0,
-        trend: 'stable',
+        pageCount: roleHealth ? (data?.total ?? 0) : null,
+        impressions: null,
+        clicks: null,
+        avgCtr: null,
+        avgPosition: null,
+        trend: null,
       };
     }
 
@@ -580,31 +554,21 @@ export class SeoPilotageService extends SupabaseBaseService {
     return result;
   }
 
-  private estimateCrawlBudgetWaste(zombies: ZombiePage[]): number {
-    // Estimation: chaque zombie consomme ~0.1% du budget crawl
-    return Math.min(zombies.length * 0.1, 30);
-  }
-
   private buildRoleCoverageMap(
-    coverage: Array<{
-      page_role: PageRole;
-      totalPages: number;
-      indexedPages: number;
-    }>,
+    coverage: Map<PageRole, number> | null,
   ): MonthlyReport['roleCoverage'] {
     const result = {} as MonthlyReport['roleCoverage'];
 
     for (const role of Object.values(PageRole)) {
-      const data = coverage.find((c) => c.page_role === role);
       result[role] = {
-        totalPages: data?.totalPages || 0,
-        indexedPages: data?.indexedPages || 0,
-        indexedPercent: data ? (data.indexedPages / data.totalPages) * 100 : 0,
-        avgImpressions: 0,
-        avgClicks: 0,
-        avgPosition: 0,
-        zombieCount: 0,
-        cannibalizationCount: 0,
+        totalPages: coverage?.get(role) ?? null,
+        indexedPages: null,
+        indexedPercent: null,
+        avgImpressions: null,
+        avgClicks: null,
+        avgPosition: null,
+        zombieCount: null,
+        cannibalizationCount: null,
       };
     }
 
@@ -617,24 +581,18 @@ export class SeoPilotageService extends SupabaseBaseService {
 
   /**
    * Génère le rapport de diagnostics automatiques
-   * Détecte: R3 sans impressions, R1 contaminé, R4 sous-performant, cannibalisation
+   * Ne signale que ce qui est mesuré ; le reste est nommé dans `nonMesure`.
    */
   async generateAutoDiagnosticsReport(): Promise<AutoDiagnosticsReport> {
     this.logger.log('🔍 Génération rapport diagnostics automatiques...');
 
-    const diagnostics: AutoDiagnostic[] = [];
-
-    // 1. Détecter les R1 contaminés (requêtes symptômes)
-    const routerContamination = await this.detectRouterContamination();
-    diagnostics.push(...routerContamination);
-
-    // 2. Détecter les R3 sans impressions
-    const r3NoImpressions = await this.detectR3NoImpressions();
-    diagnostics.push(...r3NoImpressions);
-
-    // 3. Détecter les R4 sous-performants vs R3
-    const r4Underperforming = await this.detectR4Underperforming();
-    diagnostics.push(...r4Underperforming);
+    // Seul contrôle possible sans la Search Console : l'adresse des pages R1.
+    const contamination = await this.detectRouterContamination();
+    const diagnostics = contamination ?? [];
+    const nonMesure = [
+      'pages R3 sans impressions, R4 moins bien placées que R3 : ce service ne lit pas la Search Console',
+      ...(contamination === null ? ['adresses R1 : lecture en échec'] : []),
+    ];
 
     // Compter par sévérité
     const bySeverity = {
@@ -665,6 +623,7 @@ export class SeoPilotageService extends SupabaseBaseService {
         return severityOrder[a.severity] - severityOrder[b.severity];
       }),
       topActions,
+      nonMesure,
     };
 
     this.logger.log(
@@ -677,7 +636,7 @@ export class SeoPilotageService extends SupabaseBaseService {
    * Détecte les routeurs R1 contaminés par des requêtes symptômes
    * Règle: Si > 10% des requêtes sont des "symptômes", le routeur est contaminé
    */
-  private async detectRouterContamination(): Promise<AutoDiagnostic[]> {
+  private async detectRouterContamination(): Lecture<AutoDiagnostic[]> {
     const diagnostics: AutoDiagnostic[] = [];
 
     // Récupérer les pages R1 depuis la DB
@@ -691,7 +650,7 @@ export class SeoPilotageService extends SupabaseBaseService {
       this.logger.warn(
         'Impossible de récupérer les pages R1 pour contamination check',
       );
-      return [];
+      return null;
     }
 
     // Pour chaque R1, simuler la détection de requêtes symptômes
@@ -719,152 +678,5 @@ export class SeoPilotageService extends SupabaseBaseService {
     }
 
     return diagnostics;
-  }
-
-  /**
-   * Détecte les pages R3 sans impressions depuis X semaines
-   * Règle: Si R3 créé depuis > 4 semaines et < 10 impressions → enrichir ou fusionner
-   */
-  private async detectR3NoImpressions(): Promise<AutoDiagnostic[]> {
-    const diagnostics: AutoDiagnostic[] = [];
-    const weeksThreshold =
-      AUTO_DECISION_RULES.r3NoImpressions.minWeeksWithoutImpressions;
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - weeksThreshold * 7);
-
-    // Récupérer les pages R3 créées avant le seuil
-    const { data: r3Pages, error } = await this.supabase
-      .from('__seo_page')
-      .select('url, page_role, created_at')
-      .eq('page_role', 'R3')
-      .lt('created_at', cutoffDate.toISOString())
-      .limit(50);
-
-    if (error || !r3Pages) {
-      this.logger.warn(
-        'Impossible de récupérer les pages R3 pour check impressions',
-      );
-      return [];
-    }
-
-    // Pour chaque R3, créer un diagnostic (en prod, filtrer par impressions GSC)
-    for (const page of r3Pages) {
-      const createdAt = new Date(page.created_at);
-      const weeksSinceCreation = Math.floor(
-        (Date.now() - createdAt.getTime()) / (7 * 24 * 60 * 60 * 1000),
-      );
-
-      // Simulation: marquer comme diagnostic si créé depuis longtemps
-      // En production, ceci serait filtré par impressions GSC < 10
-      if (weeksSinceCreation >= weeksThreshold * 2) {
-        // Vieux articles prioritaires
-        diagnostics.push({
-          type: 'r3_no_impressions',
-          severity: 'warning',
-          url: page.url,
-          pageRole: page.page_role as PageRole,
-          diagnosis: `R3 créé depuis ${weeksSinceCreation} semaines - vérifier les impressions GSC`,
-          recommendedActions: AUTO_DECISION_RULES.r3NoImpressions.actions,
-          metrics: { weeksSinceCreation, minWeeksRequired: weeksThreshold },
-        });
-      }
-    }
-
-    return diagnostics;
-  }
-
-  /**
-   * Détecte les pages R4 sous-performantes vs R3 équivalentes
-   * Règle: Si R4 position > 50 et R3 position < 30 sur même sujet → R4 manque de définition
-   */
-  private async detectR4Underperforming(): Promise<AutoDiagnostic[]> {
-    const diagnostics: AutoDiagnostic[] = [];
-
-    // Récupérer les pages R4 et R3
-    const { data: pages, error } = await this.supabase
-      .from('__seo_page')
-      .select('url, page_role')
-      .in('page_role', ['R3', 'R4'])
-      .limit(200);
-
-    if (error || !pages) {
-      this.logger.warn(
-        'Impossible de récupérer les pages R3/R4 pour comparaison',
-      );
-      return [];
-    }
-
-    const r4Pages = pages.filter((p) => p.page_role === 'R4');
-    const r3Pages = pages.filter((p) => p.page_role === 'R3');
-
-    // Pour chaque R4, chercher un R3 sur un sujet similaire
-    for (const r4 of r4Pages) {
-      // Extraire le slug du R4 (ex: /reference-auto/embrayage → embrayage)
-      const r4Slug =
-        r4.url
-          .split('/')
-          .pop()
-          ?.replace(/\.html$/, '') || '';
-
-      // Chercher un R3 avec un slug similaire
-      const matchingR3 = r3Pages.find((r3) => {
-        const r3Slug =
-          r3.url
-            .split('/')
-            .pop()
-            ?.replace(/\.html$/, '') || '';
-        return r3Slug.includes(r4Slug) || r4Slug.includes(r3Slug);
-      });
-
-      if (matchingR3) {
-        // En production, comparer les positions réelles depuis GSC
-        // Ici on simule un diagnostic pour les R4 qui ont un R3 équivalent
-        diagnostics.push({
-          type: 'r4_underperforming',
-          severity: 'warning',
-          url: r4.url,
-          pageRole: r4.page_role as PageRole,
-          diagnosis: `R4 a un R3 équivalent: ${matchingR3.url} - vérifier positions GSC`,
-          recommendedActions: AUTO_DECISION_RULES.r4Underperforming.actions,
-          relatedUrls: [matchingR3.url],
-          metrics: { r3Url: matchingR3.url },
-        });
-      }
-    }
-
-    return diagnostics;
-  }
-
-  /**
-   * Méthode publique pour obtenir un diagnostic rapide sur une URL spécifique
-   */
-  async diagnoseUrl(url: string): Promise<AutoDiagnostic[]> {
-    // Récupérer les infos de la page
-    const { data: page, error } = await this.supabase
-      .from('__seo_page')
-      .select('url, page_role, temperature, created_at')
-      .eq('url', url)
-      .single();
-
-    if (error || !page) {
-      this.logger.warn(`Page non trouvée: ${url}`);
-      return [];
-    }
-
-    // Simuler les métriques (en prod, récupérer depuis GSC)
-    const metrics = {
-      impressions: 0,
-      clicks: 0,
-      position: 50,
-      queries: [] as string[],
-      weeksWithoutImpressions: 4,
-    };
-
-    // Utiliser la fonction de détection centralisée
-    return detectAutoDiagnostics(
-      url,
-      page.page_role as PageRole | null,
-      metrics,
-    );
   }
 }

@@ -82,7 +82,7 @@ Le repo a **deux tables backlinks** qui répondent à deux questions différente
 - Le service ne collecte rien et ne journalise aucun run : il rend l'avertissement `collector_not_implemented`, et le job quotidien rapporte la source `gsc_links` « ignorée » (`skipped`) avec cette raison.
 - Jusqu'au 2026-11-12, il appelait `sc.sites.list({})` puis journalisait `ingestion_run_completed` à 0 ligne, avec le warning `gsc_links_endpoint_not_publicly_available_v1__use_bulk_export_or_v2_dataforseo`. La santé des sources lisait ce run comme un succès récent ; ces lignes historiques restent dans `__seo_event_log`.
 - Table vide : **intentionnel et documenté** dans le code. Pas un bug.
-- Débloquage prévu V2 paid provider (DataForSEO ou Ahrefs) — ADR-025 reporte budget.
+- Pas de fournisseur payant : DataForSEO et tout équivalent facturable sont exclus, même en essai (Marwane, 2026-12-30). Voie gratuite : export manuel du rapport Liens, lu par [backlinks-gsc](../../../scripts/analytics/backlinks-gsc.md).
 
 **Anti-pattern à éviter** : ouvrir une PR pour « réparer » l'ingestion `__seo_gsc_links_weekly`. Vérifier d'abord le résultat du job quotidien : source `gsc_links` en `skipped` avec `collector_not_implemented`, c'est attendu. Dans `__seo_event_log WHERE payload->>'source' = 'gsc_links'`, l'absence de run récent est attendue elle aussi ; les runs antérieurs portent le warning `gsc_links_endpoint_not_publicly_available_v1__*`. Verdict empirique 2026-05-24, mis à jour 2026-11-12.
 

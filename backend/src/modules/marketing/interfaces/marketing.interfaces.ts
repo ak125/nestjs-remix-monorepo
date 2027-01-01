@@ -111,16 +111,26 @@ export interface BacklinkStats {
   lost: number;
   pending: number;
   broken: number;
-  da30plus: number;
+  /** null = aucune autorité de domaine renseignée : non mesuré, pas zéro. */
+  da30plus: number | null;
   uniqueDomains: number;
+  /** Date du dernier lien enregistré ; null quand la table est vide. */
+  dernierAjout: string | null;
   byCategory: Record<string, number>;
+}
+
+export interface BacklinkImportResult {
+  imported: number;
+  /** Déjà enregistrés, ou répétés dans le même envoi. */
+  duplicates: number;
+  rejected: { index: number; reason: string }[];
 }
 
 export interface MarketingDashboard {
   backlinks: {
     total: number;
     live: number;
-    da30plus: number;
+    da30plus: number | null;
     uniqueDomains: number;
   };
   outreach: { sent: number; accepted: number; responseRate: number };

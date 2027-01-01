@@ -23,6 +23,8 @@ import {
   useLoaderData,
   useSearchParams,
 } from "react-router";
+import { z } from "zod";
+import { UnavailableNotice } from "~/components/admin/seo/CockpitMeasure";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -39,28 +41,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 
-interface AuditEntry {
-  id: string;
-  adminEmail: string;
-  actionType: string;
-  entityType: string;
-  entityIds: number[] | null;
-  impactSummary: string;
-  createdAt: string;
-  details?: Record<string, unknown>;
-}
+const AuditEntrySchema = z.object({
+  id: z.union([z.string(), z.number()]),
+  adminEmail: z.string().nullable(),
+  actionType: z.string(),
+  // Colonne absente des types de la base : la ligne s'affiche sans elle.
+  impactSummary: z.string().nullish(),
+  createdAt: z.string(),
+});
 
-interface AuditStats {
-  today: number;
-  thisWeek: number;
-  thisMonth: number;
-  byAdmin: Array<{ email: string; count: number }>;
-  byType: Array<{ type: string; count: number }>;
-}
+const AuditStatsSchema = z.object({
+  today: z.number(),
+  thisWeek: z.number(),
+  thisMonth: z.number(),
+  byAdmin: z.array(z.object({ email: z.string(), count: z.number() })),
+  byType: z.array(z.object({ type: z.string(), count: z.number() })),
+});
 
 export const meta: MetaFunction = () => createNoIndexMeta("Audit SEO - Admin");
 
@@ -68,40 +67,27 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const type = url.searchParams.get("type") || "";
   const limit = url.searchParams.get("limit") || "50";
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    const [historyRes, statsRes] = await Promise.all([
-      fetch(
-        `${backendUrl}/api/admin/seo-cockpit/audit/history?limit=${limit}${type ? `&type=${type}` : ""}`,
-        { headers: { Cookie: cookieHeader } },
-      ),
-      fetch(`${backendUrl}/api/admin/seo-cockpit/audit/stats`, {
-        headers: { Cookie: cookieHeader },
-      }),
-    ]);
-
-    const historyData = historyRes.ok ? await historyRes.json() : null;
-    const statsData = statsRes.ok ? await statsRes.json() : null;
-
-    return {
-      history: (historyData?.data || []) as AuditEntry[],
-      stats: statsData?.data as AuditStats | null,
-      error: null,
-    };
-  } catch (error) {
-    logger.error("[SEO Audit] Loader error:", error);
-    return {
-      history: [],
-      stats: null,
-      error: "Erreur connexion backend",
-    };
-  }
+  const query = new URLSearchParams({ limit, ...(type && { type }) });
+  const [history, stats] = await Promise.all([
+    readCockpit(
+      request,
+      `/api/admin/seo-cockpit/audit/history?${query}`,
+      z.array(AuditEntrySchema),
+    ),
+    readCockpit(
+      request,
+      "/api/admin/seo-cockpit/audit/stats",
+      AuditStatsSchema,
+    ),
+  ]);
+  return { history, stats };
 }
 
 export default function SeoHubAudit() {
-  const { history, stats, error } = useLoaderData<typeof loader>();
+  const { history: historyRead, stats: statsRead } =
+    useLoaderData<typeof loader>();
+  const history = historyRead.data ?? [];
+  const stats = statsRead.data;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const typeFilter = searchParams.get("type") || "";
@@ -130,16 +116,6 @@ export default function SeoHubAudit() {
     return "bg-gray-100 text-gray-700 border-gray-200";
   };
 
-  if (error) {
-    return (
-      <Card className="border-amber-200 bg-amber-50">
-        <CardContent className="py-6 text-center">
-          <p className="text-amber-700">{error}</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -154,6 +130,12 @@ export default function SeoHubAudit() {
         </Button>
       </div>
       {/* Stats Cards */}
+      {statsRead.cause && (
+        <UnavailableNotice
+          title="Statistiques indisponibles"
+          cause={statsRead.cause}
+        />
+      )}
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
@@ -276,7 +258,11 @@ export default function SeoHubAudit() {
                 <History className="h-5 w-5 text-gray-500" />
                 Historique des Actions
               </CardTitle>
-              <CardDescription>{history.length} entrées</CardDescription>
+              <CardDescription>
+                {historyRead.cause
+                  ? "Historique indisponible"
+                  : `${history.length} entrées`}
+              </CardDescription>
             </div>
             <Select
               value={typeFilter || "all"}
@@ -300,7 +286,12 @@ export default function SeoHubAudit() {
           </div>
         </CardHeader>
         <CardContent>
-          {history.length === 0 ? (
+          {historyRead.cause ? (
+            <UnavailableNotice
+              title="Historique indisponible"
+              cause={historyRead.cause}
+            />
+          ) : history.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <History className="h-12 w-12 text-gray-300 mx-auto mb-4" />
               <p>Aucune action enregistrée</p>

@@ -9,6 +9,11 @@
  */
 
 import {
+  CockpitAlertsSchema,
+  CockpitDashboardSchema,
+  type CockpitMeasureKey,
+} from "@repo/seo-types";
+import {
   Activity,
   AlertTriangle,
   CheckCircle2,
@@ -31,6 +36,12 @@ import {
   useLoaderData,
   useFetcher,
 } from "react-router";
+import {
+  COCKPIT_STATUS_LABEL,
+  CockpitMeasure,
+  UnavailableNotice,
+  formatScore,
+} from "~/components/admin/seo/CockpitMeasure";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -41,82 +52,27 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { cn } from "~/lib/utils";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
-
-interface DashboardKpis {
-  status: "HEALTHY" | "WARNING" | "CRITICAL";
-  healthScore: number;
-  queueStats: {
-    waiting: number;
-    active: number;
-    completed: number;
-    failed: number;
-  };
-  totalUrls: number;
-  urlsAtRisk: number;
-  riskBreakdown: {
-    CONFUSION: number;
-    ORPHAN: number;
-    DUPLICATE: number;
-    WEAK_CLUSTER: number;
-    LOW_CRAWL: number;
-  };
-  crawlHealth: {
-    last24h: number;
-    last7d: number;
-    avgResponseMs: number;
-    googlebotAbsent14d: boolean;
-  };
-  contentStats: {
-    r4References: number;
-    r5Diagnostics: number;
-    blogArticles: number;
-  };
-}
-
-interface Alert {
-  id: string;
-  type: "RISK" | "INTERPOLATION" | "QUEUE";
-  severity: "HIGH" | "MEDIUM" | "LOW";
-  message: string;
-  url?: string;
-  timestamp: string;
-}
 
 export const meta: MetaFunction = () => createNoIndexMeta("SEO Hub - Admin");
 
+/** Chaque source répond pour elle-même : une panne n'efface pas l'autre. */
 export async function loader({ request }: LoaderFunctionArgs) {
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    const [dashboardRes, alertsRes] = await Promise.all([
-      fetch(`${backendUrl}/api/admin/seo-cockpit/dashboard`, {
-        headers: { Cookie: cookieHeader },
-      }),
-      fetch(`${backendUrl}/api/admin/seo-cockpit/monitoring/alerts?limit=10`, {
-        headers: { Cookie: cookieHeader },
-      }),
-    ]);
-
-    const dashboardData = dashboardRes.ok ? await dashboardRes.json() : null;
-    const alertsData = alertsRes.ok ? await alertsRes.json() : null;
-
-    return {
-      dashboard: dashboardData?.data as DashboardKpis | null,
-      alerts: (alertsData?.data || []) as Alert[],
-      error: dashboardData?.success === false ? dashboardData.error : null,
-    };
-  } catch (error) {
-    logger.error("[SEO Hub Index] Loader error:", error);
-    return {
-      dashboard: null,
-      alerts: [],
-      error: "Erreur connexion backend",
-    };
-  }
+  const [dashboard, alerts] = await Promise.all([
+    readCockpit(
+      request,
+      "/api/admin/seo-cockpit/dashboard",
+      CockpitDashboardSchema,
+    ),
+    readCockpit(
+      request,
+      "/api/admin/seo-cockpit/monitoring/alerts?limit=10",
+      CockpitAlertsSchema,
+    ),
+  ]);
+  return { dashboard, alerts };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -136,8 +92,8 @@ export async function action({ request }: ActionFunctionArgs) {
       );
       const result = await res.json();
       return {
-        success: result.success,
-        message: result.data?.message || "Risks refreshed",
+        success: res.ok && result.success === true,
+        message: result.data?.message || result.error || "Réponse sans détail",
       };
     }
 
@@ -151,8 +107,8 @@ export async function action({ request }: ActionFunctionArgs) {
       );
       const result = await res.json();
       return {
-        success: result.success,
-        message: result.data?.message || "Monitor triggered",
+        success: res.ok && result.success === true,
+        message: result.data?.message || result.error || "Réponse sans détail",
       };
     }
 
@@ -163,8 +119,9 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function SeoHubDashboard() {
-  const { dashboard, alerts, error } = useLoaderData<typeof loader>();
-  const fetcher = useFetcher();
+  const { dashboard, alerts } = useLoaderData<typeof loader>();
+  const { data: board, cause } = dashboard;
+  const fetcher = useFetcher<typeof action>();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Handle action result
@@ -174,21 +131,15 @@ export default function SeoHubDashboard() {
     setTimeout(() => setIsRefreshing(false), 2000);
   };
 
-  if (error) {
-    return (
-      <div className="p-6">
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="py-6 text-center">
-            <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <h2 className="text-lg font-semibold text-red-700">
-              Erreur de chargement
-            </h2>
-            <p className="text-red-600 mt-2">{error}</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const figure = (key: CockpitMeasureKey, className = "text-2xl") => (
+    <CockpitMeasure
+      measure={board?.mesures[key]}
+      cause={cause}
+      className={className}
+    />
+  );
+  const brokenSources =
+    alerts.data?.sources.filter((source) => source.statut !== "verifie") ?? [];
 
   const getStatusColor = (status: string | undefined) => {
     switch (status) {
@@ -224,7 +175,7 @@ export default function SeoHubDashboard() {
         <Card
           className={cn(
             "lg:w-72 bg-gradient-to-br text-white",
-            getStatusColor(dashboard?.status),
+            getStatusColor(board?.status),
           )}
         >
           <CardHeader className="pb-2">
@@ -235,15 +186,20 @@ export default function SeoHubDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-5xl font-bold">
-                  {dashboard?.healthScore || 0}%
+                <div className={`${board ? "text-4xl" : "text-2xl"} font-bold`}>
+                  {board ? formatScore(board.score) : "Indisponible"}
                 </div>
-                <div className="text-white/80 mt-1 capitalize">
-                  {dashboard?.status || "Unknown"}
+                <div className="text-white/90 mt-1">
+                  {board ? COCKPIT_STATUS_LABEL[board.status] : cause}
                 </div>
               </div>
-              {getStatusIcon(dashboard?.status)}
+              {getStatusIcon(board?.status)}
             </div>
+            {board && board.score.non_mesures.length > 0 && (
+              <p className="mt-3 text-xs text-white/90">
+                Non mesuré : {board.score.non_mesures.join(", ")}
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -252,58 +208,49 @@ export default function SeoHubDashboard() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-gray-500">
-                URLs Totales
+                Pages suivies
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {dashboard?.totalUrls?.toLocaleString() || 0}
-              </div>
-            </CardContent>
+            <CardContent>{figure("totalUrls")}</CardContent>
           </Card>
 
           <Card className="border-amber-200 bg-amber-50">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-amber-600">
-                URLs à Risque
+                Pages à risque
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-700">
-                {dashboard?.urlsAtRisk?.toLocaleString() || 0}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-gray-500">Crawl 24h</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {dashboard?.crawlHealth?.last24h || 0}
-              </div>
-              <div className="text-xs text-gray-500">requêtes</div>
+              {figure("urlsAtRisk", "text-2xl text-amber-700")}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-gray-500">
-                Queue Status
+                Googlebot, 24 h
+              </CardTitle>
+            </CardHeader>
+            <CardContent>{figure("crawl24h")}</CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm text-gray-500">
+                File de contrôle
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                  {dashboard?.queueStats?.waiting || 0} en attente
-                </Badge>
-                {(dashboard?.queueStats?.failed || 0) > 0 && (
-                  <Badge variant="destructive">
-                    {dashboard?.queueStats?.failed} échecs
-                  </Badge>
-                )}
-              </div>
+              <dl className="space-y-1 text-sm">
+                <div>
+                  <dt className="inline text-gray-600">En attente : </dt>
+                  <dd className="inline">{figure("queueWaiting", "")}</dd>
+                </div>
+                <div>
+                  <dt className="inline text-gray-600">En échec : </dt>
+                  <dd className="inline">{figure("queueFailed", "")}</dd>
+                </div>
+              </dl>
             </CardContent>
           </Card>
         </div>
@@ -319,7 +266,7 @@ export default function SeoHubDashboard() {
                 Répartition des Risques
               </CardTitle>
               <CardDescription>
-                Types de problèmes détectés sur vos URLs
+                Problèmes mesurés, et ceux qui ne le sont pas encore
               </CardDescription>
             </div>
             <Button
@@ -339,33 +286,40 @@ export default function SeoHubDashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            {[
-              { key: "CONFUSION", label: "Confusion", icon: Bug, color: "red" },
-              {
-                key: "ORPHAN",
-                label: "Orphelines",
-                icon: LinkIcon,
-                color: "orange",
-              },
-              {
-                key: "DUPLICATE",
-                label: "Doublons",
-                icon: FileText,
-                color: "amber",
-              },
-              {
-                key: "WEAK_CLUSTER",
-                label: "Cluster faible",
-                icon: Package,
-                color: "yellow",
-              },
-              {
-                key: "LOW_CRAWL",
-                label: "Crawl faible",
-                icon: TrendingDown,
-                color: "gray",
-              },
-            ].map(({ key, label, icon: Icon, color }) => (
+            {(
+              [
+                {
+                  key: "confusionPairs",
+                  label: "Pièces à ne pas confondre",
+                  icon: Bug,
+                  color: "red",
+                },
+                {
+                  key: "riskOrphan",
+                  label: "Orphelines",
+                  icon: LinkIcon,
+                  color: "orange",
+                },
+                {
+                  key: "riskDuplicate",
+                  label: "Doublons",
+                  icon: FileText,
+                  color: "amber",
+                },
+                {
+                  key: "riskWeakCluster",
+                  label: "Cluster faible",
+                  icon: Package,
+                  color: "yellow",
+                },
+                {
+                  key: "riskLowCrawl",
+                  label: "Crawl faible",
+                  icon: TrendingDown,
+                  color: "gray",
+                },
+              ] as const
+            ).map(({ key, label, icon: Icon, color }) => (
               <div
                 key={key}
                 className={`p-4 rounded-lg bg-${color}-50 border border-${color}-200`}
@@ -376,11 +330,7 @@ export default function SeoHubDashboard() {
                     {label}
                   </span>
                 </div>
-                <div className={`text-2xl font-bold text-${color}-800`}>
-                  {dashboard?.riskBreakdown?.[
-                    key as keyof typeof dashboard.riskBreakdown
-                  ] || 0}
-                </div>
+                {figure(key, `text-2xl text-${color}-800`)}
               </div>
             ))}
           </div>
@@ -405,12 +355,10 @@ export default function SeoHubDashboard() {
                     <Eye className="h-4 w-4 text-foreground" />
                   </div>
                   <span className="font-medium text-foreground">
-                    R4 References
+                    Références (R4)
                   </span>
                 </div>
-                <Badge className="bg-primary">
-                  {dashboard?.contentStats?.r4References || 0}
-                </Badge>
+                <div className="text-right">{figure("r4References", "")}</div>
               </div>
 
               <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
@@ -419,12 +367,10 @@ export default function SeoHubDashboard() {
                     <Zap className="h-4 w-4 text-foreground" />
                   </div>
                   <span className="font-medium text-foreground">
-                    R5 Diagnostics
+                    Diagnostics (R5)
                   </span>
                 </div>
-                <Badge className="bg-primary">
-                  {dashboard?.contentStats?.r5Diagnostics || 0}
-                </Badge>
+                <div className="text-right">{figure("r5Diagnostics", "")}</div>
               </div>
 
               <div className="flex items-center justify-between p-3 bg-pink-50 rounded-lg">
@@ -432,13 +378,9 @@ export default function SeoHubDashboard() {
                   <div className="p-2 bg-pink-100 rounded">
                     <FileText className="h-4 w-4 text-pink-600" />
                   </div>
-                  <span className="font-medium text-pink-900">
-                    Articles Blog
-                  </span>
+                  <span className="font-medium text-pink-900">Conseils</span>
                 </div>
-                <Badge className="bg-pink-600">
-                  {dashboard?.contentStats?.blogArticles || 0}
-                </Badge>
+                <div className="text-right">{figure("blogArticles", "")}</div>
               </div>
             </div>
           </CardContent>
@@ -449,19 +391,28 @@ export default function SeoHubDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-red-500" />
-              Alertes Récentes
+              Alertes
             </CardTitle>
-            <CardDescription>10 dernières alertes détectées</CardDescription>
+            <CardDescription>
+              10 premières alertes, établies à la lecture
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            {alerts.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <CheckCircle2 className="h-12 w-12 text-green-400 mx-auto mb-2" />
-                Aucune alerte active
-              </div>
+            {alerts.data === null ? (
+              <UnavailableNotice
+                title="Alertes indisponibles"
+                cause={alerts.cause}
+              />
+            ) : alerts.data.alertes.length === 0 ? (
+              brokenSources.length === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  <CheckCircle2 className="h-12 w-12 text-green-400 mx-auto mb-2" />
+                  Aucune alerte active
+                </div>
+              )
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto">
-                {alerts.map((alert) => (
+                {alerts.data.alertes.map((alert) => (
                   <div
                     key={alert.id}
                     className={cn(
@@ -499,6 +450,13 @@ export default function SeoHubDashboard() {
                 ))}
               </div>
             )}
+            {brokenSources.map((source) => (
+              <UnavailableNotice
+                key={source.source}
+                title={`Source non lue, ${source.source}`}
+                cause={source.cause ?? source.statut}
+              />
+            ))}
           </CardContent>
         </Card>
       </div>
@@ -509,6 +467,17 @@ export default function SeoHubDashboard() {
           <CardTitle>Actions Rapides</CardTitle>
         </CardHeader>
         <CardContent>
+          {fetcher.data && (
+            <p
+              role="status"
+              className={cn(
+                "mb-3 text-sm",
+                fetcher.data.success ? "text-green-700" : "text-red-700",
+              )}
+            >
+              {fetcher.data.message}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             <Button
               variant="outline"

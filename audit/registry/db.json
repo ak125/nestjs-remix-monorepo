@@ -935,7 +935,6 @@
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/admin/services/gamme-detail-enricher.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/blog/services/blog-article-data.service.ts",
         "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
@@ -7141,7 +7140,6 @@
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/admin/services/execution-router.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/marketing/services/marketing-data.service.ts",
         "backend/src/modules/seo/services/seo-generator.service.ts",
         "backend/src/modules/seo/validation/diagnostic.service.ts"
@@ -9670,7 +9668,6 @@
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/admin/services/r4-content-enricher.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/marketing/services/marketing-data.service.ts",
         "backend/src/modules/seo-monitoring/services/r-content-auditor.service.ts",
         "backend/src/modules/seo/services/reference.service.ts",

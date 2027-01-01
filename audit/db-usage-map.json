@@ -2,7 +2,7 @@
   "_generated_by": "scripts/audit/build-db-usage-map.js",
   "note": "Candidates only — never a \"dead\" verdict. A real DROP table/function goes through the RPC Gate + a vault ADR, never from this map.",
   "important_caveats": [
-    "810 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
+    "812 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
     "7 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
@@ -17,12 +17,12 @@
     "rpc_with_callsites": 122,
     "trigger_functions": 32,
     "candidate_orphan_rpc": 139,
-    "dynamic_from_callsites": 810,
+    "dynamic_from_callsites": 812,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 7,
     "migrations_scanned": 1658,
-    "backend_files_scanned": 1638
+    "backend_files_scanned": 1640
   },
   "tables": {
     "___config": {
@@ -259,14 +259,13 @@
     "__blog_advice": {
       "used_by": [
         "backend/src/modules/admin/services/gamme-detail-enricher.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/blog/services/blog-article-data.service.ts",
         "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
         "backend/src/modules/marketing/services/marketing-data.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts"
       ],
-      "used_by_count": 7,
+      "used_by_count": 6,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": true,
@@ -1580,12 +1579,11 @@
     "__seo_observable": {
       "used_by": [
         "backend/src/modules/admin/services/execution-router.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/marketing/services/marketing-data.service.ts",
         "backend/src/modules/seo/services/seo-generator.service.ts",
         "backend/src/modules/seo/validation/diagnostic.service.ts"
       ],
-      "used_by_count": 5,
+      "used_by_count": 4,
       "in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
@@ -2094,14 +2092,13 @@
     "__seo_reference": {
       "used_by": [
         "backend/src/modules/admin/services/r4-content-enricher.service.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/marketing/services/marketing-data.service.ts",
         "backend/src/modules/seo-monitoring/services/r-content-auditor.service.ts",
         "backend/src/modules/seo/services/reference.service.ts",
         "backend/src/modules/seo/services/seo-generator.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
       ],
-      "used_by_count": 7,
+      "used_by_count": 6,
       "in_migrations": [
         "20260125_create_seo_reference.sql"
       ],
@@ -10899,6 +10896,20 @@
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_qa_reviews",
       "refusal": null
+    },
+    {
+      "file": "backend/src/modules/admin/services/seo-cockpit.service.ts",
+      "line": 206,
+      "form": "IDENT",
+      "resolved_table": "__seo_index_history",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/admin/services/seo-cockpit.service.ts",
+      "line": 373,
+      "form": "IDENT",
+      "resolved_table": null,
+      "refusal": "binding-not-found"
     },
     {
       "file": "backend/src/modules/admin/services/stock-management.service.ts",

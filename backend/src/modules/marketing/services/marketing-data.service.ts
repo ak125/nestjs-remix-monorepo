@@ -5,6 +5,7 @@ import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import {
   MarketingBacklink,
   BacklinkFilters,
+  BacklinkImportResult,
   BacklinkStats,
   PaginatedResult,
   MarketingContentRoadmap,
@@ -25,6 +26,11 @@ const toInt = (v: unknown): number | null => {
   const n = Number.parseInt(String(v ?? ''), 10);
   return Number.isFinite(n) ? n : null;
 };
+
+/** Plafond de lignes d'une lecture de la base. */
+const BACKLINKS_PAGE = 1000;
+/** Adresses par recherche de liens déjà connus : l'adresse de la requête reste courte. */
+const BACKLINKS_LOOKUP = 50;
 
 @Injectable()
 export class MarketingDataService extends SupabaseBaseService {
@@ -76,31 +82,55 @@ export class MarketingDataService extends SupabaseBaseService {
     const { data, count, error } = await query;
     if (error) throw this.backlinkFailure('lecture de la liste', error);
 
+    // Une réponse sans données ni total n'est pas « zéro lien ».
+    if (!Array.isArray(data) || count === null || count < data.length)
+      throw this.backlinkFailure('lecture de la liste', {
+        message: 'liste ou total absent',
+      });
+
     return {
-      data: data || [],
-      total: count || 0,
+      data,
+      total: count,
       page,
       limit,
-      totalPages: Math.ceil((count || 0) / limit),
+      totalPages: Math.ceil(count / limit),
     };
   }
 
   async getBacklinkStats(): Promise<BacklinkStats> {
-    const { data, error } = await this.supabase
-      .from('__marketing_backlinks')
-      .select('status, da_score, source_domain, source_category');
+    // Une lecture simple s'arrête à 1 000 lignes sans le dire.
+    const rows: Pick<
+      MarketingBacklink,
+      'status' | 'da_score' | 'source_domain' | 'source_category' | 'created_at'
+    >[] = [];
+    for (let from = 0; ; from += BACKLINKS_PAGE) {
+      const { data, error } = await this.supabase
+        .from('__marketing_backlinks')
+        .select('status, da_score, source_domain, source_category, created_at')
+        .order('id', { ascending: true })
+        .range(from, from + BACKLINKS_PAGE - 1);
+      if (error) throw this.backlinkFailure('lecture des statistiques', error);
+      if (!Array.isArray(data))
+        throw this.backlinkFailure('lecture des statistiques', {
+          message: 'résultat absent',
+        });
+      rows.push(...data);
+      if (data.length < BACKLINKS_PAGE) break;
+    }
 
-    if (error) throw this.backlinkFailure('lecture des statistiques', error);
-
-    const rows = data ?? [];
     const stats: BacklinkStats = {
       total: rows.length,
       live: 0,
       lost: 0,
       pending: 0,
       broken: 0,
-      da30plus: 0,
+      da30plus: rows.some((row) => row.da_score !== null) ? 0 : null,
       uniqueDomains: 0,
+      dernierAjout: rows.reduce<string | null>(
+        (last, { created_at }) =>
+          created_at && (!last || created_at > last) ? created_at : last,
+        null,
+      ),
       byCategory: {},
     };
     const domains = new Set<string>();
@@ -110,7 +140,8 @@ export class MarketingDataService extends SupabaseBaseService {
       else if (row.status === 'lost') stats.lost++;
       else if (row.status === 'pending') stats.pending++;
       else if (row.status === 'broken') stats.broken++;
-      if ((row.da_score || 0) >= 30) stats.da30plus++;
+      if (stats.da30plus !== null && (row.da_score ?? 0) >= 30)
+        stats.da30plus++;
       if (row.source_domain) domains.add(row.source_domain);
       const cat = row.source_category || 'other';
       stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1;
@@ -131,13 +162,68 @@ export class MarketingDataService extends SupabaseBaseService {
     return result;
   }
 
-  async createBacklinks(items: Partial<MarketingBacklink>[]): Promise<number> {
-    const { data, error } = await this.supabase
-      .from('__marketing_backlinks')
-      .insert(items)
-      .select('id');
-    if (error) throw this.backlinkFailure('import', error);
-    return data?.length || 0;
+  /**
+   * Import d'une liste. Un lien exige une page source et une page cible : un
+   * total ou un domaine seul n'en est pas un. Un lien déjà enregistré n'est ni
+   * doublé ni modifié.
+   */
+  async createBacklinks(
+    items: Partial<MarketingBacklink>[],
+  ): Promise<BacklinkImportResult> {
+    const rejected: BacklinkImportResult['rejected'] = [];
+    const wanted = new Map<string, Partial<MarketingBacklink>>();
+    const keyOf = (l: Partial<MarketingBacklink>) =>
+      JSON.stringify([l.source_url, l.target_url]);
+    items.forEach((item, index) => {
+      const missing = (['source_url', 'target_url'] as const).filter(
+        (field) => !/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(item?.[field] ?? ''),
+      );
+      if (missing.length) {
+        rejected.push({
+          index,
+          reason: `adresse complète requise : ${missing.join(', ')}`,
+        });
+      } else if (!wanted.has(keyOf(item))) {
+        wanted.set(keyOf(item), {
+          ...item,
+          source_domain: item.source_domain ?? new URL(item.source_url!).host,
+        });
+      }
+    });
+
+    const sources = [...new Set([...wanted.values()].map((l) => l.source_url))];
+    const known = new Set<string>();
+    for (let i = 0; i < sources.length; i += BACKLINKS_LOOKUP) {
+      const { data, error } = await this.supabase
+        .from('__marketing_backlinks')
+        .select('source_url, target_url')
+        .in('source_url', sources.slice(i, i + BACKLINKS_LOOKUP));
+      if (error) throw this.backlinkFailure('import', error);
+      if ((data ?? []).length >= BACKLINKS_PAGE) {
+        throw this.backlinkFailure('import', {
+          message: 'lecture des liens déjà connus incomplète',
+        });
+      }
+      for (const row of data ?? []) known.add(keyOf(row));
+    }
+    const fresh = [...wanted.entries()]
+      .filter(([key]) => !known.has(key))
+      .map(([, item]) => item);
+
+    let imported = 0;
+    if (fresh.length) {
+      const { data, error } = await this.supabase
+        .from('__marketing_backlinks')
+        .insert(fresh)
+        .select('id');
+      if (error) throw this.backlinkFailure('import', error);
+      imported = data?.length || 0;
+    }
+    return {
+      imported,
+      duplicates: items.length - rejected.length - fresh.length,
+      rejected,
+    };
   }
 
   async updateBacklink(

@@ -87,6 +87,8 @@ export interface RefreshResult {
   weakClusterCount: number;
   lowCrawlCount: number;
   confusionCount: number;
+  /** Présent quand le recalcul a échoué : les zéros ne sont alors pas un résultat. */
+  error?: string;
 }
 
 @Injectable()
@@ -243,6 +245,7 @@ export class RiskFlagsEngineService extends SupabaseBaseService {
           weakClusterCount: 0,
           lowCrawlCount: 0,
           confusionCount: 0,
+          error: error.message,
         };
       }
 
@@ -270,6 +273,7 @@ export class RiskFlagsEngineService extends SupabaseBaseService {
         weakClusterCount: 0,
         lowCrawlCount: 0,
         confusionCount: 0,
+        error: error instanceof Error ? error.message : 'Unknown',
       };
     }
   }

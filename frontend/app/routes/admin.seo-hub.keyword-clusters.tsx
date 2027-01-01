@@ -20,6 +20,8 @@ import {
   type MetaFunction,
   useLoaderData,
 } from "react-router";
+import { z } from "zod";
+import { UnavailableNotice } from "~/components/admin/seo/CockpitMeasure";
 import { Badge } from "~/components/ui/badge";
 import {
   Card,
@@ -28,7 +30,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 
 export const meta: MetaFunction = () =>
@@ -36,68 +38,56 @@ export const meta: MetaFunction = () =>
 
 // ── Types ──
 
-interface ClusterRow {
-  id: number;
-  pg_id: number;
-  pg_alias: string;
-  primary_keyword: string;
-  primary_volume: number;
-  primary_intent: string;
-  variant_count: number;
-  overlap_count: number;
-  overlap_flags: Array<{
-    overlapping_gamme: string;
-    severity: string;
-    shared_keywords: string[];
-    shared_tokens: string[];
-    is_expected?: boolean;
-  }>;
-  role_count: number;
-  role_keywords: Record<string, unknown> | null;
-  built_at: string;
-  brief_count?: number;
-}
+const ClusterRowSchema = z.object({
+  id: z.number(),
+  pg_id: z.number(),
+  pg_alias: z.string(),
+  primary_keyword: z.string(),
+  primary_volume: z.number().nullable(),
+  primary_intent: z.string().nullable(),
+  variant_count: z.number(),
+  overlap_count: z.number(),
+  overlap_flags: z.array(
+    z.object({
+      overlapping_gamme: z.string(),
+      severity: z.string(),
+      shared_keywords: z.array(z.string()).nullish(),
+      shared_tokens: z.array(z.string()).nullish(),
+      is_expected: z.boolean().optional(),
+    }),
+  ),
+  role_count: z.number().nullable(),
+  built_at: z.string().nullable(),
+  brief_count: z.number().optional(),
+});
+type ClusterRow = z.infer<typeof ClusterRowSchema>;
 
-interface ClusterStats {
-  total_clusters: number;
-  total_variants: number;
-  with_overlaps: number;
-  overlap_high: number;
-  overlap_medium: number;
-  overlap_low: number;
-}
+const ClusterStatsSchema = z.object({
+  total_clusters: z.number(),
+  total_variants: z.number(),
+  with_overlaps: z.number(),
+  overlap_high: z.number(),
+  overlap_medium: z.number(),
+  overlap_low: z.number(),
+});
+type ClusterStats = z.infer<typeof ClusterStatsSchema>;
 
 // ── Loader ──
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    const [clustersRes, statsRes] = await Promise.all([
-      fetch(`${backendUrl}/api/admin/keyword-clusters`, {
-        headers: { Cookie: cookieHeader },
-      }),
-      fetch(`${backendUrl}/api/admin/keyword-clusters/stats`, {
-        headers: { Cookie: cookieHeader },
-      }),
-    ]);
-
-    const clustersData = clustersRes.ok ? await clustersRes.json() : null;
-    const statsData = statsRes.ok ? await statsRes.json() : null;
-
-    return {
-      clusters: (clustersData?.data ?? []) as ClusterRow[],
-      stats: (statsData?.data ?? null) as ClusterStats | null,
-      error: null,
-    };
-  } catch (error) {
-    return {
-      clusters: [] as ClusterRow[],
-      stats: null as ClusterStats | null,
-      error: `Erreur chargement: ${error instanceof Error ? error.message : "inconnu"}`,
-    };
-  }
+  const [clusters, stats] = await Promise.all([
+    readCockpit(
+      request,
+      "/api/admin/keyword-clusters",
+      z.array(ClusterRowSchema),
+    ),
+    readCockpit(
+      request,
+      "/api/admin/keyword-clusters/stats",
+      ClusterStatsSchema,
+    ),
+  ]);
+  return { clusters, stats };
 }
 
 // ── Component ──
@@ -227,14 +217,14 @@ function OverlapDetails({ flags }: { flags: ClusterRow["overlap_flags"] }) {
           <ExpectedBadge isExpected={f.is_expected} severity={f.severity} />
           <div>
             <span className="font-medium">{f.overlapping_gamme}</span>
-            {f.shared_keywords?.length > 0 && (
+            {!!f.shared_keywords?.length && (
               <p className="text-xs text-muted-foreground mt-0.5">
                 Keywords: {f.shared_keywords.slice(0, 3).join(", ")}
                 {f.shared_keywords.length > 3 &&
                   ` (+${f.shared_keywords.length - 3})`}
               </p>
             )}
-            {f.shared_tokens?.length > 0 && (
+            {!!f.shared_tokens?.length && (
               <p className="text-xs text-muted-foreground">
                 Tokens: {f.shared_tokens.join(", ")}
               </p>
@@ -309,7 +299,7 @@ function ClusterTable({ clusters }: { clusters: ClusterRow[] }) {
                       </td>
                       <td className="p-3">{c.primary_keyword}</td>
                       <td className="p-3 text-right font-mono">
-                        {c.primary_volume?.toLocaleString()}
+                        {c.primary_volume?.toLocaleString() ?? "—"}
                       </td>
                       <td className="p-3">
                         <Badge variant="outline" className="text-xs">
@@ -317,7 +307,7 @@ function ClusterTable({ clusters }: { clusters: ClusterRow[] }) {
                         </Badge>
                       </td>
                       <td className="p-3 text-right">{c.variant_count}</td>
-                      <td className="p-3 text-right">{c.role_count}</td>
+                      <td className="p-3 text-right">{c.role_count ?? "—"}</td>
                       <td className="p-3 text-right">
                         {hasOverlaps ? (
                           <Badge variant="destructive" className="text-xs">
@@ -357,19 +347,7 @@ function ClusterTable({ clusters }: { clusters: ClusterRow[] }) {
 }
 
 export default function AdminKeywordClusters() {
-  const { clusters, stats, error } = useLoaderData<typeof loader>();
-
-  if (error) {
-    return (
-      <div className="container mx-auto p-6">
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="p-4">
-            <p className="text-red-700">{error}</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const { clusters, stats } = useLoaderData<typeof loader>();
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -383,9 +361,23 @@ export default function AdminKeywordClusters() {
         </p>
       </div>
 
-      {stats && <StatsCards stats={stats} />}
+      {stats.data ? (
+        <StatsCards stats={stats.data} />
+      ) : (
+        <UnavailableNotice
+          title="Statistiques indisponibles"
+          cause={stats.cause}
+        />
+      )}
 
-      <ClusterTable clusters={clusters} />
+      {clusters.data ? (
+        <ClusterTable clusters={clusters.data} />
+      ) : (
+        <UnavailableNotice
+          title="Groupes de mots-clés indisponibles"
+          cause={clusters.cause}
+        />
+      )}
     </div>
   );
 }

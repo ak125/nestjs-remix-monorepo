@@ -38,11 +38,23 @@ export class AdminKeywordClustersController {
       )
       .order('pg_alias');
 
-    if (error) {
+    if (
+      error ||
+      !Array.isArray(data) ||
+      data.some(
+        (row) =>
+          !Array.isArray(row.overlap_flags) ||
+          row.overlap_flags.some(
+            (flag: { severity?: string } | null) =>
+              !['high', 'medium', 'low'].includes(flag?.severity ?? ''),
+          ) ||
+          !Array.isArray(row.keyword_variants),
+      )
+    ) {
       return {
         success: false,
         data: [],
-        message: `Error: ${error.message}`,
+        message: `Clusters indisponibles`,
         timestamp: new Date().toISOString(),
       };
     }
@@ -73,9 +85,12 @@ export class AdminKeywordClustersController {
         variant_count: Array.isArray(c.keyword_variants)
           ? (c.keyword_variants as unknown[]).length
           : 0,
-        role_count: c.role_keywords
-          ? Object.keys(c.role_keywords as Record<string, unknown>).length
-          : 0,
+        role_count:
+          c.role_keywords &&
+          typeof c.role_keywords === 'object' &&
+          !Array.isArray(c.role_keywords)
+            ? Object.keys(c.role_keywords as Record<string, unknown>).length
+            : null,
         overlap_count: taggedFlags.length,
         overlap_flags: taggedFlags,
         role_keywords: c.role_keywords,
@@ -104,11 +119,23 @@ export class AdminKeywordClustersController {
       .from('__seo_keyword_cluster')
       .select('id, pg_alias, overlap_flags, primary_volume, keyword_variants');
 
-    if (error) {
+    if (
+      error ||
+      !Array.isArray(data) ||
+      data.some(
+        (row) =>
+          !Array.isArray(row.overlap_flags) ||
+          row.overlap_flags.some(
+            (flag: { severity?: string } | null) =>
+              !['high', 'medium', 'low'].includes(flag?.severity ?? ''),
+          ) ||
+          !Array.isArray(row.keyword_variants),
+      )
+    ) {
       return {
         success: false,
         data: null,
-        message: `Error: ${error.message}`,
+        message: `Clusters indisponibles`,
         timestamp: new Date().toISOString(),
       };
     }

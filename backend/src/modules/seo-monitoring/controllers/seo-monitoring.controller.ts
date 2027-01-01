@@ -31,7 +31,11 @@ import { SupabaseClient, createClient } from '@supabase/supabase-js';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { getEffectiveSupabaseKey } from '@common/utils';
-import { computeDayCoverage, isIsoDate } from '@repo/seo-types';
+import {
+  SEO_SOURCE_STALE_HOURS,
+  computeDayCoverage,
+  isIsoDate,
+} from '@repo/seo-types';
 import { GoogleCredentialsService } from '../services/google-credentials.service';
 import { GscDailyFetcherService } from '../services/gsc-daily-fetcher.service';
 import { Ga4DailyFetcherService } from '../services/ga4-daily-fetcher.service';
@@ -116,7 +120,7 @@ export class SeoMonitoringController {
   async cronHealth() {
     const runs = await this.runsService.getRunsHealth(this.supabase);
     const now = Date.now();
-    const staleThresholdHours = 36; // J-3 par défaut + tolérance 12h
+    const staleThresholdHours = SEO_SOURCE_STALE_HOURS;
 
     const sources = runs.map((r) => {
       const lastSuccessAgeHours = r.lastSuccessAt

@@ -60,7 +60,8 @@ export interface IndexationError {
     | 'blocked_robots'
     | 'noindex'
     | 'canonical_mismatch';
-  firstDetected: Date;
+  /** `null` : la première détection n'est enregistrée nulle part. */
+  firstDetected: Date | null;
   lastChecked: Date;
   severity: 'critical' | 'warning' | 'info';
 }
@@ -77,39 +78,42 @@ export interface WeeklyReport {
 
   // Résumé global
   summary: {
-    totalImpressions: number;
-    totalClicks: number;
-    avgCtr: number;
-    avgPosition: number;
-    impressionsDelta: number;
-    clicksDelta: number;
-    health: KpiHealth;
+    totalImpressions: number | null;
+    totalClicks: number | null;
+    avgCtr: number | null;
+    avgPosition: number | null;
+    impressionsDelta: number | null;
+    clicksDelta: number | null;
+    health: KpiHealth | null;
   };
 
   // Métriques par rôle
   byRole: Record<
     PageRole,
     {
-      pageCount: number;
-      impressions: number;
-      clicks: number;
-      avgCtr: number;
-      avgPosition: number;
-      trend: KpiTrend;
+      pageCount: number | null;
+      impressions: number | null;
+      clicks: number | null;
+      avgCtr: number | null;
+      avgPosition: number | null;
+      trend: KpiTrend | null;
     }
   >;
 
   // Top movers
-  topGainers: PageMovement[];
-  topLosers: PageMovement[];
+  topGainers: PageMovement[] | null;
+  topLosers: PageMovement[] | null;
 
   // Erreurs d'indexation
-  indexationErrors: IndexationError[];
-  newErrors: number;
-  resolvedErrors: number;
+  indexationErrors: IndexationError[] | null;
+  newErrors: number | null;
+  resolvedErrors: number | null;
 
   // Alertes
   alerts: WeeklyAlert[];
+
+  /** Ce que le rapport ne mesure pas, et pourquoi. Un `null` n'est jamais un zéro. */
+  nonMesure: string[];
 
   generatedAt: Date;
 }
@@ -163,9 +167,9 @@ export interface ZombiePage {
   pageRole: PageRole | null;
 
   // Métriques des 90 derniers jours
-  impressions90d: number;
-  clicks90d: number;
-  avgPosition90d: number;
+  impressions90d: number | null;
+  clicks90d: number | null;
+  avgPosition90d: number | null;
 
   // Indicateurs de "zombification"
   reasons: Array<
@@ -214,6 +218,12 @@ export interface MonthlyAction {
   status: 'pending' | 'in_progress' | 'done' | 'skipped';
 }
 
+export interface PeriodComparison {
+  impressions: number;
+  clicks: number;
+  position: number;
+}
+
 /**
  * Rapport mensuel complet
  */
@@ -227,44 +237,44 @@ export interface MonthlyReport {
 
   // Résumé vs mois précédent
   summary: {
-    totalImpressions: number;
-    totalClicks: number;
-    avgCtr: number;
-    avgPosition: number;
-    impressionsDeltaPercent: number;
-    clicksDeltaPercent: number;
-    indexedPages: number;
-    indexedPagesChange: number;
-    health: KpiHealth;
+    totalImpressions: number | null;
+    totalClicks: number | null;
+    avgCtr: number | null;
+    avgPosition: number | null;
+    impressionsDeltaPercent: number | null;
+    clicksDeltaPercent: number | null;
+    indexedPages: number | null;
+    indexedPagesChange: number | null;
+    health: KpiHealth | null;
   };
 
-  // Cannibalisation
+  // Cannibalisation, absente tant qu'aucune requête Search Console n'est lue
   cannibalization: {
-    clustersFound: number;
+    clustersFound: number | null;
     highPriorityClusters: CannibalizationCluster[];
-    estimatedTrafficLoss: number;
-  };
+    estimatedTrafficLoss: number | null;
+  } | null;
 
   // Pages zombies
   zombiePages: {
-    total: number;
-    byRole: Record<PageRole, number>;
-    topZombies: ZombiePage[];
-    estimatedCrawlBudgetWaste: number;
+    total: number | null;
+    byRole: Record<PageRole, number> | null;
+    topZombies: ZombiePage[] | null;
+    estimatedCrawlBudgetWaste: number | null;
   };
 
   // Couverture par rôle
   roleCoverage: Record<
     PageRole,
     {
-      totalPages: number;
-      indexedPages: number;
-      indexedPercent: number;
-      avgImpressions: number;
-      avgClicks: number;
-      avgPosition: number;
-      zombieCount: number;
-      cannibalizationCount: number;
+      totalPages: number | null;
+      indexedPages: number | null;
+      indexedPercent: number | null;
+      avgImpressions: number | null;
+      avgClicks: number | null;
+      avgPosition: number | null;
+      zombieCount: number | null;
+      cannibalizationCount: number | null;
     }
   >;
 
@@ -273,14 +283,13 @@ export interface MonthlyReport {
 
   // Comparaison M-1, M-3, M-12
   historicalComparison: {
-    vsLastMonth: { impressions: number; clicks: number; position: number };
-    vs3MonthsAgo: { impressions: number; clicks: number; position: number };
-    vsLastYear: {
-      impressions: number;
-      clicks: number;
-      position: number;
-    } | null;
+    vsLastMonth: PeriodComparison | null;
+    vs3MonthsAgo: PeriodComparison | null;
+    vsLastYear: PeriodComparison | null;
   };
+
+  /** Ce que le rapport ne mesure pas, et pourquoi. Un `null` n'est jamais un zéro. */
+  nonMesure: string[];
 
   generatedAt: Date;
 }
@@ -340,7 +349,7 @@ export const PILOTAGE_THRESHOLDS = {
 export type AutoDiagnosticType =
   | 'r3_no_impressions' // R3 sans impressions → enrichir ou fusionner
   | 'cannibalization' // 2+ pages sur même requête → clarifier rôle
-  | 'router_contamination' // R1 attire requêtes symptômes → nettoyer
+  | 'router_contamination' // R1 attire des requêtes hors de son rôle → nettoyer
   | 'r4_underperforming'; // R4 ne ranke pas mais R3 oui → définition faible
 
 /**
@@ -368,7 +377,7 @@ export interface R3NoImpressionsRule {
 
 /**
  * Règle: Détection de contamination R1 (routeur)
- * Si un routeur attire des requêtes "symptômes", il est contaminé
+ * Si un routeur attire des requêtes hors de son rôle, il est contaminé
  */
 export interface RouterContaminationRule {
   symptomKeywords: string[]; // Mots-clés symptômes
@@ -418,7 +427,7 @@ export const AUTO_DECISION_RULES = {
   },
 
   /**
-   * Routeur R1 attire requêtes "symptômes" → ROUTEUR CONTAMINÉ
+   * Routeur R1 attire des requêtes hors de son rôle → ROUTEUR CONTAMINÉ
    */
   routerContamination: {
     symptomKeywords: [
@@ -770,55 +779,66 @@ ${alert.affectedUrls.length > 0 ? `Urls: ${alert.affectedUrls.slice(0, 3).join('
 Action: ${alert.recommendedAction}`;
 }
 
+const NON_MESURE = 'non mesuré';
+const nombre = (n: number | null, decimales = 0): string =>
+  n === null
+    ? NON_MESURE
+    : n.toLocaleString('fr-FR', { maximumFractionDigits: decimales });
+const ecart = (n: number | null): string =>
+  n === null ? '' : ` (${n >= 0 ? '+' : ''}${nombre(n, 1)} %)`;
+const manques = (liste: string[]): string =>
+  liste.length ? `\n\nNon mesuré : ${liste.join(' ; ')}` : '';
+const SANTE: Record<KpiHealth, string> = {
+  healthy: '✅ bonne',
+  warning: '⚠️ à surveiller',
+  critical: '🚨 critique',
+};
+
 /**
  * Template pour résumé hebdomadaire
  */
 export function formatWeeklySummary(report: WeeklyReport): string {
-  const healthEmoji =
-    report.summary.health === 'healthy'
-      ? '✅'
-      : report.summary.health === 'warning'
-        ? '⚠️'
-        : '🚨';
-
+  const s = report.summary;
+  const alertes = report.alerts.length
+    ? `⚡ ${report.alerts.length} alertes actives`
+    : report.nonMesure.length
+      ? 'Aucune alerte sur ce qui est mesuré'
+      : '✅ Aucune alerte';
   return `📊 *Rapport SEO Semaine ${report.period.weekNumber}*
-${healthEmoji} Santé: ${report.summary.health.toUpperCase()}
+Santé : ${s.health ? SANTE[s.health] : NON_MESURE}
 
-📈 Impressions: ${report.summary.totalImpressions.toLocaleString()} (${report.summary.impressionsDelta >= 0 ? '+' : ''}${report.summary.impressionsDelta}%)
-🖱️ Clics: ${report.summary.totalClicks.toLocaleString()} (${report.summary.clicksDelta >= 0 ? '+' : ''}${report.summary.clicksDelta}%)
-📍 Position moy: ${report.summary.avgPosition.toFixed(1)}
+📈 Impressions : ${nombre(s.totalImpressions)}${ecart(s.impressionsDelta)}
+🖱️ Clics : ${nombre(s.totalClicks)}${ecart(s.clicksDelta)}
+📍 Position moyenne : ${nombre(s.avgPosition, 1)}
 
-🔼 Top gainers: ${report.topGainers.length}
-🔽 Top losers: ${report.topLosers.length}
-❌ Erreurs indexation: ${report.indexationErrors.length} (${report.newErrors} nouvelles)
+❌ Pages indexables en noindex : ${nombre(report.indexationErrors?.length ?? null)}
 
-${report.alerts.length > 0 ? `⚡ ${report.alerts.length} alertes actives` : '✅ Aucune alerte'}`;
+${alertes}${manques(report.nonMesure)}`;
 }
 
 /**
  * Template pour résumé mensuel
  */
 export function formatMonthlySummary(report: MonthlyReport): string {
+  const s = report.summary;
+  const c = report.cannibalization;
+  const priorite = (p: MonthlyAction['priority']) =>
+    report.actions.filter((a) => a.priority === p).length;
   return `📊 *Rapport SEO Mensuel - ${report.period.month}/${report.period.year}*
 
-📈 Performance globale:
-• Impressions: ${report.summary.totalImpressions.toLocaleString()} (${report.summary.impressionsDeltaPercent >= 0 ? '+' : ''}${report.summary.impressionsDeltaPercent.toFixed(1)}%)
-• Clics: ${report.summary.totalClicks.toLocaleString()} (${report.summary.clicksDeltaPercent >= 0 ? '+' : ''}${report.summary.clicksDeltaPercent.toFixed(1)}%)
-• Position moyenne: ${report.summary.avgPosition.toFixed(1)}
-• Pages indexées: ${report.summary.indexedPages} (${report.summary.indexedPagesChange >= 0 ? '+' : ''}${report.summary.indexedPagesChange})
+📈 Performance globale :
+• Impressions : ${nombre(s.totalImpressions)}${ecart(s.impressionsDeltaPercent)}
+• Clics : ${nombre(s.totalClicks)}${ecart(s.clicksDeltaPercent)}
+• Position moyenne : ${nombre(s.avgPosition, 1)}
+• Pages indexées : ${nombre(s.indexedPages)}
 
-🔀 Cannibalisation:
-• ${report.cannibalization.clustersFound} clusters détectés
-• ${report.cannibalization.highPriorityClusters.length} prioritaires
-• Perte estimée: ~${report.cannibalization.estimatedTrafficLoss} clics/mois
+🔀 Cannibalisation : ${c ? `${nombre(c.clustersFound)} groupes` : NON_MESURE}
 
-🧟 Pages zombies:
-• ${report.zombiePages.total} pages à faible valeur
-• Budget crawl gaspillé: ~${report.zombiePages.estimatedCrawlBudgetWaste}%
+🧊 Pages classées froides ou exclues : ${nombre(report.zombiePages.total)}
 
-📋 Actions recommandées: ${report.actions.length}
-• Haute priorité: ${report.actions.filter((a) => a.priority === 'high').length}
-• Moyenne priorité: ${report.actions.filter((a) => a.priority === 'medium').length}`;
+📋 Actions recommandées : ${report.actions.length}
+• Haute priorité : ${priorite('high')}
+• Moyenne priorité : ${priorite('medium')}${manques(report.nonMesure)}`;
 }
 
 // =====================================================

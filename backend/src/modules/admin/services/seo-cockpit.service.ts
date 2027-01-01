@@ -7,6 +7,9 @@
  * - GooglebotDetectorService (crawl stats)
  * - GammeSeoAuditService (audit history)
  *
+ * Une lecture en erreur ne devient jamais un zéro ni une liste vide : elle est
+ * rendue « indisponible » avec sa cause (contrat : packages/seo-types/src/cockpit.ts).
+ *
  * Pattern: Étend SupabaseBaseService (pas d'injection)
  */
 
@@ -17,87 +20,97 @@ import { SeoMonitorSchedulerService } from '../../../workers/services/seo-monito
 import { RiskFlagsEngineService } from '../../seo/services/risk-flags-engine.service';
 import { GooglebotDetectorService } from '../../seo/services/googlebot-detector.service';
 import { GammeSeoAuditService } from './gamme-seo-audit.service';
+import {
+  SEO_SOURCE_STALE_HOURS,
+  type CockpitAlert,
+  type CockpitAlerts,
+  type CockpitContentStats,
+  type CockpitDashboard,
+  type CockpitScore,
+  type CockpitStatus,
+  type CockpitSummary,
+  type ConfusionPair,
+  type CrawlActivityDay,
+  type IndexChanges,
+  type Measure,
+  type SourceState,
+} from '@repo/seo-types';
 
-// Types pour le dashboard unifié
-export interface DashboardKpis {
-  status: 'HEALTHY' | 'WARNING' | 'CRITICAL';
-  healthScore: number;
-  queueStats: {
-    waiting: number;
-    active: number;
-    completed: number;
-    failed: number;
-  };
-  totalUrls: number;
-  urlsAtRisk: number;
-  riskBreakdown: {
-    CONFUSION: number;
-    ORPHAN: number;
-    DUPLICATE: number;
-    WEAK_CLUSTER: number;
-    LOW_CRAWL: number;
-  };
-  crawlHealth: {
-    last24h: number;
-    last7d: number;
-    avgResponseMs: number;
-    googlebotAbsent14d: boolean;
-  };
-  contentStats: {
-    r4References: number;
-    r5Diagnostics: number;
-    blogArticles: number;
-  };
-  contentCompleteness: {
-    totalPages: number;
-    withTitle: number;
-    withDescription: number;
-    completionPct: number;
-  };
-  gscConnected: boolean;
+/** Résultat supabase-js dont l'erreur doit être lue, jamais ignorée. */
+type CountResult = {
+  count: number | null;
+  error: { message: string } | null;
+};
+
+/** Page maximale lue pour comparer les relevés d'indexation (plafond PostgREST). */
+const INDEX_HISTORY_ROWS = 1000;
+
+/** Poids des volets du score, sur 100. */
+const SCORE_WEIGHTS = {
+  contenu: 30,
+  risques: 30,
+  crawl: 20,
+  files: 20,
+} as const;
+
+export interface AuditStats {
+  today: number;
+  thisWeek: number;
+  thisMonth: number;
+  byAdmin: { email: string; count: number }[];
+  byType: { type: string; count: number }[];
 }
 
-export interface ExecutiveSummary {
-  status: 'HEALTHY' | 'WARNING' | 'CRITICAL';
-  healthScore: number;
-  urlsAtRisk: number;
-  message: string;
-  lastUpdated: string;
-}
+const absent = (
+  statut: 'indisponible' | 'non_mesure',
+  source: string,
+  unite: string,
+  cause: string,
+): Measure => ({
+  valeur: null,
+  unite,
+  statut,
+  source,
+  observe_le: null,
+  periode: null,
+  couverture: null,
+  cause,
+});
 
-export interface CrawlActivityDay {
-  date: string;
-  count: number;
-  avgResponseMs: number;
-  status2xx: number;
-  status3xx: number;
-  status4xx: number;
-  status5xx: number;
-}
+const mesure = (
+  valeur: number,
+  source: string,
+  unite: string,
+  extra: Partial<Measure> = {},
+): Measure => ({
+  valeur,
+  unite,
+  statut: 'verifie',
+  source,
+  observe_le: new Date().toISOString(),
+  periode: null,
+  couverture: null,
+  cause: null,
+  ...extra,
+});
 
-export interface IndexChange {
-  url: string;
-  oldStatus: string;
-  newStatus: string;
-  changedAt: string;
-}
+/** Un compte sans erreur mais nul au sens JavaScript n'est pas un zéro prouvé. */
+const deCompte = (
+  { count, error }: CountResult,
+  source: string,
+  unite: string,
+): Measure =>
+  error || typeof count !== 'number'
+    ? absent(
+        'indisponible',
+        source,
+        unite,
+        error?.message || 'compte absent de la réponse',
+      )
+    : mesure(count, source, unite);
 
-export interface Alert {
-  id: string;
-  type: 'RISK' | 'INTERPOLATION' | 'QUEUE' | 'CONTENT_GAP';
-  severity: 'HIGH' | 'MEDIUM' | 'LOW';
-  message: string;
-  url?: string;
-  timestamp: string;
-}
-
-export interface UrlAtRisk {
-  url: string;
-  riskType: string;
-  urgencyScore: number;
-  lastCrawled: string | null;
-  pageType: string;
-}
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
 
 @Injectable()
 export class SeoCockpitService extends SupabaseBaseService {
@@ -117,70 +130,40 @@ export class SeoCockpitService extends SupabaseBaseService {
   // ============================================================
 
   /**
-   * Récupère le dashboard unifié avec tous les KPIs
+   * Tableau de bord : chaque mesure garde son statut, une source en panne
+   * n'efface pas les autres.
    */
-  async getUnifiedDashboard(): Promise<DashboardKpis> {
-    // Récupérer les stats en parallèle
-    const [
-      queueStats,
-      riskStats,
-      crawlStats,
-      contentStats,
-      contentCompleteness,
-    ] = await Promise.all([
-      this.getQueueStats(),
-      this.getRiskStats(),
-      this.getCrawlStats(),
-      this.getContentStats(),
-      this.getContentCompleteness(),
+  async getUnifiedDashboard(): Promise<CockpitDashboard> {
+    const [files, risques, contenu, completude] = await Promise.all([
+      this.getQueueMeasures(),
+      this.getRiskMeasures(),
+      this.getContentCounts(),
+      this.getContentCompletion(),
     ]);
-
-    // Calculer le health score (inclut la complétude du contenu)
-    const healthScore = this.calculateHealthScore(
-      riskStats.urlsAtRisk,
-      riskStats.totalUrls,
-      crawlStats.googlebotAbsent14d,
-      queueStats.failed,
-      contentCompleteness.completionPct,
+    // Aucun intergiciel n'alimente __seo_crawl_log : rien à lire, donc rien à dire.
+    const crawl24h = absent(
+      'non_mesure',
+      '__seo_crawl_log',
+      'requêtes',
+      'suivi des passages de Googlebot non branché',
     );
-
-    // Déterminer le status
-    const status = this.determineStatus(healthScore);
-
-    return {
-      status,
-      healthScore,
-      queueStats,
-      totalUrls: riskStats.totalUrls,
-      urlsAtRisk: riskStats.urlsAtRisk,
-      riskBreakdown: riskStats.breakdown,
-      crawlHealth: crawlStats,
-      contentStats,
-      contentCompleteness,
-      gscConnected: false,
+    const mesures: CockpitDashboard['mesures'] = {
+      ...files,
+      ...risques,
+      ...contenu,
+      contentCompletion: completude,
+      crawl24h,
     };
+    const score = this.calculateScore(mesures);
+    return { status: this.determineStatus(score), score, mesures };
   }
 
   /**
-   * Résumé exécutif pour affichage rapide
+   * Résumé pour la barre latérale
    */
-  async getExecutiveSummary(): Promise<ExecutiveSummary> {
-    const dashboard = await this.getUnifiedDashboard();
-
-    let message = 'SEO health is good';
-    if (dashboard.status === 'WARNING') {
-      message = `${dashboard.urlsAtRisk} URLs need attention`;
-    } else if (dashboard.status === 'CRITICAL') {
-      message = `Critical: ${dashboard.urlsAtRisk} URLs at risk, immediate action required`;
-    }
-
-    return {
-      status: dashboard.status,
-      healthScore: dashboard.healthScore,
-      urlsAtRisk: dashboard.urlsAtRisk,
-      message,
-      lastUpdated: new Date().toISOString(),
-    };
+  async getExecutiveSummary(): Promise<CockpitSummary> {
+    const { status, score } = await this.getUnifiedDashboard();
+    return { status, score, lastUpdated: new Date().toISOString() };
   }
 
   // ============================================================
@@ -188,21 +171,21 @@ export class SeoCockpitService extends SupabaseBaseService {
   // ============================================================
 
   /**
-   * Récupère l'activité de crawl sur N jours
+   * Activité de crawl sur N jours. Une erreur remonte : elle n'est pas
+   * « aucune visite ».
    */
   async getCrawlActivity(days: number = 30): Promise<CrawlActivityDay[]> {
     // 🛡️ RPC Safety Gate
-    const { data } = await this.callRpc<Record<string, unknown>[]>(
+    const { data, error } = await this.callRpc<Record<string, unknown>[]>(
       'get_crawl_activity_by_day',
       {
         p_days: days,
       },
       { source: 'admin' },
     );
+    if (error) throw this.rpcFailure(error);
 
-    if (!data) return [];
-
-    return data.map((row) => ({
+    return (data ?? []).map((row) => ({
       date: String(row.crawl_date),
       count: Number(row.request_count) || 0,
       avgResponseMs: Math.round(Number(row.avg_response_ms) || 0),
@@ -214,33 +197,218 @@ export class SeoCockpitService extends SupabaseBaseService {
   }
 
   /**
-   * Récupère les changements d'indexation récents
+   * Changements d'indexation, déduits des relevés quotidiens échantillonnés de
+   * `__seo_index_history` (une ligne par URL et par jour, sans ancien statut).
+   * Seule une URL relevée au moins deux fois peut avoir changé.
    */
-  async getIndexChanges(limit: number = 50): Promise<IndexChange[]> {
-    const { data } = await this.supabase
-      .from('__seo_index_history')
-      .select('url, old_status, new_status, changed_at')
-      .order('changed_at', { ascending: false })
-      .limit(limit);
+  async getIndexChanges(limit: number = 50): Promise<IndexChanges> {
+    const source = '__seo_index_history';
+    const { data, error } = await this.supabase
+      .from(source)
+      .select('url, index_status, snapshot_date')
+      .order('snapshot_date', { ascending: false })
+      .order('url')
+      .limit(INDEX_HISTORY_ROWS);
+    if (error) throw error;
 
-    if (!data) return [];
+    const rows = data ?? [];
+    if (rows.length === 0) {
+      return {
+        changements: [],
+        urls_comparees: 0,
+        source: {
+          source,
+          statut: 'non_mesure',
+          observe_le: null,
+          cause: 'aucun relevé d’indexation enregistré',
+        },
+      };
+    }
 
-    return data.map((row) => ({
-      url: row.url,
-      oldStatus: row.old_status || 'UNKNOWN',
-      newStatus: row.new_status || 'UNKNOWN',
-      changedAt: row.changed_at,
-    }));
+    const latest = new Map<string, (typeof rows)[number]>();
+    const compared = new Set<string>();
+    const changements: IndexChanges['changements'] = [];
+    for (const row of rows) {
+      const newer = latest.get(row.url);
+      if (!newer) {
+        latest.set(row.url, row);
+      } else if (!compared.has(row.url)) {
+        compared.add(row.url);
+        if (newer.index_status !== row.index_status) {
+          changements.push({
+            url: row.url,
+            oldStatus: row.index_status,
+            newStatus: newer.index_status,
+            changedAt: newer.snapshot_date,
+          });
+        }
+      }
+    }
+    const observe_le = rows[0].snapshot_date;
+    // Relevé daté au jour : il est ancien 36 h après la fin de ce jour.
+    const ageHours =
+      (Date.now() - Date.parse(`${observe_le}T23:59:59Z`)) / 3_600_000;
+    const ancien = ageHours > SEO_SOURCE_STALE_HOURS;
+    changements.sort((a, b) => b.changedAt.localeCompare(a.changedAt));
+    return {
+      changements: changements.slice(0, limit),
+      urls_comparees: compared.size,
+      source: {
+        source,
+        // Échantillon par construction (gsc-index-sampler), jamais un recensement.
+        statut: ancien ? 'ancien' : 'partiel',
+        observe_le,
+        cause: `${ancien ? 'dernier relevé ancien ; ' : ''}échantillon : ${compared.size} URL relevées au moins deux fois, dans les ${rows.length} derniers relevés`,
+      },
+    };
   }
 
   /**
-   * Récupère les alertes consolidées
+   * Alertes détectées, avec l'état de chaque source : une source muette se voit.
+   * Les paires de `__seo_confusion_pairs` sont des règles éditoriales
+   * permanentes, pas des incidents : elles ne produisent pas d'alerte.
    */
-  async getConsolidatedAlerts(limit: number = 50): Promise<Alert[]> {
-    const alerts: Alert[] = [];
+  async getConsolidatedAlerts(limit: number = 50): Promise<CockpitAlerts> {
+    const now = new Date().toISOString();
+    const [completude, files] = await Promise.all([
+      this.readContentCompletion(),
+      this.getQueueMeasures(),
+    ]);
+    const alertes: CockpitAlert[] = [];
+    const sources: SourceState[] = [];
 
-    // Content gap alerts — active gammes (pieces_gamme level 1-2) missing SEO metadata
-    const [totalGammesRes, seoCompletenessRes] = await Promise.all([
+    if ('cause' in completude) {
+      sources.push({
+        source: 'complétude des gammes',
+        statut: 'indisponible',
+        observe_le: null,
+        cause: completude.cause,
+      });
+    } else {
+      sources.push({
+        source: 'complétude des gammes',
+        statut: 'verifie',
+        observe_le: now,
+        cause: null,
+      });
+      const missing = completude.totalPages - completude.withTitle;
+      if (missing > 0) {
+        alertes.push({
+          id: 'content-gap-gammes',
+          type: 'CONTENT_GAP',
+          severity: missing > 50 ? 'HIGH' : 'MEDIUM',
+          message: `${missing} gammes actives sans titre Google propre, sur ${completude.totalPages}`,
+          url: '/admin/gammes-seo',
+          timestamp: now,
+        });
+      }
+    }
+
+    const { queueFailed } = files;
+    sources.push({
+      source: queueFailed.source,
+      statut: queueFailed.statut,
+      observe_le: queueFailed.observe_le,
+      cause: queueFailed.cause,
+    });
+    if (queueFailed.valeur) {
+      alertes.push({
+        id: 'queue-failed',
+        type: 'QUEUE',
+        severity: queueFailed.valeur >= 10 ? 'HIGH' : 'MEDIUM',
+        message: `${queueFailed.valeur} contrôles SEO en échec dans la file`,
+        url: '/admin/seo-hub/monitoring',
+        timestamp: now,
+      });
+    }
+    return { alertes: alertes.slice(0, limit), sources };
+  }
+
+  /**
+   * Pièces à ne pas confondre dans les textes. Ce ne sont pas des URL à risque :
+   * aucune adresse n'est déduite du nom d'une pièce.
+   */
+  async getConfusionPairs(
+    limit: number = 100,
+    offset: number = 0,
+  ): Promise<{ paires: ConfusionPair[]; total: number | null }> {
+    const { data, error, count } = await this.supabase
+      .from('__seo_confusion_pairs')
+      .select(
+        'scp_id, scp_piece_a, scp_piece_b, scp_category, scp_severity, scp_message_fr',
+        { count: 'exact' },
+      )
+      .eq('scp_enabled', true)
+      .order('scp_penalty_critical', { ascending: false, nullsFirst: false })
+      .order('scp_id')
+      .range(offset, offset + limit - 1);
+    if (error) throw error;
+
+    return {
+      total: count ?? null,
+      paires: (data ?? []).map((row) => ({
+        id: row.scp_id,
+        pieceA: row.scp_piece_a,
+        pieceB: row.scp_piece_b,
+        category: row.scp_category,
+        severity: row.scp_severity,
+        message: row.scp_message_fr,
+      })),
+    };
+  }
+
+  // ============================================================
+  // CONTENT STATS
+  // ============================================================
+
+  /**
+   * Contenus par famille : totaux et part publiée quand la table la porte.
+   */
+  async getContentStats(): Promise<CockpitContentStats> {
+    const count = async (
+      table: string,
+      key: string,
+      published = false,
+    ): Promise<Measure> => {
+      const query = this.supabase
+        .from(table)
+        .select(key, { count: 'exact', head: true });
+      return deCompte(
+        await (published ? query.eq('is_published', true) : query),
+        table,
+        'fiches',
+      );
+    };
+    const [r4Total, r4Published, r5Total, r5Published, conseils, guides] =
+      await Promise.all([
+        count('__seo_reference', 'id'),
+        count('__seo_reference', 'id', true),
+        count('__seo_observable', 'id'),
+        count('__seo_observable', 'id', true),
+        count('__blog_advice', 'ba_id'),
+        count('__blog_guide', 'bg_id'),
+      ]);
+    return { r4Total, r4Published, r5Total, r5Published, conseils, guides };
+  }
+
+  private async getContentCounts() {
+    const { r4Total, r5Total, conseils } = await this.getContentStats();
+    return {
+      r4References: r4Total,
+      r5Diagnostics: r5Total,
+      blogArticles: conseils,
+    };
+  }
+
+  /**
+   * Complétude SEO des gammes actives (pg_display='1', niveaux 1 et 2) :
+   * titre et description propres, lus par la RPC get_gamme_seo_completeness.
+   */
+  private async readContentCompletion(): Promise<
+    | { totalPages: number; withTitle: number; withDescription: number }
+    | { cause: string }
+  > {
+    const [total, seo] = await Promise.all([
       this.supabase
         .from('pieces_gamme')
         .select('pg_id', { count: 'exact', head: true })
@@ -252,155 +420,41 @@ export class SeoCockpitService extends SupabaseBaseService {
         { source: 'admin' },
       ),
     ]);
-
-    const totalGammes = totalGammesRes.count || 0;
-    const gammesWithSeo = seoCompletenessRes.data?.[0]?.with_title || 0;
-    const gammesMissingSeo = totalGammes - gammesWithSeo;
-    const now = new Date().toISOString();
-
-    if (gammesMissingSeo > 0) {
-      alerts.push({
-        id: 'content-gap-gammes',
-        type: 'CONTENT_GAP',
-        severity: gammesMissingSeo > 50 ? 'HIGH' : 'MEDIUM',
-        message: `${gammesMissingSeo} gammes actives sans metadata SEO (title/h1/description)`,
-        url: '/admin/gammes-seo',
-        timestamp: now,
-      });
+    const row = seo.data?.[0];
+    if (total.error || typeof total.count !== 'number') {
+      return { cause: total.error?.message || 'nombre de gammes absent' };
     }
-
-    // Alertes de risk flags - from confusion pairs (actual data)
-    const { data: confusionAlerts } = await this.supabase
-      .from('__seo_confusion_pairs')
-      .select(
-        'scp_id, scp_piece_a, scp_piece_b, scp_category, scp_severity, scp_penalty_critical, scp_message_fr, scp_created_at',
-      )
-      .eq('scp_enabled', true)
-      .order('scp_penalty_critical', { ascending: false, nullsFirst: false })
-      .limit(20);
-
-    if (confusionAlerts) {
-      for (const pair of confusionAlerts) {
-        alerts.push({
-          id: `confusion-${pair.scp_id}`,
-          type: 'RISK',
-          severity: (pair.scp_penalty_critical || 0) >= 15 ? 'HIGH' : 'MEDIUM',
-          message: `Confusion ${pair.scp_category}: ${pair.scp_piece_a} ↔ ${pair.scp_piece_b} (${pair.scp_severity})`,
-          url: undefined,
-          timestamp: pair.scp_created_at,
-        });
-      }
+    if (seo.error || !row) {
+      return { cause: seo.error?.message || 'réponse vide de la complétude' };
     }
-
-    // Trier par timestamp et limiter
-    return alerts
-      .sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-      )
-      .slice(0, limit);
-  }
-
-  /**
-   * Récupère les URLs à risque triées par urgence
-   */
-  async getUrlsAtRisk(
-    limit: number = 100,
-    offset: number = 0,
-  ): Promise<UrlAtRisk[]> {
-    // Use confusion pairs as risk indicators (actual data exists)
-    const { data } = await this.supabase
-      .from('__seo_confusion_pairs')
-      .select(
-        'scp_id, scp_piece_a, scp_piece_b, scp_category, scp_severity, scp_penalty_critical, scp_created_at',
-      )
-      .eq('scp_enabled', true)
-      .order('scp_penalty_critical', { ascending: false, nullsFirst: false })
-      .range(offset, offset + limit - 1);
-
-    if (!data) return [];
-
-    return data.map((row) => {
-      const slug = (row.scp_piece_a || 'unknown')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
-      return {
-        url: `/pieces/${slug}`,
-        riskType: `CONFUSION_${(row.scp_category || 'UNKNOWN').toUpperCase()}`,
-        urgencyScore: row.scp_penalty_critical || 5,
-        lastCrawled: row.scp_created_at,
-        pageType: 'gamme' as const,
-      };
-    });
-  }
-
-  // ============================================================
-  // CONTENT STATS
-  // ============================================================
-
-  /**
-   * Récupère les stats de contenu SEO
-   */
-  async getContentStats(): Promise<{
-    r4References: number;
-    r5Diagnostics: number;
-    blogArticles: number;
-  }> {
-    const [r4Count, r5Count, blogCount] = await Promise.all([
-      this.supabase
-        .from('__seo_reference')
-        .select('id', { count: 'exact', head: true }),
-      this.supabase
-        .from('__seo_observable')
-        .select('id', { count: 'exact', head: true }),
-      this.supabase
-        .from('__blog_advice')
-        .select('id', { count: 'exact', head: true }),
-    ]);
-
+    if (
+      typeof row.with_title !== 'number' ||
+      typeof row.with_desc !== 'number'
+    ) {
+      return { cause: 'champ manquant dans la complétude' };
+    }
     return {
-      r4References: r4Count.count || 0,
-      r5Diagnostics: r5Count.count || 0,
-      blogArticles: blogCount.count || 0,
+      totalPages: total.count,
+      withTitle: row.with_title,
+      withDescription: row.with_desc,
     };
   }
 
-  /**
-   * Mesure la complétude SEO des gammes actives
-   * Base: pieces_gamme (pg_display='1', level 1-2) = 232 gammes actives
-   * Couverture: JOIN __seo_gamme pour titre/description manuels (140/232 ≈ 60%)
-   */
-  private async getContentCompleteness(): Promise<{
-    totalPages: number;
-    withTitle: number;
-    withDescription: number;
-    completionPct: number;
-  }> {
-    // Total gammes actives (categories level 1-2 affichées)
-    const { count: total } = await this.supabase
-      .from('pieces_gamme')
-      .select('pg_id', { count: 'exact', head: true })
-      .eq('pg_display', '1')
-      .in('pg_level', ['1', '2']);
-
-    // Gammes avec metadata SEO (JOIN pieces_gamme ↔ __seo_gamme via RPC)
-    const { data: seoData } = await this.callRpc<
-      { with_title: number; with_desc: number }[]
-    >('get_gamme_seo_completeness', {}, { source: 'admin' });
-
-    const totalPages = total || 0;
-    const withTitle = seoData?.[0]?.with_title || 0;
-    const withDescription = seoData?.[0]?.with_desc || 0;
-    const completionPct =
-      totalPages > 0
-        ? Math.round(((withTitle + withDescription) / (totalPages * 2)) * 100)
-        : 0;
-
-    return { totalPages, withTitle, withDescription, completionPct };
+  private async getContentCompletion(): Promise<Measure> {
+    const source = 'get_gamme_seo_completeness';
+    const lu = await this.readContentCompletion();
+    if ('cause' in lu) return absent('indisponible', source, '%', lu.cause);
+    if (lu.totalPages === 0) {
+      return absent('non_mesure', source, '%', 'aucune gamme active');
+    }
+    return mesure(
+      Math.round(
+        ((lu.withTitle + lu.withDescription) / (lu.totalPages * 2)) * 100,
+      ),
+      source,
+      '%',
+      { couverture: `${lu.totalPages} gammes actives` },
+    );
   }
 
   // ============================================================
@@ -424,11 +478,10 @@ export class SeoCockpitService extends SupabaseBaseService {
       query = query.eq('action_type', type);
     }
 
-    const { data } = await query;
+    const { data, error } = await query;
+    if (error) throw error;
 
-    if (!data) return [];
-
-    return data.map((entry) => ({
+    return (data ?? []).map((entry) => ({
       id: entry.id,
       adminEmail: entry.admin_email,
       actionType: entry.action_type,
@@ -443,23 +496,14 @@ export class SeoCockpitService extends SupabaseBaseService {
   /**
    * Récupère les stats d'audit
    */
-  async getAuditStats(): Promise<{
-    today: number;
-    thisWeek: number;
-    thisMonth: number;
-    byAdmin: { email: string; count: number }[];
-    byType: { type: string; count: number }[];
-  }> {
+  async getAuditStats(): Promise<AuditStats> {
+    // Trois bornes calculées chacune depuis maintenant : la semaine à cheval sur
+    // deux mois faisait compter le mois précédent.
     const now = new Date();
-    const startOfDay = new Date(now.setHours(0, 0, 0, 0)).toISOString();
-    const startOfWeek = new Date(
-      now.setDate(now.getDate() - now.getDay()),
-    ).toISOString();
-    const startOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1,
-    ).toISOString();
+    const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+    const startOfDay = new Date(y, m, d).toISOString();
+    const startOfWeek = new Date(y, m, d - now.getDay()).toISOString();
+    const startOfMonth = new Date(y, m, 1).toISOString();
 
     // 🛡️ RPC Safety Gate
     const [todayRes, weekRes, monthRes, byAdminRes, byTypeRes] =
@@ -488,15 +532,23 @@ export class SeoCockpitService extends SupabaseBaseService {
         ),
       ]);
 
+    for (const { error, count } of [todayRes, weekRes, monthRes]) {
+      if (error) throw error;
+      if (typeof count !== 'number') throw new Error('compte d’audit absent');
+    }
+    for (const { error } of [byAdminRes, byTypeRes]) {
+      if (error) throw this.rpcFailure(error);
+    }
+
     return {
-      today: todayRes.count || 0,
-      thisWeek: weekRes.count || 0,
-      thisMonth: monthRes.count || 0,
-      byAdmin: (byAdminRes.data || []).map((r) => ({
+      today: todayRes.count as number,
+      thisWeek: weekRes.count as number,
+      thisMonth: monthRes.count as number,
+      byAdmin: (byAdminRes.data ?? []).map((r) => ({
         email: String(r.admin_email),
         count: Number(r.count),
       })),
-      byType: (byTypeRes.data || []).map((r) => ({
+      byType: (byTypeRes.data ?? []).map((r) => ({
         type: String(r.action_type),
         count: Number(r.count),
       })),
@@ -508,140 +560,106 @@ export class SeoCockpitService extends SupabaseBaseService {
   // ============================================================
 
   /**
-   * Rafraîchit tous les risk flags
+   * Rafraîchit tous les risk flags. Un échec remonte au contrôleur, qui le rend
+   * `success: false`.
    */
   async refreshAllRisks(): Promise<{ message: string; count: number }> {
-    try {
-      await this.riskFlagsEngine.refreshAllRiskFlags();
-      return { message: 'Risk flags refreshed successfully', count: 0 };
-    } catch (error) {
-      this.logger.error('Failed to refresh risk flags', error);
-      return { message: 'Failed to refresh risk flags', count: 0 };
-    }
+    const { updated, error } = await this.riskFlagsEngine.refreshAllRiskFlags();
+    if (error) throw new Error(error);
+    return { message: `${updated} pages recalculées`, count: updated };
   }
 
   /**
    * Déclenche le monitoring SEO manuellement
    */
   async triggerMonitor(): Promise<{ message: string }> {
-    try {
-      await this.schedulerService.triggerManualCheck();
-      return { message: 'SEO monitor triggered successfully' };
-    } catch (error) {
-      this.logger.error('Failed to trigger monitor', error);
-      return { message: 'Failed to trigger monitor' };
-    }
+    await this.schedulerService.triggerManualCheck();
+    return { message: 'Contrôle SEO mis en file' };
   }
 
   // ============================================================
   // HELPERS PRIVÉS
   // ============================================================
 
-  private async getQueueStats(): Promise<{
-    waiting: number;
-    active: number;
-    completed: number;
-    failed: number;
-  }> {
+  private async getQueueMeasures(): Promise<
+    Record<'queueWaiting' | 'queueFailed', Measure>
+  > {
+    const source = 'file seo-monitor';
     try {
       const stats = await this.schedulerService.getQueueStats();
+      const read = (n: unknown) =>
+        typeof n === 'number' && Number.isFinite(n)
+          ? mesure(n, source, 'tâches')
+          : absent('indisponible', source, 'tâches', 'compteur absent');
       return {
-        waiting: stats?.waiting || 0,
-        active: stats?.active || 0,
-        completed: stats?.completed || 0,
-        failed: stats?.failed || 0,
+        queueWaiting: read(stats?.waiting),
+        queueFailed: read(stats?.failed),
       };
-    } catch {
-      return { waiting: 0, active: 0, completed: 0, failed: 0 };
+    } catch (error) {
+      const down = absent('indisponible', source, 'tâches', messageOf(error));
+      return { queueWaiting: down, queueFailed: down };
     }
   }
 
-  private async getRiskStats(): Promise<{
-    totalUrls: number;
-    urlsAtRisk: number;
-    breakdown: DashboardKpis['riskBreakdown'];
-  }> {
-    // Count total URLs from __seo_page (321K+ rows)
-    const { count: totalUrls } = await this.supabase
-      .from('__seo_page')
-      .select('id', { count: 'exact', head: true });
-
-    // Count confusion pairs as risk indicators
-    const { data: confusions } = await this.supabase
-      .from('__seo_confusion_pairs')
-      .select('scp_category')
-      .eq('scp_enabled', true);
-
-    const breakdown = {
-      CONFUSION: 0,
-      ORPHAN: 0,
-      DUPLICATE: 0,
-      WEAK_CLUSTER: 0,
-      LOW_CRAWL: 0,
-    };
-
-    let urlsAtRisk = 0;
-    if (confusions) {
-      for (const _row of confusions) {
-        breakdown.CONFUSION++;
-        urlsAtRisk++;
-      }
-    }
-
-    // ORPHAN stays at 0: __seo_page has no internal_links_count column yet
-
+  private async getRiskMeasures() {
+    const [pages, pairs] = await Promise.all([
+      this.supabase
+        .from('__seo_page')
+        .select('id', { count: 'exact', head: true }),
+      this.supabase
+        .from('__seo_confusion_pairs')
+        .select('scp_id', { count: 'exact', head: true })
+        .eq('scp_enabled', true),
+    ]);
+    const nonAlimente = (cause: string) =>
+      absent('non_mesure', '__seo_entity_health', 'URL', cause);
     return {
-      totalUrls: totalUrls || 0,
-      urlsAtRisk,
-      breakdown,
+      totalUrls: deCompte(pages, '__seo_page', 'URL'),
+      confusionPairs: deCompte(pairs, '__seo_confusion_pairs', 'paires'),
+      // Les paires de pièces ne sont pas des URL : aucun risque par URL n'est lu ici.
+      urlsAtRisk: nonAlimente('aucun risque mesuré par URL'),
+      riskOrphan: nonAlimente('liens entrants internes non comptés'),
+      riskDuplicate: nonAlimente('doublons non mesurés par ce tableau'),
+      riskWeakCluster: nonAlimente('taille des groupes non mesurée'),
+      riskLowCrawl: nonAlimente('passages de Googlebot non suivis'),
     };
   }
 
-  private async getCrawlStats(): Promise<DashboardKpis['crawlHealth']> {
-    // Crawl tracking not active yet (__seo_crawl_log is empty, no Googlebot middleware)
-    // Don't penalize health score for missing crawl data
+  /** Encadrement : les points d'un volet non mesuré ne sont ni perdus ni acquis. */
+  private calculateScore(m: CockpitDashboard['mesures']): CockpitScore {
+    const { contenu, risques, crawl, files } = SCORE_WEIGHTS;
+    const completion = m.contentCompletion.valeur;
+    const failed = m.queueFailed.valeur;
+    const lost: [string, number, number | null][] = [
+      [
+        'contenu',
+        contenu,
+        completion === null
+          ? null
+          : Math.round((1 - Math.min(100, completion) / 100) * contenu),
+      ],
+      ['risques par URL', risques, null],
+      ['passages de Googlebot', crawl, null],
+      [
+        'files de contrôle',
+        files,
+        failed === null ? null : Math.min(files, failed * 2),
+      ],
+    ];
+    const known = lost.reduce((sum, [, , loss]) => sum + (loss ?? 0), 0);
+    const unknown = lost.filter(([, , loss]) => loss === null);
+    const max = 100 - known;
     return {
-      last24h: 0,
-      last7d: 0,
-      avgResponseMs: 0,
-      googlebotAbsent14d: false,
+      min: max - unknown.reduce((sum, [, weight]) => sum + weight, 0),
+      max,
+      non_mesures: unknown.map(([name]) => name),
     };
   }
 
-  private calculateHealthScore(
-    urlsAtRisk: number,
-    totalUrls: number,
-    googlebotAbsent: boolean,
-    queueFailed: number,
-    contentCompletionPct: number,
-  ): number {
-    let score = 100;
-
-    // Content completeness (30%) — gamme SEO coverage (140/232 ≈ 60%)
-    score -= Math.round((1 - contentCompletionPct / 100) * 30);
-
-    // Confusion risk (30%) — actual risk data from __seo_confusion_pairs
-    if (totalUrls > 0) {
-      const riskRatio = urlsAtRisk / totalUrls;
-      score -= Math.min(30, Math.round(riskRatio * 1000));
-    }
-
-    // Googlebot crawl (20%) — only penalize when tracking is active
-    if (googlebotAbsent) {
-      score -= 20;
-    }
-
-    // Queue failures (20%)
-    score -= Math.min(20, queueFailed * 2);
-
-    return Math.max(0, Math.round(score));
-  }
-
-  private determineStatus(
-    healthScore: number,
-  ): 'HEALTHY' | 'WARNING' | 'CRITICAL' {
-    if (healthScore >= 80) return 'HEALTHY';
-    if (healthScore >= 50) return 'WARNING';
-    return 'CRITICAL';
+  /** Une conclusion n'est rendue que si elle tient aux deux bornes du score. */
+  private determineStatus({ min, max }: CockpitScore): CockpitStatus {
+    const at = (score: number): CockpitStatus =>
+      score >= 80 ? 'HEALTHY' : score >= 50 ? 'WARNING' : 'CRITICAL';
+    return at(min) === at(max) ? at(max) : 'UNKNOWN';
   }
 }
