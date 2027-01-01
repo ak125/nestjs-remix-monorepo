@@ -90,7 +90,7 @@ export function GuideCard(props: GuideCardProps) {
           {children}
           {photos.length > 0 && (
             <div
-              className={`mt-6 grid items-start gap-4${photos.length > 1 ? " @container sm:flex sm:flex-wrap sm:justify-center sm:[&_img]:h-[32cqw] sm:[&_img]:max-w-none" : ""}`}
+              className={`mt-6 grid items-start gap-4${photos.length > 1 ? " @container sm:flex sm:flex-wrap sm:justify-center sm:[&_img]:h-[32cqw] sm:[&_img]:w-auto sm:[&_img]:max-w-none" : ""}`}
             >
               {photos.map((image) => (
                 <SectionImage
@@ -100,6 +100,7 @@ export function GuideCard(props: GuideCardProps) {
                   alt={image.alt}
                   caption={image.caption}
                   aiMention={image.aiMention}
+                  aspectRatio={image.aspectRatio}
                   placement="full"
                   size="lg"
                   priority={image.loading === "eager"}

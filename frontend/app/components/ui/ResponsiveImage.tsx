@@ -4,7 +4,7 @@
  * Compatible avec Supabase Storage et CDN
  */
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { ImageOptimizer, type PictureImageSet } from "~/utils/image-optimizer";
 
 interface ResponsiveImageProps {
@@ -26,6 +26,11 @@ interface ResponsiveImageProps {
   showPlaceholder?: boolean;
   /** Aspect ratio pour le placeholder (ex: "16/9", "1/1", "4/3") */
   aspectRatio?: string;
+  /**
+   * Proportions annoncées (largeur / hauteur) : l'image garde sa place avant d'arriver.
+   * Ses vraies proportions les remplacent ensuite. `--photo-ratio` sert à borner la largeur.
+   */
+  expectedRatio?: number;
   /** Texte de la page qui complète l'image */
   "aria-describedby"?: string;
 }
@@ -96,13 +101,22 @@ export function ResponsiveImage({
   onError,
   showPlaceholder = false,
   aspectRatio,
+  expectedRatio,
   "aria-describedby": describedBy,
 }: ResponsiveImageProps) {
   const [hasError, setHasError] = useState(false);
   // SSR: commence visible (pas de JS → pas de onLoad). Client: si placeholder, commence caché.
   const [isLoaded, setIsLoaded] = useState(!showPlaceholder);
   const [isMounted, setIsMounted] = useState(false);
+  const [naturalRatio, setNaturalRatio] = useState<number>();
   const imgRef = useRef<HTMLImageElement>(null);
+
+  const readRatio = () => {
+    const img = imgRef.current;
+    if (expectedRatio && img?.naturalWidth && img.naturalHeight) {
+      setNaturalRatio(img.naturalWidth / img.naturalHeight);
+    }
+  };
 
   // Après hydration: activer le mode placeholder et vérifier si l'image est déjà chargée
   useEffect(() => {
@@ -111,10 +125,12 @@ export function ResponsiveImage({
       // Vérifier si l'image était déjà chargée avant hydration
       if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
         setIsLoaded(true);
+        readRatio();
       } else {
         setIsLoaded(false);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lecture unique au montage
   }, [showPlaceholder]);
 
   const handleError = () => {
@@ -124,6 +140,7 @@ export function ResponsiveImage({
 
   const handleLoad = () => {
     setIsLoaded(true);
+    readRatio();
   };
 
   const imageSrc = hasError ? fallback : src || fallback;
@@ -145,6 +162,14 @@ export function ResponsiveImage({
         sizes={srcSet ? sizes : undefined}
         alt={alt}
         aria-describedby={describedBy}
+        style={
+          expectedRatio
+            ? ({
+                aspectRatio: `auto ${expectedRatio}`,
+                "--photo-ratio": naturalRatio ?? expectedRatio,
+              } as CSSProperties)
+            : undefined
+        }
         className={`${className} ${isMounted && !isLoaded && showPlaceholder ? "opacity-0" : "opacity-100"} transition-opacity duration-300`}
         loading={loading}
         decoding={decoding}

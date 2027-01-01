@@ -298,7 +298,7 @@ export default function ReferenceIndexPage() {
         </Container>
       </section>
       {/* ═══ FILTRES GAMMES (STICKY) ═══ */}
-      <section className="sticky top-0 z-10 bg-white border-b shadow-sm">
+      <section className="lg:sticky lg:top-0 lg:z-10 bg-white border-b shadow-sm">
         <Container className="py-3">
           <div className="flex flex-col md:flex-row md:items-center gap-3">
             <ScrollArea className="w-full md:flex-1">
