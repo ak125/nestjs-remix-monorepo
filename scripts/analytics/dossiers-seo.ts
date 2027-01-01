@@ -21,13 +21,13 @@ export interface GammeRow {
   pg_id: number;
   ads: 'versé' | 'reçu, non versé' | 'absent';
 }
-export interface Mesure {
+interface Mesure {
   du: string | null;
   au: string | null;
   impressions: number | null;
   clics: number | null;
 }
-export interface Item {
+interface Item {
   id: string;
   requetes: string[];
   page: string | null;
@@ -53,7 +53,7 @@ export interface Item {
   /** Absente du dernier rapport : gardée, sans conclure à une correction. */
   sans_mesure_recente?: true;
 }
-export interface Dossier extends GammeRow {
+interface Dossier extends GammeRow {
   ordre: number;
   dossier: string;
   fiches: Item[];

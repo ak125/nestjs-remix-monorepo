@@ -24,7 +24,7 @@ import {
   runCli,
 } from './local-files';
 
-export type ReportType =
+type ReportType =
   | 'domaines'
   | 'pages_cibles'
   | 'ancres'
@@ -83,7 +83,7 @@ const fold = (s: string): string =>
     .trim()
     .toLowerCase();
 
-export interface LinkRow {
+interface LinkRow {
   /** Domaine, page source, page cible ou texte, selon le type de rapport. */
   cle: string;
   source_url?: string;

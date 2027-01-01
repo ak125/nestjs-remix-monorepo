@@ -20,16 +20,16 @@ import {
 } from '../../packages/seo-types/src/vehicle-aware-label';
 
 // ── Seuils : hypothèses de pilotage, comparées aux règles en vigueur ──────────
-export const RANK_NEAR = [4, 15] as const;
-export const RANK_FAR = [16, 30] as const;
+const RANK_NEAR = [4, 15] as const;
+const RANK_FAR = [16, 30] as const;
 /** Perte STRICTEMENT supérieure à 30 %. */
-export const LOSS_PCT = 30;
+const LOSS_PCT = 30;
 /** Plancher repris de rpc_seo_low_ctr_v4 (p_min_impressions). */
-export const MIN_IMPRESSIONS = 100;
+const MIN_IMPRESSIONS = 100;
 /** Plancher repris d'experimentReport (marketing-measurement.ts). */
-export const MIN_BASE_CLICKS = 30;
-export const MAX_DECISIONS = 100;
-export const MAX_EXPERIMENT_PAGES = 20;
+const MIN_BASE_CLICKS = 30;
+const MAX_DECISIONS = 100;
+const MAX_EXPERIMENT_PAGES = 20;
 
 // ── Entrées ───────────────────────────────────────────────────────────────────
 export type WindowName = 'current' | 'previous' | 'long' | 'yoy';
@@ -57,14 +57,14 @@ export interface PageRow extends Metrics {
   page: string;
   window: WindowName;
 }
-export interface Ga4Row {
+interface Ga4Row {
   page: string;
   window: WindowName;
   channel?: string | null;
   sessions: number | null;
   purchases: number | null;
 }
-export interface CtrPoint {
+interface CtrPoint {
   rank: number;
   impressions: number;
   ctr: number;
@@ -76,7 +76,7 @@ export interface CtrCurve {
   device: Device | null;
   points: CtrPoint[];
 }
-export interface Offer {
+interface Offer {
   gamme: string;
   type_id?: number | null;
   sellable: boolean | null;
@@ -109,7 +109,7 @@ export interface LensExport {
   page_rows: PageRow[];
   ga4_rows?: Ga4Row[];
 }
-export interface CatalogueEntry {
+interface CatalogueEntry {
   dossierRef?: string;
   mediaRef?: string;
   pg_id: number;
@@ -207,7 +207,7 @@ const ms = (d: string): number => {
   return t;
 };
 const iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
-export const windowDays = (w: { from: string; to: string }): number =>
+const windowDays = (w: { from: string; to: string }): number =>
   (ms(w.to) - ms(w.from)) / DAY + 1;
 const compare = <T extends string | number>(a: T, b: T): number =>
   a < b ? -1 : a > b ? 1 : 0;
@@ -233,7 +233,7 @@ export function anchorWindows(
   };
 }
 
-export const pathOf = (page: string): string =>
+const pathOf = (page: string): string =>
   page.replace(/^https?:\/\/[^/]+/i, '').replace(/[?#].*$/, '') || '/';
 
 const fold = (s: string): string =>
@@ -314,7 +314,7 @@ function hasPartReference(query: string, words: string[]): boolean {
   );
 }
 /** La requête partage un mot avec la gamme ou un véhicule, ou porte une référence de pièce. */
-export function isRelated(
+function isRelated(
   query: string,
   gamme: string,
   vehicles: ReadonlySet<string>,
@@ -541,7 +541,7 @@ export function clickLoss(
 }
 
 // ── Déduplication des exports ─────────────────────────────────────────────────
-export interface Dataset {
+interface Dataset {
   sources: { id: string; kind: string; extracted_at: string }[];
   scope: LensExport['scope'];
   windows: LensExport['windows'];
@@ -551,7 +551,7 @@ export interface Dataset {
   /** Les mêmes lignes rangées par page, dans le même ordre : sans lui, chaque fiche relit tout l'export. */
   byPath: Map<string, Pick<Dataset, 'queryRows' | 'pageRows' | 'ga4Rows'>>;
 }
-export interface Merged {
+interface Merged {
   datasets: Dataset[];
   refused: { id: string; reason: string }[];
   duplicates: number;
@@ -576,7 +576,7 @@ function indexByPath(
   return index;
 }
 /** Fusionne les exports de mêmes fenêtres ; une même clé ne compte qu'une fois. */
-export function mergeExports(sources: LensExport[]): Merged {
+function mergeExports(sources: LensExport[]): Merged {
   const refused: Merged['refused'] = [];
   const conflicts: string[] = [];
   let duplicates = 0;
@@ -817,7 +817,7 @@ const informs = (query: string): boolean =>
  * Rôle d'intention. Une question ou un geste vu sur un conseil R3 y reste (role-matrix.md :
  * « Question ou conseil → R3 existante »). Un prix, un symptôme ou un choix garde son propre rôle.
  */
-export const intentRoleOf = (query: string, pages: PageEntity[]): string => {
+const intentRoleOf = (query: string, pages: PageEntity[]): string => {
   const role = classifyKeywordToRole(query).role.split('_')[0];
   return role === 'R1' && pages.some((p) => p.role === 'R3') && informs(query)
     ? 'R3'
@@ -1053,14 +1053,14 @@ export function diagnoseMultiUrl(
 }
 
 // ── Décisions ─────────────────────────────────────────────────────────────────
-export type SignalCode =
+type SignalCode =
   | 'RANG_4_15'
   | 'RANG_16_30'
   | 'CTR_FAIBLE'
   | 'PERTE_CLICS'
   | 'MULTI_URL'
   | 'OFFRE_INSUFFISANTE';
-export interface Measure extends Metrics {
+interface Measure extends Metrics {
   source: string;
   from: string | null;
   to: string | null;
@@ -1070,7 +1070,7 @@ export interface Measure extends Metrics {
   potential: Potential;
 }
 /** Un besoin = les formulations de mêmes mots, jugées sur leurs propres mesures. */
-export interface Need {
+interface Need {
   intention: string;
   queries: string[];
   /** Mesures de chaque formulation, toutes pages et tous appareils, sur le jeu le plus récent où elle figure. */
@@ -1131,7 +1131,7 @@ export interface Decision {
   kpi: string;
 }
 /** Présente dans la fenêtre précédente, absente de la courante : à vérifier, pas un zéro mesuré. */
-export interface Disappearance {
+interface Disappearance {
   kind: 'requête' | 'page';
   query: string | null;
   gamme: string | null;
@@ -1143,7 +1143,7 @@ export interface Disappearance {
   source: string;
   check: string;
 }
-export interface PageLoss {
+interface PageLoss {
   page: string;
   gamme: string | null;
   previous_clicks: number;
@@ -1155,7 +1155,7 @@ export interface PageLoss {
   to: string;
   source: string;
 }
-export interface QueryFate {
+interface QueryFate {
   query: string;
   gamme: string | null;
   state:
@@ -1169,7 +1169,7 @@ export interface QueryFate {
     | 'operateur';
   card: string | null;
 }
-export interface UnrelatedQuery {
+interface UnrelatedQuery {
   query: string;
   gamme: string;
   page: string;

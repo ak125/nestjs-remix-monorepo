@@ -708,7 +708,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 250,
-      "loc_total": 70483,
+      "loc_total": 70503,
       "has_barrel": true
     },
     "search": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 590,
-      "loc_total": 128462,
+      "loc_total": 128498,
       "has_barrel": true
     },
     "upload": {
@@ -1496,6 +1496,11 @@
       "from": "backend-core",
       "to": "trend-signals",
       "count": 1
+    },
+    {
+      "from": "backend-core",
+      "to": "uncategorized",
+      "count": 4
     },
     {
       "from": "backend-core",

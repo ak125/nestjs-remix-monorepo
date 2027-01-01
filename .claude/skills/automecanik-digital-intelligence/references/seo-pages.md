@@ -60,7 +60,9 @@ rien estimer. Un nouvel export passe par la décision 224.
 3. Offre, marge ou montage inconnu : le dire et passer au 10. Aucune note de priorité fabriquée ;
    l'ordre des gammes reste celui de la section précédente.
 4. Rattacher chaque fiche à l'unique dossier de sa gamme avec `scripts/analytics/dossiers-seo.ts`
-   (section « File de travail par gamme » du même guide). Ordre de `docs/gammes/SUIVI.md`, une fiche par
+   (section « File de travail par gamme » du même guide). La file se range dans l'ordre du
+   catalogue ([pages-r.md](pages-r.md), « Ordre et mise en ligne »), lu dans `docs/gammes/SUIVI.md` ou, s'il
+   manque, dans le catalogue donné à la lentille. Ce rangement ne fixe aucune priorité. Une fiche par
    clé, département responsable et contrôle à faire. Relancer reprend à la première fiche incomplète.
 5. Remettre au 07 une proposition. Aucune page, aucun titre ni lien ne change ici.
 
@@ -116,8 +118,9 @@ vérifier avant usage : `scripts/seo/audit-cross-gamme-overlap.ts`,
 
 Premiers résultats Google.fr, PAA et recherches associées : [collecte](collecte.md) (Google
 France, `seo-paa-scraper`). On en tire questions, formats, angles et manques (décision 42) ; une
-position se cite avec sa date et sa source, jamais estimée. Relevé manuel, contrôle et passage à la
-lentille : `scripts/analytics/serp-releve.md` ; six résultats vus s'annoncent six. Sortie : couverture des questions des
+position se cite avec sa date et sa source, jamais estimée. Pour passer un relevé à la
+lentille, le contrôler avec `scripts/analytics/serp-releve.md` ; six résultats vus s'annoncent six. Cet
+outil ne remplace pas le relevé obligatoire de R1 et R3 ([collecte](collecte.md)). Sortie : couverture des questions des
 meilleurs contenus par gamme (rapport de la décision 42).
 
 ## Réponses des IA (GEO)
@@ -213,7 +216,7 @@ Marwane valide avant tout changement. Rien ne s'écrit automatiquement.
 
 ## Mesure privée par gamme et reprise hors ligne
 
-À la réception d’un export, d’un relevé ou d’une correction datée, le 07 vérifie le mandat et la réservation avec le 23 et le 02. L’audit reste consultatif. Le développeur habilité exécute dans une copie isolée, sans réseau, sans accès à un service réel et sans installation. Budget supplémentaire nul. Aucun service payant, aucune utilisation de DataForSEO, essais et crédits compris.
+Cette procédure sert à la réception d’un export, d’un relevé ou d’une correction datée. L’audit reste consultatif. Le développeur habilité exécute dans une copie isolée, sans réseau, sans accès à un service réel et sans installation. Budget supplémentaire nul.
 
 Entrées minimales : export privé conforme au [contrat Opportunity Lens](../../../../scripts/analytics/opportunity-lens.md), catalogue ordonné du 03 validé par le 10, références Ads vérifiées par empreinte et contexte privé. Pour la sonde, utiliser le [registre et le protocole IA](../../../../workspaces/ai-probe/README.md). Les chemins de la recette ci-dessous sont des montages privés. Garder les sorties hors dépôt.
 
@@ -225,5 +228,5 @@ node --require tsx/cjs scripts/analytics/ai-probe-cycle.ts --cycle /lot/releve.c
 
 - Le 07 rapproche les identifiants de decisions.json et le suivi dans decisions.md du dossier unique du 06. Le potentiel ne change jamais le rang. Un chemin sans référence de dossier reste à confirmer. Reprendre au premier manque documenté et conserver les autres acquis.
 - Le 10 départage les variantes R2. Pour les seules réserves ouvertes, suivre la [reprise Massdoc avec le 10](../../../../scripts/analytics/opportunity-lens.md#reprendre-les-réserves-de-motorisation-avec-le-10) sur le dernier rapport vérifié. Garder R1 gamme, R3 guide, R7 constructeur et R8 véhicule. Ne pas dupliquer une fiche constructeur dans les gammes. Aucun retour automatique d’une intention historique R4, R5 ou R6. Aucun choix de compatibilité à partir d’une citation.
-- Le 08 reçoit la question et la référence de la fiche dans le relevé 08-medias.md existant. Si ce relevé manque, différer le rattachement. Ne créer ni brief ni classement supplémentaire. Pour une admission technique, le 09 conserve la source RAW et le 11 qualifie le fait avant WIKI. Le RAG consomme les contenus admis.
+- Le 08 reçoit la question et la référence de la fiche dans le relevé 08-medias.md existant. Si ce relevé manque, le 07 note la question, sans aucun chiffre privé, dans `01-questions.md` du dossier de gamme et la signale au 08, qui ouvre le relevé quand sa matière existe ([pages-r.md](pages-r.md)). Ne créer ni brief ni classement supplémentaire. Pour une admission technique, le 09 conserve la source RAW et le 11 qualifie le fait avant WIKI. Le RAG consomme les contenus admis.
 - Le 22 et le 07 reprennent le segment et l’indicateur initial sur des périodes comparables. Distinguer impression, clic, session, panier, commande et vente retenue. Une collecte interrompue, une cible sans preuve, un export absent ou une date de changement inconnue suspendent la conclusion concernée.

@@ -1,6 +1,6 @@
 {
   "compliantCount": 19,
-  "generatedAt": "2027-01-01T19:56:56.111Z",
+  "generatedAt": "2027-01-01T20:22:43.141Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -50,7 +50,7 @@
       "type": "discipline"
     },
     {
-      "checksum": "sha256:2245af9878935950109c44a3c306a1e3a63894405ccf22c6351eec440d3ae362",
+      "checksum": "sha256:c2e76ea28493d3ff4f2a58ccb069be6620b3e6218e266fd1e9101a6492cfede8",
       "domain": "D5",
       "last_verified": "2027-01-01",
       "llm_safe": false,

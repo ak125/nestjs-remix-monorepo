@@ -21,6 +21,7 @@ import {
   Refusal,
   localPath,
   parseArgs,
+  readRegularFile,
   runCli,
 } from './local-files';
 import {
@@ -184,11 +185,7 @@ function complement10(args: Map<string, string[]>) {
       present.length !== files.length ||
       files.some(([name, content]) => {
         const file = path.join(out, name);
-        return (
-          !present.includes(name) ||
-          !fs.lstatSync(file).isFile() ||
-          fs.readFileSync(file, 'utf8') !== content
-        );
+        return !present.includes(name) || readRegularFile(file) !== content;
       })
     )
       throw new Refusal(

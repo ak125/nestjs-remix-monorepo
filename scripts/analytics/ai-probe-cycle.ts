@@ -106,7 +106,7 @@ interface Pair {
  * résultats différents sous le même numéro ne comptent pas et sont nommés ; des essais
  * distincts qui divergent restent tous les deux : c'est de la variabilité.
  */
-export function groupPairs(rows: ProbeRow[]): Pair[] {
+function groupPairs(rows: ProbeRow[]): Pair[] {
   const pairs = new Map<string, Map<number, ProbeRow[]>>();
   for (const r of rows) {
     const trials = pairs.get(pairKey(r)) ?? new Map<number, ProbeRow[]>();

@@ -349,7 +349,7 @@ export const PILOTAGE_THRESHOLDS = {
 export type AutoDiagnosticType =
   | 'r3_no_impressions' // R3 sans impressions → enrichir ou fusionner
   | 'cannibalization' // 2+ pages sur même requête → clarifier rôle
-  | 'router_contamination' // R1 attire requêtes symptômes → nettoyer
+  | 'router_contamination' // R1 attire des requêtes hors de son rôle → nettoyer
   | 'r4_underperforming'; // R4 ne ranke pas mais R3 oui → définition faible
 
 /**
@@ -377,7 +377,7 @@ export interface R3NoImpressionsRule {
 
 /**
  * Règle: Détection de contamination R1 (routeur)
- * Si un routeur attire des requêtes "symptômes", il est contaminé
+ * Si un routeur attire des requêtes hors de son rôle, il est contaminé
  */
 export interface RouterContaminationRule {
   symptomKeywords: string[]; // Mots-clés symptômes
@@ -427,7 +427,7 @@ export const AUTO_DECISION_RULES = {
   },
 
   /**
-   * Routeur R1 attire requêtes "symptômes" → ROUTEUR CONTAMINÉ
+   * Routeur R1 attire des requêtes hors de son rôle → ROUTEUR CONTAMINÉ
    */
   routerContamination: {
     symptomKeywords: [

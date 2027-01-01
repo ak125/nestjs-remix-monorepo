@@ -50,6 +50,29 @@ export function localPath(value: string, mustExist = true): string {
   return resolved;
 }
 
+/**
+ * Contenu d'un fichier ordinaire, contrôlé et lu par la même ouverture : il ne peut pas être remplacé entre
+ * les deux. Un lien symbolique, un dossier ou un tube rend `null`.
+ */
+export function readRegularFile(file: string): string | null {
+  let fd: number;
+  try {
+    fd = fs.openSync(
+      file,
+      fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK,
+    );
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? '';
+    if (['ELOOP', 'ENOENT', 'ENXIO'].includes(code)) return null;
+    throw error;
+  }
+  try {
+    return fs.fstatSync(fd).isFile() ? fs.readFileSync(fd, 'utf8') : null;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 /** Texte d'un export : UTF-8, UTF-16 (marque d'ordre des octets) ou, à défaut, Windows-1252. */
 export function decodeText(bytes: Buffer): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe)

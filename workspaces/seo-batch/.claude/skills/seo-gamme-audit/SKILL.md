@@ -447,6 +447,10 @@ limit 10`). Ces lignes viennent de la méthode v3 (score composite avec RAG) : e
 pas comparables à un audit v5. Cette skill n'écrit pas d'historique ; un besoin de suivi
 passe par un owner de données, pas par un `INSERT` depuis l'audit.
 
+## Mesures sur exports privés
+
+Pour les signaux SEO, Ads, concurrence, IA et liens, consulter la [procédure commune du 07](../../../../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne). L’audit reste en lecture seule. Retourner la référence du dossier du 06, la preuve et le manque précis. Une correction de contenu passe par la skill `automecanik-digital-intelligence` et ses validations (invariant 1) ; une correction de code, par le circuit de développement autorisé.
+
 ## Preuve pilote — filtre à huile (`pg_id 7`), 2026-10-31
 
 Mesures en lecture seule, base partagée, rendu DEV sur `main` `2a49166e2`.
@@ -470,6 +474,3 @@ colonnes inexistantes (`sgc_section_key`, `sgc_heading`, `sgc_created_at`) ; tab
 maillage lu dans `sg_content` ; duplication sur 100 caractères ; seuils de mots comme
 critère READY ; `INSERT`/`CREATE TABLE` dans un audit « report-only » ; mode véhicule
 référencé mais absent.
-
-### Mesures sur exports privés
-Pour les signaux SEO, Ads, concurrence, IA et liens, consulter la [procédure commune du 07](../../../../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne). L’audit reste en lecture seule. Retourner la référence du dossier du 06, la preuve et le manque précis. Transmettre les corrections au circuit de développement autorisé.

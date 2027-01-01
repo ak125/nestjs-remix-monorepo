@@ -184,7 +184,8 @@ collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
 
-2.16 (2027-01-01) — File SEO par gamme, liens entrants, relevé Google France (references/seo-pages.md).
+2.16 (2027-01-01) — File SEO par gamme, liens entrants, contrôle d'un relevé Google France
+pour la lentille (references/seo-pages.md, references/collecte.md).
 
 2.15 (2026-12-31) — Images de R1 et R3 (references/medias.md §7) : garder l'image en ligne, l'améliorer si nécessaire ;
 sinon la meilleure image, faite par Codex d'après une description et signalée ; photo d'un article vendu jamais reproduite ; une image une fois.

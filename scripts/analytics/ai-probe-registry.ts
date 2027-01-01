@@ -143,7 +143,7 @@ export function qualify(entries: unknown, verdicts: Verdict[]): ProbePrompt[] {
 }
 
 const PROBE = path.join(REPO, 'workspaces/ai-probe');
-export const readProbeFile = (name: string): string =>
+const readProbeFile = (name: string): string =>
   fs.readFileSync(localPath(path.join(PROBE, name)), 'utf8');
 
 /** --registre ne change que les questions : les verdicts restent ceux du README du dépôt. */

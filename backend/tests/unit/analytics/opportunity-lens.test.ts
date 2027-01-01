@@ -1524,6 +1524,42 @@ describe('Massdoc · reprise locale du 10', () => {
       expect(card.destination.path).toBeNull();
     }
   });
+  it('relit sa propre sortie et refuse un lien ou un dossier à la place', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reprise10-'));
+    try {
+      const put = (name: string, text: string) => {
+        fs.writeFileSync(path.join(tmp, name), text);
+        return path.join(tmp, name);
+      };
+      const keys = Object.keys(types[0]);
+      const rows = [
+        keys,
+        ...types.map((t) => keys.map((k) => String(t[k as keyof typeof t]))),
+      ];
+      const { r } = fixture('filtre à huile clio 3 86 ch');
+      const out = path.join(tmp, 'sortie');
+      const args = [
+        ...['--reprise', put('r.json', JSON.stringify(r))],
+        ...['--massdoc', put('t.csv', rows.map((c) => c.join(';')).join('\n'))],
+        ...['--sans-liens', put('s.csv', 'type_id_i\n')],
+        ...['--temoins', put('l.csv', 'type_id_i\n')],
+        ...['--sortie', out],
+      ];
+      expect(JSON.parse(main(args)).ecritures).toBe(2);
+      expect(JSON.parse(main(args)).ecritures).toBe(0);
+      const target = path.join(out, 'decisions.md');
+      const copy = path.join(tmp, 'copie.md');
+      fs.renameSync(target, copy);
+      // Même contenu derrière le lien : seul le type du fichier motive le refus.
+      fs.symlinkSync(copy, target);
+      expect(() => main(args)).toThrow(/Sortie différente/);
+      fs.unlinkSync(target);
+      fs.mkdirSync(target);
+      expect(() => main(args)).toThrow(/Sortie différente/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
   it('refuse les modes mélangés et les lectures réseau', () => {
     expect(() => main(['--massdoc', 'x', '--export', 'x'])).toThrow(/ensemble/);
     expect(() =>

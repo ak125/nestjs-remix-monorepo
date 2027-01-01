@@ -232,7 +232,7 @@ export function serpContext(serps: Serp[]): SearchObservation[] {
   }));
 }
 
-export function main(argv: string[]): string {
+function main(argv: string[]): string {
   const [file] = parseArgs(argv, ['releve']).get('releve') ?? [];
   if (!file) throw new Refusal('--releve est requis');
   const releves = readSerp(readCsv(file));

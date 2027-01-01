@@ -26,7 +26,7 @@ n'arrête pas les autres : le noter et continuer.
 | Dépôt des exports de mots-clés | RAW `sources/seo-keywords/gammes/<pg_id>/` (convention `docs/seo-keywords-convention.md` de RAW, gate K) et liste close `manifests/seo-keywords-legacy.yaml` | dépôt seul : la mesure se lit dans `__seo_keywords`, jamais dans ces fichiers (P53 ; import gouverné non câblé au 2026-12-12) |
 | PAA Google | skill `seo-paa-scraper` | navigateur disponible sur la machine |
 | Liens entrants | `scripts/analytics/backlinks-gsc.ts`, export manuel de la Search Console | type du fichier reconnu ; collecte automatique non implémentée |
-| Résultats Google France | `scripts/analytics/serp-releve.ts`, relevé manuel | statut complet, partiel ou indisponible |
+| Contrôle d'un relevé Google France pour la lentille | `scripts/analytics/serp-releve.ts`, relevé manuel | statut complet, partiel ou indisponible |
 | Vidéo | skill `automecanik-video` (département 08) ; fabrique média du backend | drapeau de la fabrique |
 | Relecture | `.claude/prompts/_shared/editorial-review.md` | version en tête |
 
@@ -59,7 +59,7 @@ moteur n'est pas une source.
 - Méthode de relevé détaillée (ordre suggestions → PAA → recherches associées) : archive Space,
   page « Méthode et règles communes », non reprise dans la feuille.
 
-Pour toute mesure privée SEO, concurrence, Liens ou IA, suivre la [procédure commune de reprise hors ligne](seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne). Conserver la date, le contexte et la preuve. Ne pas déclencher de collecte distante à partir de ces références.
+Pour exploiter un export ou un relevé déjà reçu (Search Console, Ads, concurrence, liens entrants, réponses des IA), suivre la [procédure commune de reprise hors ligne](seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne). Conserver la date, le contexte et la preuve. Cette procédure ne lance aucune collecte en ligne. Elle ne remplace pas et ne limite pas le relevé google.fr et Google Images ci-dessous : il reste obligatoire pour R1 et R3, se fait dans un navigateur et se range dans le dossier de gamme.
 
 ### Relevé des meilleurs résultats, pour R1 et R3
 
