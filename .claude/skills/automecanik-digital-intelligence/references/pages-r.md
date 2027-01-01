@@ -202,6 +202,9 @@ ou une description Google seuls, le relevé suffit. Le contrôle, depuis la raci
 `node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --remise R3 <dossier>`
 (ajouter `--titre` pour un titre ou une description seuls)
 
+Hors titre ou description seuls, commencer par l’étude des meilleures vidéos de la gamme
+([médias §4](medias.md)). Le contrôle de remise relit `json videos` dans `08-medias.md`
+et refuse toute image de bloc sans passage, détail et idée reliés au visuel exact.
 Il lit le bloc `json medias` de `00-existant.md` et `mesures.json`, et rend une ligne à recopier en tête
 de `06-remise.md` et du message de remise. Il échoue si un emplacement n'a ni image ni raison écrite, si
 la page n'a aucune image, ou si le relevé manque ou date de plus de 90 jours. Il vérifie que le travail
@@ -220,7 +223,7 @@ Corriger une page ne doit rien abîmer d'autre (Marwane, 2026-12-31, 20:04 UTC) 
 avant et après, images et vitesse comprises, et revenir en arrière si elle s'est dégradée. Sauf un passage
 dangereux corrigé : le texte corrigé reste, on répare le reste.
 
-Seule exception, le passage dangereux peut être corrigé sans attendre les images de bloc, le relevé
+Seule exception, le passage dangereux peut être corrigé sans attendre l’étude vidéo, les images de bloc, le relevé
 google.fr, le second regard sur les images ni la mesure de vitesse. Toutes les protections de P52 et du skill restent applicables, dont la qualification du 11
 et la relecture de Codex. L’accord de Marwane reste nécessaire pour le passage corrigé.
 

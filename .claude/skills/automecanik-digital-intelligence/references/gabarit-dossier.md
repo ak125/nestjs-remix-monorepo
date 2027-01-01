@@ -19,14 +19,25 @@ références analysées, faits encore à admettre, liens).
 
 ## Vidéos étudiées, dans `08-medias.md`
 
-Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau d'observation réel
-(vue entière, extraits, images fixes, sous-titres seuls, inaccessible).
+Conserver l’historique. Compléter un unique bloc délimité par trois accents graves, ouvert
+par `json videos`, avec un objet JSON. Ne jamais inventer une lecture pour migrer un dossier.
+Aucun texte ni visuel repris. Chaque URL reste dans le dossier privé.
 
-| Vidéo | Moment | Type (question / geste / erreur) | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (couvert : champ / à sourcer / écarté : motif) |
-|---|---|---|---|---|---|
-
-Aucun texte repris (décision 42). Aucune image reprise, sauf licence libre selon le §7 de
-`medias.md`. La licence se note avant tout usage d'une image.
+- Avant le plan, `pg_id` entier du dossier, `selection` (comparaison des meilleures vidéos),
+  `arret` (raison de fin du relevé) et liste `videos`. Pour chaque vidéo, renseigner `titre`,
+  `chaine`, `url` HTTPS, `langue` (`fr` ou `en`), `vues` (entier relevé), `date` (AAAA-MM-JJ),
+  `licence`, `niveau`, `moment` (mm:ss ou hh:mm:ss) et `observation` (ce qui est montré).
+  Seuls « vue entière » et « extraits » comptent, sur des vidéos distinctes dans les deux langues.
+  Conserver aussi les limites (images fixes, sous-titres seuls, inaccessible), sans remplir les
+  champs inconnus. Relier question, geste ou erreur au bloc et à la fiche WIKI (couvert avec
+  champ, à sourcer ou écarté avec motif). Une observation ne prouve aucun fait technique.
+- À la remise de page, liste `plans`. Par visuel, indiquer `role`, `section`, `visuel` (empreinte
+  `fichier` ou adresse `enLigne` pour « garder »), `passage` exact, `detail` à voir, `idee` de
+  cadrage, `inspiration` (URL d'une vidéo visionnée), `capture` à false après contrôle de provenance.
+- Avant rendu vidéo uniquement, `presentation` (preuve datée du découpage et des images clés
+  montrés à Marwane), `imagesMontrees` à true et liste `scenes`. Par scène, `imageCle` (SHA-256 du fichier original),
+  `inspiration`, `capture` à false et les textes `vue`, `duree`, `texte`, `preuve` avec leurs sources.
+  Renseigner `droits` à « verifies » seulement après vérification des droits de la scène.
 
 ## Entrée de `02-sources.json`
 

@@ -17,14 +17,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-31'
+last_verified: '2027-01-01'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.15"
+  version: "2.16"
   spec: agentskills.io/specification v1
 ---
 
@@ -59,9 +59,11 @@ avant de choisir le mode. Reprendre le dossier et les arbitrages existants. Enqu
 question. Si un choix métier reste ouvert, proposer une décision à la fois avec recommandation,
 conséquences et réponse libre. Attendre sur ce seul point et consigner la réponse avec sa portée.
 
-Pour créer, améliorer ou relire un article R1 ou R3, même sans demande de visuel,
-**lire [la méthode médias](references/medias.md) §6 avant le plan**, puis appliquer
-son contrôle avant la remise. Même entrée pour « prépare un visuel ». Identifier le
+Vérifier la trace de départ du porteur et l’existant selon le contrat commun.
+Pour une vidéo de gamme ou pour créer, améliorer ou relire un article R1 ou R3, même sans demande de visuel,
+**lire [la méthode médias](references/medias.md) §4, §6 et §7 avant le plan**.
+Après inventaire, commencer par les meilleures vidéos de cette gamme, valider le relevé
+avec `--etude`, puis contrôler la remise et tout rendu autorisé (§4). Même entrée pour « prépare un visuel ». Identifier le
 pg_id et le rôle d’après le dossier actif. En cas d’ambiguïté, résoudre la cible
 avant de proposer. L’examen seul est automatique, jamais la production.
 
@@ -183,6 +185,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.16 (2027-01-01) — Étude des vidéos avant le plan, sans reprise d’image.
+Contrôle du lien entre passage et visuel et des images clés avant rendu.
 
 2.15 (2026-12-31) — Images de R1 et R3 (references/medias.md §7) : garder l'image en ligne, l'améliorer si nécessaire ;
 sinon la meilleure image, faite par Codex d'après une description et signalée ; photo d'un article vendu jamais reproduite ; une image une fois.

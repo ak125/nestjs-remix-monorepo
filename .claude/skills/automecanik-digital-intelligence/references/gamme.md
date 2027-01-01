@@ -51,7 +51,8 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
 - **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch,
   forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
-- **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
+- **Étude des vidéos** en premier après le relevé de l’existant, avant la conception R1/R3
+  ou vidéo ([médias §4](medias.md)). Plusieurs vidéos par gamme, en français et
   en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
   les images et nos vidéos.
   Le relevé s'arrête quand une vidéo de plus n'apporte ni question, ni geste, ni erreur nouvelle ;

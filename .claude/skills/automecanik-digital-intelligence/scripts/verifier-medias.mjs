@@ -145,6 +145,98 @@ const nette = (d) =>
 const tailleInconnue = (d) =>
   d.largeur === undefined || d.affichee === undefined;
 
+// Les vidéos étudiées inspirent le plan. Leurs images ne sont jamais des entrées.
+function captureVideo(d) {
+  if (d.choix === "texte" || d.statut === "refuse") return false;
+  if ((d.momentVideo != null && d.momentVideo !== "") || d.capture === true)
+    return true;
+  return [
+    d.photoDepart,
+    d.choix === "image" && d.actif,
+    d.choix === "garder" && d.enLigne,
+  ].some((v) => {
+    if (!text(v)) return false;
+    if (/\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v)) return true;
+    return (
+      adresse(v) &&
+      /(^|\.)(youtu\.be|youtube\.com|vimeo\.com|tiktok\.com)$/i.test(
+        new URL(v).hostname,
+      )
+    );
+  });
+}
+
+// Le minutage reste dans le relevé privé. Un titre ou des sous-titres ne prouvent aucun plan.
+function cleVideo(url) {
+  if (!text(url) || !adresse(url)) return null;
+  const u = new URL(url);
+  if (/(^|\.)youtube\.com$/.test(u.hostname) || u.hostname === "youtu.be") {
+    const id =
+      u.hostname === "youtu.be"
+        ? u.pathname.slice(1)
+        : u.searchParams.get("v") ||
+          u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
+    return id ? "youtube:" + id : null;
+  }
+  return u.origin + u.pathname.replace(/\/$/, "");
+}
+
+export function controlerEtude(pgId, etude, maintenant = Date.now()) {
+  const vues = new Map();
+  if (
+    !Number.isSafeInteger(pgId) ||
+    etude?.pg_id !== pgId ||
+    !text(etude.selection) ||
+    !text(etude.arret) ||
+    !Array.isArray(etude.videos)
+  )
+    return { vues, manque: "étude vidéo de la gamme (sélection et arrêt)" };
+  for (const v of etude.videos) {
+    const cle = cleVideo(v?.url);
+    if (
+      !cle ||
+      !["fr", "en"].includes(v.langue) ||
+      !["vue entière", "extraits"].includes(v.niveau) ||
+      ![v.titre, v.chaine, v.licence, v.observation].every(text) ||
+      !Number.isSafeInteger(v.vues) ||
+      v.vues < 0 ||
+      !text(v.moment) ||
+      !/^(?:\d+:)?\d+:[0-5]\d$/.test(v.moment) ||
+      !text(v.date) ||
+      !/^\d{4}-\d\d-\d\d$/.test(v.date) ||
+      !(Date.parse(v.date) <= maintenant) ||
+      new Date(v.date).toISOString().slice(0, 10) !== v.date
+    )
+      continue;
+    if (!vues.has(cle)) vues.set(cle, v.langue);
+  }
+  const langues = new Set(vues.values());
+  return {
+    vues,
+    manque:
+      langues.size < 2
+        ? "vidéos distinctes visionnées en français et anglais"
+        : null,
+  };
+}
+
+function correspondance(d, etude, vues) {
+  const visuel = d.choix === "garder" ? d.enLigne : d.fichier;
+  return (
+    Array.isArray(etude.plans) &&
+    etude.plans.some(
+      (p) =>
+        p?.role === d.role &&
+        text(p.section) &&
+        norm(p.section) === norm(d.section) &&
+        p.visuel === visuel &&
+        p.capture === false &&
+        vues.has(cleVideo(p.inspiration)) &&
+        [p.passage, p.detail, p.idee].every(text),
+    )
+  );
+}
+
 function manquesBloc(d) {
   if (!["image", "video"].includes(d.choix) || d.statut === "refuse") return [];
   const type = sansAccent(d.type),
@@ -324,6 +416,13 @@ export function review(pgId, previous, proposals) {
     if (bloc.length) result.bloc = bloc;
     if (seen.has(key)) throw Error("Usage dupliqué");
     seen.add(key);
+    if (captureVideo(d))
+      return {
+        ...result,
+        decision: "revoir",
+        motif: "capture vidéo",
+        conserver: old?.statut,
+      };
     if (d.choix === "garder" && d.statut !== "refuse")
       return adresse(d.enLigne)
         ? { ...result, decision: "garder" }
@@ -415,7 +514,14 @@ function defauts(d, refuses) {
   };
 }
 
-function choixImages(role, pgId, inventaire) {
+function choixImages(role, pgId, inventaire, etude, maintenant) {
+  const { vues, manque } = controlerEtude(pgId, etude, maintenant);
+  const plan = (d) =>
+    captureVideo(d)
+      ? "capture vidéo"
+      : !manque && !correspondance(d, etude, vues)
+        ? "passage, détail et inspiration du visuel"
+        : null;
   const refuses = new Set(
     inventaire
       .filter((d) => d.statut === "refuse" && sha(d.original))
@@ -509,6 +615,9 @@ function choixImages(role, pgId, inventaire) {
     const ici = servies.filter(dans(nom));
     return ici.map((d, i) => {
       const { causes, notes } = defauts(d, refuses);
+      const probleme = plan(d);
+      if (!causes.length && probleme && (!og(d) || captureVideo(d)))
+        causes.push(probleme);
       const double = doublon(d);
       if (double) causes.push(double);
       if (causes.length)
@@ -529,11 +638,13 @@ function choixImages(role, pgId, inventaire) {
     const gardee = originales.find(dans(nom));
     if (gardee) {
       const double = doublon(gardee);
+      const probleme = plan(gardee);
       if (!text(gardee.motif))
         manques.push(`image ${nom} (motif de la garder)`);
       else if (!adresse(gardee.enLigne))
         manques.push(`image ${nom} (adresse de l'image en ligne)`);
       else if (double) manques.push(`image ${nom} (${double})`);
+      else if (probleme) manques.push(`image ${nom} (${probleme})`);
       else images.push(`${nom} (image d'origine gardée)`);
       continue;
     }
@@ -551,7 +662,8 @@ function choixImages(role, pgId, inventaire) {
   }
   controler("OG");
   if (!images.length) manques.push("aucune image sur la page");
-  return { images, textes, manques, ailleurs };
+  if (manque) manques.push(manque);
+  return { images, textes, manques, ailleurs, nbVideos: vues.size };
 }
 
 // Ligne « Images et Google » de la remise (references/pages-r.md).
@@ -560,7 +672,7 @@ export function remise(
   pgId,
   inventaire,
   releves,
-  { titre = false, maintenant = Date.now() } = {},
+  { titre = false, maintenant = Date.now(), etude } = {},
 ) {
   if (!Object.hasOwn(EMPLACEMENTS, role)) throw Error("Rôle R1 ou R3 attendu");
   if (!Number.isSafeInteger(pgId))
@@ -591,9 +703,9 @@ export function remise(
     recherches < 3 && `relevé google.fr ${recherches} sur 3`,
     ouvertes < 3 && `pages ouvertes ${ouvertes} sur 3`,
   ].filter(Boolean);
-  const { images, textes, manques, ailleurs } = titre
+  const { images, textes, manques, ailleurs, nbVideos } = titre
     ? { images: [], textes: [], manques: [], ailleurs: [] }
-    : choixImages(role, pgId, inventaire);
+    : choixImages(role, pgId, inventaire, etude, maintenant);
   manques.push(...google);
   const dates = lus.map((r) => r.lu_le.slice(0, 10)).sort();
   const ligne = [
@@ -601,6 +713,7 @@ export function remise(
     ...(titre
       ? ["titre ou description seuls, images non demandées"]
       : [
+          `vidéos documentées : ${nbVideos}`,
           `images : ${images.join(", ") || "aucune"}`,
           `texte seul, raison écrite : ${textes.join(", ") || "aucun"}`,
         ]),
@@ -627,15 +740,64 @@ function lireDossier(dir) {
   };
 }
 
+function lireEtude(dir) {
+  let doc;
+  try {
+    doc = readFileSync(join(dir, "08-medias.md"), "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  }
+  const blocs = [...doc.matchAll(/^```json videos\r?\n([\s\S]*?)^```\s*$/gm)];
+  if (blocs.length !== 1 || (doc.match(/^```json videos/gm) ?? []).length !== 1)
+    throw Error("08-medias.md : un bloc json videos attendu");
+  return JSON.parse(blocs[0][1]);
+}
+
 if (import.meta.main) {
-  if (process.argv[2] === "--remise") {
+  if (["--etude", "--avant-rendu"].includes(process.argv[2])) {
+    const dir = process.argv[3];
+    const { pg_id } = JSON.parse(
+      readFileSync(join(dir, "mesures.json"), "utf8"),
+    );
+    const etude = lireEtude(dir);
+    const { vues, manque } = controlerEtude(pg_id, etude);
+    const erreurs = manque ? [manque] : [];
+    if (!manque && process.argv[2] === "--avant-rendu") {
+      if (
+        !text(etude.presentation) ||
+        etude.imagesMontrees !== true ||
+        !Array.isArray(etude.scenes) ||
+        !etude.scenes.length ||
+        !etude.scenes.every(
+          (s) =>
+            sha(s?.imageCle) &&
+            s.capture === false &&
+            s.droits === "verifies" &&
+            vues.has(cleVideo(s.inspiration)) &&
+            [s.vue, s.duree, s.texte, s.preuve].every(text),
+        )
+      )
+        erreurs.push(
+          "découpage et images clés originales présentées avant rendu",
+        );
+    }
+    console.log(
+      `Gamme ${pg_id}, ${vues.size} vidéos documentées. ${erreurs.join(", ") || "Contrôle documentaire uniquement."}`,
+    );
+    if (erreurs.length) process.exitCode = 1;
+  } else if (process.argv[2] === "--remise") {
     const { mesures, inventaire } = lireDossier(process.argv[4]);
     const { ligne, manques } = remise(
       process.argv[3],
       mesures.pg_id,
       inventaire,
       mesures.google_fr,
-      { titre: process.argv[5] === "--titre" },
+      {
+        titre: process.argv[5] === "--titre",
+        etude:
+          process.argv[5] === "--titre" ? null : lireEtude(process.argv[4]),
+      },
     );
     console.log(ligne);
     if (manques.length) process.exitCode = 1;

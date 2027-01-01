@@ -1,4 +1,9 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { remise, review } from "./verifier-medias.mjs";
 
@@ -511,8 +516,39 @@ const page = [
   photo("S4_REPOSE"),
 ];
 const avec = (d) => page.map((p, i) => (i === 2 ? d : p));
+const etudePour = (inventaire) => ({
+  pg_id: 7,
+  selection: "Vues et lisibilité du joint comparées",
+  arret: "Plus de geste nouveau",
+  videos: ["fr", "en"].map((langue) => ({
+    langue,
+    titre: "Filtre",
+    chaine: "Atelier",
+    vues: 1500,
+    licence: "standard",
+    url: "https://video.example/" + langue,
+    date: "2026-12-30",
+    niveau: "extraits",
+    moment: "00:15",
+    observation: "Le joint reste sur le support",
+  })),
+  plans: inventaire.map((d) => ({
+    role: d.role,
+    section: d.section,
+    visuel: d.choix === "garder" ? d.enLigne : d.fichier,
+    passage: "Contrôler le joint",
+    detail: "Portée du joint",
+    idee: "Vue de profil",
+    inspiration: "https://video.example/fr",
+    capture: false,
+  })),
+});
 const rendre = (inventaire, releves = trois, options = {}) =>
-  remise("R3", 7, inventaire, releves, { maintenant, ...options });
+  remise("R3", 7, inventaire, releves, {
+    maintenant,
+    etude: etudePour(inventaire),
+    ...options,
+  });
 
 test("remise complète : rien ne manque, une raison écrite suffit et reste visible", () => {
   const r = rendre(page);
@@ -607,7 +643,7 @@ test("remise : une image en R1 et en R3 garde un seul usage, et la cause est dit
       7,
       inventaire,
       trois.map((r) => ({ ...r, roles: ["R1", "R3"] })),
-      { maintenant },
+      { maintenant, etude: etudePour(inventaire) },
     ).manques;
   const types = { ...seul("TYPES"), role: "R1" };
   // À égalité, R1 garde l'image, quel que soit l'ordre d'écriture.
@@ -884,4 +920,127 @@ test("remise : un titre seul demande le relevé, pas les images", () => {
 test("R3 refusé : libre en CC BY-SA", () => {
   const [r] = review(7, [], [{ ...photo("S2"), licence: "CC BY-SA 3.0" }]);
   assert.deepEqual(r.bloc, ["licence"]);
+});
+
+test("étude avant conception et remise, preuves par gamme, langue et vidéo distincte", () => {
+  const etude = etudePour(page);
+  for (const modifier of [
+    (e) => e.pg_id++,
+    (e) => (e.selection = ""),
+    (e) => (e.arret = ""),
+    (e) => (e.videos[1].niveau = "inaccessible"),
+    (e) => (e.videos[1].niveau = "sous-titres seuls"),
+    (e) => (e.videos[0].moment = ""),
+    (e) => (e.videos[0].langue = "en"),
+    (e) => (e.videos[0].date = "2031-02-02"),
+    (e) => (e.videos[1].url = e.videos[0].url + "#t=8"),
+    (e) => (e.videos[1].observation = ""),
+  ]) {
+    const copie = structuredClone(etude);
+    modifier(copie);
+    assert.ok(rendre(page, trois, { etude: copie }).manques.length);
+  }
+  assert.ok(rendre(page, trois, { etude: null }).manques.length);
+  assert.deepEqual(rendre([], trois, { titre: true, etude: null }).manques, []);
+});
+test("le plan lie le passage et le visuel exact à une idée observée", () => {
+  for (const champs of [
+    { visuel: "périmé" },
+    { role: "R1" },
+    { section: "TYPES" },
+    { passage: "" },
+    { detail: "" },
+    { idee: "" },
+    { capture: true },
+    { inspiration: "https://autre.example/" },
+  ]) {
+    const etude = etudePour(page);
+    Object.assign(etude.plans[0], champs);
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+});
+test("aucune capture vidéo, même libre ou conservée", () => {
+  for (const champs of [
+    { momentVideo: "00:15" },
+    { photoDepart: "https://youtu.be/abcd" },
+    { photoDepart: "https://exemple.org/film.mp4" },
+    {
+      choix: "garder",
+      enLigne: "https://exemple.org/photo.jpg",
+      momentVideo: "00:15",
+    },
+  ]) {
+    const d = { ...photo("S3"), ...champs };
+    assert.match(rendre(avec(d)).manques.join(), /capture vidéo/);
+    assert.equal(review(7, [d], [d])[0].decision, "revoir");
+  }
+});
+
+test("dossier réel en ligne de commande, du relevé à la remise et aux images clés", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "medias-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("verifier-medias.mjs", import.meta.url));
+  function verifier(code, ...args) {
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    assert.equal(r.status, code, r.stderr + r.stdout);
+    return r.stdout;
+  }
+  const e = etudePour(page);
+  const enregistrer = () =>
+    writeFileSync(
+      join(dir, "08-medias.md"),
+      "```json videos\n" + JSON.stringify(e) + "\n```\n",
+    );
+  writeFileSync(
+    join(dir, "mesures.json"),
+    JSON.stringify({
+      pg_id: 7,
+      google_fr: trois.map((x) => ({ ...x, lu_le: new Date().toISOString() })),
+    }),
+  );
+  writeFileSync(
+    join(dir, "00-existant.md"),
+    "```json medias\n" + JSON.stringify(page) + "\n```\n",
+  );
+  verifier(1, "--etude", dir);
+  verifier(1, "--remise", "R3", dir);
+  verifier(0, "--remise", "R3", dir, "--titre");
+  enregistrer();
+  verifier(0, "--etude", dir);
+  assert.match(verifier(0, "--remise", "R3", dir), /manque : rien/);
+  verifier(1, "--avant-rendu", dir);
+  e.presentation = "Planche montrée, journal du lot";
+  e.imagesMontrees = true;
+  const scene = {
+    imageCle: "a".repeat(64),
+    inspiration: e.videos[1].url,
+    capture: false,
+    vue: "Joint vu du dessus",
+    duree: "5 s",
+    texte: "Regarder le joint",
+    preuve: "fiche du lot",
+    droits: "verifies",
+  };
+  for (const modification of [
+    { capture: true },
+    { droits: "inconnus" },
+    { imageCle: "" },
+    { inspiration: "" },
+  ]) {
+    e.scenes = [{ ...scene, ...modification }];
+    enregistrer();
+    verifier(1, "--avant-rendu", dir);
+  }
+  e.scenes = [scene];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  e.videos[0].url = "https://youtu.be/abcd";
+  e.videos[1].url = "https://www.youtube.com/watch?v=abcd&t=30";
+  enregistrer();
+  verifier(1, "--etude", dir);
+  writeFileSync(
+    join(dir, "08-medias.md"),
+    "```json videos\n{}\n```\n".repeat(2),
+  );
+  verifier(1, "--etude", dir);
 });

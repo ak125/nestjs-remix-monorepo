@@ -52,6 +52,27 @@ le registre (décision 319).
 
 ## 4. Vidéos
 
+**Première étape créative par gamme, pour la vidéo, les images et les pages R1/R3.**
+Après identification du rôle et du `pg_id`, reprendre le dossier, les refus et les briefs
+existants (§6). Avant le plan, le script, le prompt ou le choix de l’image, étudier les meilleures
+vidéos selon [gamme §2](gamme.md) avec le skill marketing `creative-pattern-extractor`.
+Justifier la sélection par la pertinence pour le lecteur, les vues datées et la lisibilité du geste.
+Reprendre les observations encore valides. Une vidéo inaccessible reste signalée et ne compte pas.
+Noter dans [08-medias.md](gabarit-dossier.md) le moment vu et l’idée utile, avec nos mots.
+Ne jamais extraire une image pour la réutiliser, la publier ou la donner à Codex, même sous licence libre.
+
+Depuis la racine, avant conception puis avant tout rendu vidéo autorisé, respectivement
+
+```sh
+node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude <dossier>
+node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --avant-rendu <dossier>
+```
+
+Le 08 montre à Marwane le découpage et les images clés originales avant rendu. Un échec
+suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
+et les alertes. Respecter les exceptions de [pages-r.md](pages-r.md) pour le titre seul et
+la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle ne vaut accord.
+
 - Département 08 ; vidéo courte (30 à 60 s) par gamme promue, script limité aux affirmations à
   deux domaines, forme inspirée des schémas, publication d'abord en YouTube Shorts et sur la page
   de la gamme, validée par Marwane (décision 43).
@@ -158,7 +179,11 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
 Règle unique pour les images de bloc. Elle reprend le brief images du filtre à huile (Space, 2 novembre au
 10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane des 23
 et 24 décembre 2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
-Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
+Chaque image montre ce que le texte du bloc explique. Écarter une proposition hors sujet.
+Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
+cadrage dans le relevé des vidéos. Le 06 relit le sens, le 08 vérifie la provenance et le fichier.
+Le 07 vérifie le placement sur la page du bon rôle à 390 et 1440 px, dans le circuit autorisé.
+Si le montage manque, signaler « intégration non vérifiée » et conserver les preuves en privé.
 
 ### Aucun véhicule
 
@@ -287,10 +312,9 @@ L’image du catalogue reste avec l’article vendu, sa marque et sa référence
 contrôle la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime s’il dit autre chose. Chercher le
 catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
 
-Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
-commercial et si la chaîne a filmé elle-même les images. Noter adresse, moment (`momentVideo`), licence et date du relevé (`licenceLe`), citer
-l’auteur dans les crédits, ne garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre
-2026, 21:03 UTC). Pour toute autre vidéo, reprendre l’idée du plan, jamais l’image.
+Pour les vidéos étudiées, appliquer le §4. Le minutage va dans le relevé privé.
+La photo de départ doit être indépendante de la vidéo. Un fichier issu d’une capture
+reste exclu après recadrage ou retouche. Le 08 vérifie sa provenance.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
@@ -309,7 +333,7 @@ principe de cadrage, jamais l’image.
 - Face utile vers le lecteur ; un gros plan par explication, relié à sa vue d’ensemble.
 - Retouches : exposition, couleurs, détourage, recadrage, texte étranger effacé. Géométrie intacte.
   La marque imprimée sur la pièce réelle peut rester.
-- **Nette** : fichier au moins aussi large que son affichage, jamais agrandi, arrêt sur image compris.
+- **Nette** : fichier au moins aussi large que son affichage, jamais agrandi.
   Repères, flèches et mesures écrits par la page, avec les couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
 
 Pour la vidéo, filmer le même geste cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
@@ -325,7 +349,7 @@ nomme la pièce, sans mots-clés ajoutés. Relire avec `.claude/prompts/_shared/
 
 Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (booléen), `vehiculePrise` (privé),
 `provenance` (catalogue, prise, libre, schema, generee), `referencesReelles` (trois au moins), `preuvePiece`,
-`auteur`, `licence`, `licenceLe`, `momentVideo`, `retouche`, `nePasConclure`, `reemploiVideo`,
+`auteur`, `licence`, `licenceLe`, `retouche`, `nePasConclure`, `reemploiVideo`,
 `largeur` et `affichee` (pixels du fichier et de son plus grand affichage). `enLigne` (adresse de l’image servie avant, ou
 « aucune ») ; si elle est remplacée, `remplacement` (pourquoi) et `planche` (l’avant et l’après côte à côte, et qui les a regardés). Image
 d’origine gardée : `choix` « garder », avec `enLigne` et `motif`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
