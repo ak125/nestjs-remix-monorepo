@@ -5588,6 +5588,42 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Six pages conseils : passages dangereux retirés (allumage, préchauffage, freins arrière, filtre à air)
+  - glob: backend/supabase/migrations/20270101_seo_r3_bobine_allumage_danger_en_ligne*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_bougie_allumage_danger_en_ligne*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_bougie_prechauffage_danger_en_ligne*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_faisceau_allumage_danger_en_ligne*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_filtre_a_air_danger_epower*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_filtre_a_air_danger_epower_remontage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_kit_freins_arriere_danger_en_ligne*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
