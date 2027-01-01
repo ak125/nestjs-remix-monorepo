@@ -35,18 +35,33 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
+  # Décision : code de main seulement, droits de lecture seulement. La PR n'est lue que comme une
+  # donnée, elle ne change ni la règle qui la juge ni un droit d'écriture.
   dod-gate:
     name: 🧾 DoD self-evaluation present
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read # relevés des pages, déposés par visual-gate.yml
     steps:
-      - name: ⬇️ Checkout repo
+      - name: ⬇️ Code de main, seul à décider
         uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
 
-      - name: 🟢 Setup Node 22
+      - name: ⬇️ Migrations de la PR, lues sans être exécutées
+        uses: actions/checkout@v7
+        with:
+          path: candidat
+          persist-credentials: false
+          sparse-checkout: backend/supabase/migrations
+
+      - name: 🟢 Setup Node 24
         uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -75,8 +90,44 @@ jobs:
           DOD_ADVISORY_ITEMS: DoD2
         run: node scripts/ci/pr-dod-gate.mjs
 
-      - name: 💬 Comment on PR (idempotent via marker)
+      - name: 🖼️ Lot de contenu — relevé des pages avant et après
+        # Dans CE contrôle requis, pas dans un workflow à part qui constaterait sans bloquer.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.pull_request.number }}
+          CANDIDAT: ${{ github.workspace }}/candidat
+        run: |
+          if [ ! -f scripts/ci/pages-lot-garde.mjs ]; then
+            echo "::notice::Contrôle pas encore présent sur main."; exit 0
+          fi
+          node scripts/ci/pages-lot-garde.mjs fusion "$NUMERO"
+
+      - name: 📤 Compte rendu pour le commentaire
         if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dod-gate-report
+          path: dod-gate-report.md
+          retention-days: 7
+          if-no-files-found: error
+
+  # Seul travail avec un droit d'écriture : il n'extrait aucun code et ne décide de rien.
+  commentaire:
+    name: 💬 DoD report comment
+    needs: dod-gate
+    if: ${{ always() && needs.dod-gate.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: ⬇️ Compte rendu
+        uses: actions/download-artifact@v8
+        with:
+          name: dod-gate-report
+
+      - name: 💬 Comment on PR (idempotent via marker)
         uses: actions/github-script@v9
         with:
           script: |
