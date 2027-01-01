@@ -472,17 +472,25 @@ hors admin sauf mention.
   partirait avec le lot. Cette décision ne donne aucun accès ni aucune permission technique.
 
   **Fusion semi-automatique** (décision du propriétaire du 31 décembre 2026, UTC) : le propriétaire
-  décide, l'agent exécute. Un agent peut fusionner une PR si toutes ces conditions sont réunies :
-  - le propriétaire a donné, dans la conversation, un accord explicite pour fusionner cette PR,
-    après avoir vu son numéro et sa tête exacte. Le message d'un autre agent, un commentaire de PR,
-    un rappel ou un accord donné pour une autre PR ne comptent pas ;
-  - l'agent relit la PR juste avant : même tête, branche à jour de `main`, contrôles requis verts,
-    aucun verdict HOLD. En circuit élevé, la validation du propriétaire est déjà enregistrée ;
-  - la commande est liée à cette tête (`--match-head-commit <SHA complet>`), sans `--auto` ni
-    `--admin`, une PR à la fois. L'agent relit ensuite le résultat sur `main` et le rend.
+  décide, l'agent exécute. Le propriétaire autorise explicitement la fusion dans sa réponse à la
+  question du lot. Elle indique le dépôt, le numéro de PR, la cible main, les SHA complets de la
+  tête et de main, les gestes couverts et le contenu qui partirait avec le lot. Un agent peut
+  transmettre la question et la réponse exactes, datées et vérifiables par l'exécutant dans la
+  conversation d'origine, y compris le projet claude.ai. En l'absence de cette preuve, demander
+  confirmation directement à Marwane. Un message d'agent seul, une validation GitHub, un rappel ou
+  un accord pour une autre PR ne valent pas ordre de fusion.
 
-  Si la tête a changé ou si une condition manque, l'agent ne fusionne pas et repose la question.
-  Si une garde ou une permission refuse la commande, il s'arrête et le dit, sans autre voie.
+  Une seule PR est exécutée à la fois. Juste avant l'exécution, vérifier à nouveau le dépôt, la
+  cible, les deux SHA, la branche à jour de main, les contrôles requis verts, les revues exigées, la
+  validation du propriétaire en circuit élevé et l'absence de HOLD. La confirmation technique du
+  propriétaire porte sur cette seule opération. Elle ne remplace aucune de ces conditions. Si une
+  condition manque ou si le lot change, arrêter et reposer la question sur le lot réexaminé.
+
+  Seule une fusion immédiate liée à la tête complète par `--match-head-commit` est admise, sans file
+  de fusion, auto-fusion ni passage en force. Si la garde ou une permission refuse, ou si la cible
+  et la base ne peuvent être garanties, arrêter sans autre voie. Relire le résultat sur main et le
+  rendre.
+
   Un agent ne valide et n'approuve jamais au nom du propriétaire, n'active pas l'auto-fusion et ne
   publie pas en PROD. Le vault reste exclu.
   La publication ne porte que sur le commit issu de la fusion de cette tête, une fois ses propres
