@@ -5670,6 +5670,177 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Premier lot Ads, cinq gammes, textes et images (1er janv. 2027)
+  - glob: backend/supabase/migrations/20270101_seo_images_r1_bobine_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r1_bougie_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r1_bougie_de_prechauffage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r1_kit_de_freins_arriere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_bobine_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_bougie_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_bougie_de_prechauffage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_faisceau_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_kit_de_freins_arriere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_bobine_d_allumage_texte_corrige_mandat_qp*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_bougie_d_allumage_texte_corrige_mandat_qn*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_bougie_de_prechauffage_texte_corrige_mandat_qm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_faisceau_d_allumage_texte_corrige_mandat_qo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_bobine_d_allumage_mandat_qp*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_bougie_d_allumage_mandat_qn*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_bougie_de_prechauffage_mandat_qm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_faisceau_d_allumage_mandat_qo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_kit_de_freins_arriere_mandat_ql*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_h1_bobine_d_allumage_mandat_qp*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_h1_bougie_d_allumage_mandat_qn*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_h1_bougie_de_prechauffage_mandat_qm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_h1_faisceau_d_allumage_mandat_qo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_h1_kit_de_freins_arriere_mandat_ql*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_kit_de_freins_arriere_texte_corrige_mandat_ql*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_bobine_d_allumage_texte_corrige_mandat_qp*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_bougie_d_allumage_texte_corrige_mandat_qn*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_bougie_de_prechauffage_texte_corrige_mandat_qm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_faisceau_d_allumage_texte_corrige_mandat_qo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_bobine_d_allumage_mandat_qp*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_bougie_d_allumage_mandat_qn*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_bougie_de_prechauffage_mandat_qm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_faisceau_d_allumage_mandat_qo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_kit_de_freins_arriere_mandat_ql*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_kit_de_freins_arriere_texte_corrige_mandat_ql*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
