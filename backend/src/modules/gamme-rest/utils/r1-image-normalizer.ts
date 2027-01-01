@@ -12,7 +12,11 @@
  * Shape de sortie : Partial<Record<R1ImageSlot, NormalizedR1Image>>
  */
 
-import { withImageCredits } from '@common/utils/image-credit.util';
+import {
+  type AiMention,
+  aiMentionByFile,
+  withImageCredits,
+} from '@common/utils/image-credit.util';
 
 /** Les 5 slots canoniques d'une page R1 — contrat P1 (miroir frontend/app/types/r1-images.types.ts) */
 const R1_IMAGE_SLOTS = ['HERO', 'TYPES', 'PRICE', 'LOCATION', 'OG'] as const;
@@ -35,6 +39,7 @@ export interface RawR1ImageRow {
   rip_caption: string | null;
   rip_aspect_ratio: string | null;
   rip_credit?: unknown;
+  rip_ai_mention?: AiMention | null;
   rip_selected: boolean;
   rip_updated_at: string;
 }
@@ -47,6 +52,8 @@ export interface NormalizedR1Image {
   aspect: string;
   /** Photo avec un auteur à citer. Son nom n'est servi que par les mentions légales. */
   credited: boolean;
+  /** Mention d'IA à écrire sous l'image ; null = aucune. */
+  aiMention: AiMention | null;
 }
 
 export interface NormalizeResult {
@@ -54,6 +61,15 @@ export interface NormalizeResult {
   /** Map slot → image unique (contrat strict R1ImagesBySlot) */
   images: Partial<Record<R1ImageSlot, NormalizedR1Image>>;
 }
+
+/**
+ * Image du catalogue, repli de la photo du haut, du partage et des données pour Google.
+ * Absente si son fichier porte la mention d'IA : la page prend alors l'image fixe du site.
+ */
+export const r1CatalogueImage = (
+  url: string,
+  rows: RawR1ImageRow[],
+): string | undefined => (aiMentionByFile(rows)(url) ? undefined : url);
 
 export function normalizeR1Images(
   rows: RawR1ImageRow[],
@@ -116,7 +132,9 @@ export function normalizeR1Images(
       continue;
     }
 
-    if (HERO_SLOT_IDS.includes(img.rip_slot_id)) {
+    // Sert aussi au partage et aux données pour Google, sans texte à côté : jamais une image
+    // qui doit porter la mention d'IA. La page, elle, lit `images.HERO`.
+    if (HERO_SLOT_IDS.includes(img.rip_slot_id) && !img.aiMention) {
       heroImagePath = uploadPath;
     }
 
@@ -127,6 +145,7 @@ export function normalizeR1Images(
       caption: img.rip_caption ?? null,
       aspect: img.rip_aspect_ratio ?? '4:3',
       credited: img.credits.length > 0,
+      aiMention: img.aiMention,
     };
   }
 

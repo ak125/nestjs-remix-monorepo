@@ -26,6 +26,7 @@ import {
 } from '../../catalog/utils/image-urls.utils';
 import {
   normalizeR1Images,
+  r1CatalogueImage,
   type NormalizeResult,
   type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
@@ -321,6 +322,7 @@ export class GammeResponseBuilderService {
     // ── R1 Images: sélection déterministe via normalizer ──
     // Shape: see frontend/app/types/r1-images.types.ts (R1ImageItem)
     let r1HeroImageUrl: string | null = null;
+    let r1ImageRows: RawR1ImageRow[] = [];
     let r1Images: NormalizeResult['images'] = {};
     try {
       const sbClient = this.buyingGuideService.getSupabaseClient();
@@ -348,6 +350,7 @@ export class GammeResponseBuilderService {
       });
       r1HeroImageUrl = normalized.heroImagePath;
       r1Images = normalized.images;
+      r1ImageRows = allApproved ?? [];
     } catch (e) {
       this.logger.warn(`[R1-IMG] query failed pg_id=${pgIdNum}: ${e}`);
     }
@@ -1066,7 +1069,7 @@ export class GammeResponseBuilderService {
         buyingGuideHref,
         image: r1HeroImageUrl
           ? buildProxyImageUrl(IMAGE_CONFIG.BUCKETS.UPLOADS, r1HeroImageUrl)
-          : imageUrl,
+          : r1CatalogueImage(imageUrl, r1ImageRows),
         wall: wallUrl,
         famille_info: familleInfo || null,
       },

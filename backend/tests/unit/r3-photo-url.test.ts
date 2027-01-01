@@ -14,6 +14,7 @@ type Row = {
   rip_status: string;
   rip_step: number | null;
   rip_credit: object[] | null;
+  rip_ai_mention?: string | null;
 };
 
 /** Table en mémoire : applique les filtres et n'écrit que les clés envoyées en JSON. */
@@ -62,6 +63,9 @@ function table(rows: Row[]) {
 
 const OLD = 'https://exemple.test/ancienne.webp';
 const NEW = 'https://exemple.test/nouvelle.webp';
+// Fichier du site : un paramètre n'y change pas la photo.
+const STORED =
+  'https://base.test/storage/v1/object/public/uploads/articles/ia.webp';
 const CREDIT = [
   {
     auteur: 'Auteur ancien',
@@ -142,6 +146,29 @@ describe.each(ways)(
         rip_credit: CREDIT,
       });
     });
+
+    const PROXY = `/imgproxy/rs:fit:800/plain/${STORED}@webp`;
+    it.each([
+      ['generee', `${STORED}?v=2`],
+      ['modifiee', `${STORED}?v=2`],
+      ['generee', `${PROXY}?v=2`],
+      ['modifiee', `${PROXY}#x`],
+    ])(
+      'mention %s : gardée pour le même fichier (%s), retirée avec une autre photo',
+      async (mention, url) => {
+        const rows = rowsWith(STORED, 7);
+        rows[0].rip_ai_mention = mention;
+        const { client, sent } = table(rows);
+        await run(client, url, NEW_CREDIT);
+        expect(rows[0]).toMatchObject({
+          rip_image_url: url,
+          rip_ai_mention: mention,
+        });
+        expect(sent[0]).not.toHaveProperty('rip_ai_mention');
+        await run(client, NEW, NEW_CREDIT);
+        expect(rows[0].rip_ai_mention).toBeNull();
+      },
+    );
 
     it.each([undefined, null, [{ auteur: 'Auteur' }]])(
       'sans crédit complet (%j) : refus, la photo en place reste telle quelle',

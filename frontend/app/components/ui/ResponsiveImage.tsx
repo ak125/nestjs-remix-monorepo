@@ -26,6 +26,8 @@ interface ResponsiveImageProps {
   showPlaceholder?: boolean;
   /** Aspect ratio pour le placeholder (ex: "16/9", "1/1", "4/3") */
   aspectRatio?: string;
+  /** Texte de la page qui complète l'image */
+  "aria-describedby"?: string;
 }
 
 /**
@@ -94,6 +96,7 @@ export function ResponsiveImage({
   onError,
   showPlaceholder = false,
   aspectRatio,
+  "aria-describedby": describedBy,
 }: ResponsiveImageProps) {
   const [hasError, setHasError] = useState(false);
   // SSR: commence visible (pas de JS → pas de onLoad). Client: si placeholder, commence caché.
@@ -141,6 +144,7 @@ export function ResponsiveImage({
         srcSet={srcSet || undefined}
         sizes={srcSet ? sizes : undefined}
         alt={alt}
+        aria-describedby={describedBy}
         className={`${className} ${isMounted && !isLoaded && showPlaceholder ? "opacity-0" : "opacity-100"} transition-opacity duration-300`}
         loading={loading}
         decoding={decoding}

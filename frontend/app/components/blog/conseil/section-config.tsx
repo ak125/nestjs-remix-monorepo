@@ -5,10 +5,13 @@
 
 // --- Types ---
 
+import { type AiMention } from "~/types/r1-images.types";
+
 export interface GammeConseilImage {
   src: string;
   alt: string;
   caption?: string;
+  aiMention?: AiMention;
   aspectRatio: "16:9" | "4:3";
   loading: "eager" | "lazy";
   /** Étape montrée (dépose, repose), comptée à partir de 1 ; absent = sous le texte. */

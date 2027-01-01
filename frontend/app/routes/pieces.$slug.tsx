@@ -80,6 +80,7 @@ import {
   sanitizePurchaseGuideForR1,
   stripTags,
   type R1PurchaseGuideData,
+  r1ShareSlot,
   withoutWithdrawnR1Images,
 } from "~/utils/r1-builders";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
@@ -546,11 +547,9 @@ export const meta: MetaFunction<typeof loader> = ({
   result.push({ name: "description", content: description });
 
   // OG image — slot OG > slot HERO > pg_pic > fallback transaction
-  const r1OgSlot = data.r1Images?.OG;
-  const r1HeroSlot = data.r1Images?.HERO;
-  const ogSourcePath = r1OgSlot?.path ?? r1HeroSlot?.path ?? null;
-  const ogImage = ogSourcePath
-    ? getOgImageUrl(`/img/uploads/${ogSourcePath}`, null)
+  const shareSlot = r1ShareSlot(data.r1Images);
+  const ogImage = shareSlot
+    ? getOgImageUrl(`/img/uploads/${shareSlot.path}`, null)
     : getOgImageUrl(data.content?.pg_pic, "transaction");
 
   // Open Graph
@@ -563,7 +562,7 @@ export const meta: MetaFunction<typeof loader> = ({
   result.push({ property: "og:image:height", content: "630" });
   result.push({
     property: "og:image:alt",
-    content: r1OgSlot?.alt ?? r1HeroSlot?.alt ?? title,
+    content: shareSlot?.alt ?? title,
   });
   result.push({ property: "og:site_name", content: "Automecanik" });
   result.push({ property: "og:locale", content: "fr_FR" });
@@ -593,7 +592,7 @@ export const meta: MetaFunction<typeof loader> = ({
   // Photo du haut : même choix d'image que GammeHero. Le type AVIF évite un
   // second téléchargement là où le navigateur prendra la source WebP.
   const heroPicture = getGammeHeroPicture(
-    r1HeroSlot?.path,
+    data.r1Images?.HERO?.path,
     data.content?.pg_pic,
   );
   if (heroPicture?.isPhoto) {
@@ -843,6 +842,7 @@ export default function PiecesDetailPage() {
         pgPic={data.content?.pg_pic}
         r1HeroPath={data.r1Images?.HERO?.path}
         r1HeroAlt={data.r1Images?.HERO?.alt}
+        r1HeroAiMention={data.r1Images?.HERO?.aiMention}
         breadcrumbs={breadcrumbs.map((b) => ({
           label: b.label,
           href: b.current ? undefined : b.href,
@@ -974,6 +974,7 @@ export default function PiecesDetailPage() {
                       path={data.r1Images.TYPES.path}
                       alt={data.r1Images.TYPES.alt}
                       caption={data.r1Images.TYPES.caption}
+                      aiMention={data.r1Images.TYPES.aiMention}
                       aspect={data.r1Images.TYPES.aspect}
                       className={`rounded-2xl${editorialBlocks.chooseSection.length === 0 ? " max-w-2xl" : ""}`}
                     />

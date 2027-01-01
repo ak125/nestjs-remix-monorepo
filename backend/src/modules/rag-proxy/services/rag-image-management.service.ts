@@ -256,6 +256,7 @@ export class RagImageManagementService extends SupabaseBaseService {
       .update({
         rip_image_url: change.rip_image_url,
         rip_credit: change.rip_credit,
+        rip_ai_mention: change.rip_ai_mention,
         rip_status: 'approved',
         rip_step: step,
       })

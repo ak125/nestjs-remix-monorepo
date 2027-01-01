@@ -136,4 +136,16 @@ describe.each([7, 8])('photos des conseils, gamme %s', (pgId) => {
     }));
     expect(images[0].step).toBe(attendue);
   });
+
+  it.each(['generee', 'modifiee', null])(
+    'mention en base : %s',
+    async (mention) => {
+      const { images, lectures } = await lire(pgId, () => ({
+        data: [{ ...photo, rip_credit: [], rip_ai_mention: mention }],
+        error: null,
+      }));
+      expect(images[0].aiMention).toBe(mention);
+      expect(lectures).toHaveLength(1);
+    },
+  );
 });

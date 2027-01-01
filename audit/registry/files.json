@@ -3044,7 +3044,7 @@
         "backend/src/common/utils/image-credit.util.ts"
       ],
       "kind": "test",
-      "loc": 124,
+      "loc": 330,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.test.ts",
       "risk": "low",
@@ -3065,7 +3065,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 178,
+      "loc": 267,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "low",
@@ -9915,7 +9915,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 163,
+      "loc": 164,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "low",
@@ -9985,7 +9985,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 229,
+      "loc": 230,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.b5-closure.test.ts",
       "risk": "low",
@@ -10010,7 +10010,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 236,
+      "loc": 237,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "low",
@@ -12223,11 +12223,12 @@
         "backend/src/modules/blog/utils/projection-r3-section-presenter.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/r3-projection-decision.service.ts"
       ],
       "kind": "service",
-      "loc": 106,
+      "loc": 112,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/interfaces/r3-guide.interfaces.ts",
       "risk": "low",
@@ -12566,7 +12567,7 @@
         "backend/src/modules/blog/services/blog-seo.service.ts"
       ],
       "kind": "test",
-      "loc": 140,
+      "loc": 152,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/blog-seo.approved-images.test.ts",
       "risk": "low",
@@ -12600,7 +12601,7 @@
         "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
-      "loc": 480,
+      "loc": 485,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/blog-seo.service.ts",
       "risk": "low",
@@ -12894,7 +12895,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "test",
-      "loc": 1592,
+      "loc": 1640,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.test.ts",
       "risk": "low",
@@ -12916,6 +12917,7 @@
         "backend/src/modules/blog/services/r3-guide.service.test.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/cache/cache.service.ts",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/interfaces/r3-guide.interfaces.ts",
@@ -12931,7 +12933,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 842,
+      "loc": 854,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "low",
@@ -18507,7 +18509,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1487,
+      "loc": 1490,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "low",
@@ -18682,10 +18684,11 @@
       "id": "backend/src/modules/gamme-rest/utils/__tests__/r1-image-normalizer.test.ts",
       "importedBy": [],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts"
       ],
       "kind": "test",
-      "loc": 199,
+      "loc": 259,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/utils/__tests__/r1-image-normalizer.test.ts",
       "risk": "low",
@@ -18710,7 +18713,7 @@
         "@common/utils/image-credit.util"
       ],
       "kind": "service",
-      "loc": 140,
+      "loc": 159,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts",
       "risk": "low",
@@ -26596,7 +26599,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 530,
+      "loc": 531,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "low",
@@ -46019,7 +46022,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 358,
+      "loc": 399,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/r1-photo-credit.test.ts",
       "risk": "low",
@@ -46038,7 +46041,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 322,
+      "loc": 349,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/r3-photo-url.test.ts",
       "risk": "low",
@@ -50739,10 +50742,12 @@
       "importedBy": [],
       "imports": [
         "frontend/app/components/blog/conseil/section-config.tsx",
+        "~/components/content/AiImageMention",
+        "~/types/r1-images.types",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 178,
+      "loc": 193,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/GuideReading.tsx",
       "risk": "low",
@@ -50877,9 +50882,11 @@
         "frontend/app/components/blog/conseil/SummarySnippet.tsx",
         "frontend/app/components/blog/conseil/section-blocks.ts"
       ],
-      "imports": [],
+      "imports": [
+        "~/types/r1-images.types"
+      ],
       "kind": "config",
-      "loc": 311,
+      "loc": 314,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-config.tsx",
       "risk": "low",
@@ -52029,6 +52036,27 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/components/content/AiImageMention.tsx",
+      "importedBy": [],
+      "imports": [
+        "~/types/r1-images.types"
+      ],
+      "kind": "config",
+      "loc": 16,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/content/AiImageMention.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/components/content/ImageCredits.tsx",
       "importedBy": [],
       "imports": [
@@ -52094,12 +52122,14 @@
       "id": "frontend/app/components/content/SectionImage.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/content/AiImageMention",
         "~/components/ui/ResponsiveImage",
         "~/config/visual-intent",
-        "~/lib/utils"
+        "~/lib/utils",
+        "~/types/r1-images.types"
       ],
       "kind": "config",
-      "loc": 142,
+      "loc": 150,
       "owner": "__unassigned__",
       "path": "frontend/app/components/content/SectionImage.tsx",
       "risk": "low",
@@ -53455,14 +53485,16 @@
       ],
       "imports": [
         "@repo/database-types",
+        "~/components/content/AiImageMention",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
+        "~/types/r1-images.types",
         "~/utils/clear-bottom-nav",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 396,
+      "loc": 412,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeHero.tsx",
       "risk": "low",
@@ -53674,7 +53706,7 @@
         "~/components/content/SectionImage"
       ],
       "kind": "config",
-      "loc": 156,
+      "loc": 157,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -53866,7 +53898,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 163,
+      "loc": 164,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -56783,10 +56815,12 @@
       "id": "frontend/app/components/pieces/R1SlotImage.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/content/AiImageMention",
+        "~/types/r1-images.types",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 94,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -57815,7 +57849,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 377,
+      "loc": 381,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ui/ResponsiveImage.tsx",
       "risk": "low",
@@ -66149,7 +66183,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "route",
-      "loc": 1241,
+      "loc": 1242,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "low",
@@ -68233,10 +68267,12 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/types/r1-images.types.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/types/r3-guide.types.ts"
+      ],
       "imports": [],
       "kind": "config",
-      "loc": 49,
+      "loc": 54,
       "owner": "__unassigned__",
       "path": "frontend/app/types/r1-images.types.ts",
       "risk": "low",
@@ -68272,9 +68308,11 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/types/r3-guide.types.ts",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "frontend/app/types/r1-images.types.ts"
+      ],
       "kind": "config",
-      "loc": 96,
+      "loc": 103,
       "owner": "__unassigned__",
       "path": "frontend/app/types/r3-guide.types.ts",
       "risk": "low",
@@ -69394,7 +69432,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 357,
+      "loc": 370,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "low",
@@ -71095,6 +71133,25 @@
       "loc": 288,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/admin-v-level-status.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/ai-image-mention.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 120,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/ai-image-mention.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -74607,7 +74664,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 204,
+      "loc": 213,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-images-meta.test.ts",
       "risk": "low",

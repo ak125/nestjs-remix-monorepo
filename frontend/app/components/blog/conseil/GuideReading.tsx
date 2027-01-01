@@ -13,9 +13,11 @@ import {
   ScanLine,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 
+import { AiImageMention } from "~/components/content/AiImageMention";
+import { type AiMention } from "~/types/r1-images.types";
 import { ImageOptimizer } from "~/utils/image-optimizer";
 import { type HeroBadge } from "./section-config";
 
@@ -25,7 +27,12 @@ interface GuideReadingProps {
   /** Image du catalogue : pièce détourée, sur fond blanc */
   image?: string | null;
   /** Photo du haut de page (emplacement HERO) : remplit le cadre */
-  photo?: { src: string; alt: string; caption?: string } | null;
+  photo?: {
+    src: string;
+    alt: string;
+    caption?: string;
+    aiMention?: AiMention;
+  } | null;
   badges: HeroBadge[];
   chapters: { title: string; anchor: string; sectionType: string | null }[];
   /** Page catalogue de la pièce : lien secondaire */
@@ -61,6 +68,7 @@ export function GuideReading({
   catalogueHref,
 }: GuideReadingProps) {
   const src = photo?.src ?? image;
+  const mentionId = useId();
   const [failed, setFailed] = useState(false);
   const anchorOf = (type: string) =>
     chapters.find((c) => c.sectionType === type && c.title.trim())?.anchor;
@@ -138,6 +146,7 @@ export function GuideReading({
               }}
               onError={() => setFailed(true)}
               alt={photo?.alt ?? ""}
+              aria-describedby={photo?.aiMention ? mentionId : undefined}
               fetchPriority="high"
               className={`h-full w-full ${photo ? "object-cover" : "object-contain"}`}
             />
@@ -149,6 +158,12 @@ export function GuideReading({
           </div>
         )}
       </header>
+      {/* Sous l'image, hors du cadre arrondi : ni recadrée, ni posée sur la photo. */}
+      {photo?.aiMention && !failed && (
+        <p className="mt-1.5 px-2 text-right text-xs text-neutral-600">
+          <AiImageMention id={mentionId} kind={photo.aiMention} />
+        </p>
+      )}
       {shortcuts.length > 1 && (
         <nav
           aria-label="Accès rapides"
