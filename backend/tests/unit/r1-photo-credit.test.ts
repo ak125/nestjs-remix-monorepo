@@ -8,6 +8,9 @@ import { R1ImagePromptService } from '../../src/modules/admin/services/r1-image-
 
 const OLD = 'https://exemple.test/ancienne.webp';
 const NEW = 'https://exemple.test/nouvelle.webp';
+// Fichier du site : un paramètre n'y change pas la photo.
+const STORED =
+  'https://base.test/storage/v1/object/public/uploads/articles/ia.webp';
 const credit = (auteur: string) => [
   {
     auteur,
@@ -34,6 +37,7 @@ function setup(
     rip_slot_id: 'HERO',
     rip_image_url: url,
     rip_credit,
+    rip_ai_mention: 'generee' as string | null,
     rip_selected: selected,
     rip_status: status as string | null,
   };
@@ -187,6 +191,43 @@ describe('Photo R1 remplacée', () => {
       expect(row).toMatchObject({ rip_image_url: OLD, rip_credit: CREDIT });
     },
   );
+});
+
+describe('Mention d’une image créée ou modifiée par IA', () => {
+  const PROXY = `/imgproxy/rs:fit:800/plain/${STORED}@webp`;
+  it.each([
+    ['generee', `${STORED}?v=2`],
+    ['modifiee', `${STORED}?v=2`],
+    ['generee', `${PROXY}?v=2`],
+    ['modifiee', `${PROXY}#x`],
+  ])(
+    '%s : gardée quand le même fichier revient par %s',
+    async (mention, url) => {
+      const { service, row, writes } = setup(STORED);
+      row.rip_ai_mention = mention;
+      await service.setImageUrl(1, url, NEW_CREDIT);
+      expect(row).toMatchObject({
+        rip_image_url: url,
+        rip_ai_mention: mention,
+      });
+      expect(writes[0]).not.toHaveProperty('rip_ai_mention');
+    },
+  );
+
+  it('retirée avec une vraie autre photo, dans la même écriture', async () => {
+    const { service, row, writes } = setup(OLD);
+    await service.setImageUrl(1, NEW, NEW_CREDIT);
+    expect(row.rip_ai_mention).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
+  // L’envoi crée toujours un fichier neuf : la mention de l’ancien ne le suit pas.
+  it('retirée par l’envoi d’un fichier, dans la même écriture', async () => {
+    const { service, row, writes } = setup(OLD);
+    await service.uploadAndSetImage(1, file, NEW_CREDIT);
+    expect(row.rip_ai_mention).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
 });
 
 describe('Bouton « Activer »', () => {

@@ -2,6 +2,8 @@
  * R3 Guide Page Engine — Frontend types (mirror of backend R3GuidePayload).
  */
 
+import { type AiMention } from "./r1-images.types";
+
 export interface R3GuidePage {
   pg_alias: string;
   pg_id: number;
@@ -16,7 +18,10 @@ export interface R3GuidePage {
   sheetDates?: { updatedAt: string | null; reviewedAt: string | null };
   featuredImage: string | null;
   /** Photo du haut de page (emplacement HERO approuvé) ; null = image du catalogue. */
-  heroImage: { src: string; alt: string; caption?: string } | null;
+  heroImage: Pick<
+    R3GuideSectionImage,
+    "src" | "alt" | "caption" | "aiMention"
+  > | null;
   /** Une photo affichée a un auteur à citer ; absent d'une réponse mise en cache plus tôt. */
   hasImageCredits?: boolean;
   viewsCount: number;
@@ -36,6 +41,8 @@ export interface R3GuideSectionImage {
   src: string;
   alt: string;
   caption?: string;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  aiMention?: AiMention;
   aspectRatio: "16:9" | "4:3";
   loading: "eager" | "lazy";
   /** Étape montrée (dépose, repose), comptée à partir de 1 ; absent = sous le texte. */

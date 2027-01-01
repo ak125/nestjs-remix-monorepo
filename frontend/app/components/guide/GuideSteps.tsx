@@ -99,6 +99,7 @@ function StepList({
                     src={image.src}
                     alt={image.alt}
                     caption={image.caption}
+                    aiMention={image.aiMention}
                     placement="full"
                     size="lg"
                     className="mb-0 mt-3 sm:[&_figcaption]:text-left sm:[&_img]:mx-0 sm:[&_img]:max-h-72"

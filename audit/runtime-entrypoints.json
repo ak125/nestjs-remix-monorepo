@@ -3235,6 +3235,8 @@
       "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.sql",
       "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.down.sql",
       "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.sql",
+      "backend/supabase/migrations/20261231220000_seo_image_prompts_rip_ai_mention.down.sql",
+      "backend/supabase/migrations/20261231220000_seo_image_prompts_rip_ai_mention.sql",
       "backend/supabase/migrations/20261231_seo_images_credits_demarreur.down.sql",
       "backend/supabase/migrations/20261231_seo_images_credits_demarreur.sql",
       "backend/supabase/migrations/20261231_seo_images_credits_filtre_a_huile.down.sql",
@@ -4256,7 +4258,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2832,
+  "runtime_files_count": 2834,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -5923,6 +5925,8 @@
     "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.sql",
     "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.down.sql",
     "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.sql",
+    "backend/supabase/migrations/20261231220000_seo_image_prompts_rip_ai_mention.down.sql",
+    "backend/supabase/migrations/20261231220000_seo_image_prompts_rip_ai_mention.sql",
     "backend/supabase/migrations/20261231_seo_images_credits_demarreur.down.sql",
     "backend/supabase/migrations/20261231_seo_images_credits_demarreur.sql",
     "backend/supabase/migrations/20261231_seo_images_credits_filtre_a_huile.down.sql",

@@ -14,6 +14,19 @@ import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 /** Emplacements dont la page R1 affiche la photo ; l'image de partage (OG) n'est pas dans la page. */
 const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES"];
 
+/** Photo de partage : celle prévue pour (OG), sinon celle du haut. Partagée sans texte à côté,
+ * donc jamais une image qui doit porter la mention d'IA. */
+export const r1ShareSlot = (images?: R1ImagesBySlot) => {
+  const marked = new Set(
+    Object.values(images ?? {}).flatMap((slot) =>
+      slot.aiMention ? [slot.path] : [],
+    ),
+  );
+  return [images?.OG, images?.HERO].find(
+    (slot) => slot?.path && !marked.has(slot.path),
+  );
+};
+
 /** Photos retirées de la page : un texte est dessiné dans l'image. La ligne en base peut
  * encore les désigner, ou une réponse gardée en cache. Une autre adresse s'affiche. */
 const WITHDRAWN_R1_IMAGES = new Set([

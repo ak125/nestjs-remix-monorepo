@@ -12,6 +12,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { aiMentionByFile } from '@common/utils/image-credit.util';
 import { CacheService } from '../../../cache/cache.service';
 import { BlogArticleDataService } from './blog-article-data.service';
 import { BlogSeoService } from './blog-seo.service';
@@ -530,6 +531,12 @@ export class R3GuideService {
     const [heroImg] = bySection('HERO');
     // Image de partage (emplacement OG_IMAGE, section META), distincte de la photo du haut.
     const [shareImg] = bySection('META');
+    const mentionOf = aiMentionByFile(
+      approvedImages.map((img) => ({
+        rip_image_url: img.src,
+        rip_ai_mention: img.aiMention,
+      })),
+    );
     const placed = new Set<string>();
     // Auteurs des seules photos affichées : l'image de partage n'en fait pas partie.
     const shownCredits = [heroImg?.credits];
@@ -547,6 +554,7 @@ export class R3GuideService {
           aspectRatio: img.aspectRatio,
           // Seule la première photo de la page n'est pas retardée.
           loading: type === 'S1' && !heroImg ? 'eager' : 'lazy',
+          ...(img.aiMention && { aiMention: img.aiMention }),
           ...(img.step && { step: img.step }),
         }),
       );
@@ -581,13 +589,17 @@ export class R3GuideService {
       keywords: article.keywords || [],
       publishedAt: article.publishedAt,
       updatedAt: article.updatedAt || article.publishedAt,
+      // Partagée ou lue par Google sans texte à côté : jamais une image qui doit porter la mention d'IA.
       featuredImage:
-        shareImg?.src || heroImg?.src || article.featuredImage || null,
+        [shareImg?.src, heroImg?.src, article.featuredImage].find(
+          (src) => src && !mentionOf(src),
+        ) ?? null,
       heroImage: heroImg
         ? {
             src: heroImg.src,
             alt: heroImg.alt,
             caption: heroImg.caption ?? undefined,
+            ...(heroImg.aiMention && { aiMention: heroImg.aiMention }),
           }
         : null,
       hasImageCredits: shownCredits.some((credits) => credits?.length),

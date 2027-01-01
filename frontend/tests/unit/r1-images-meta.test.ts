@@ -20,6 +20,7 @@ import { describe, it, expect } from "vitest";
 import type { R1ImagesBySlot } from "~/types/r1-images.types";
 import { ImageOptimizer } from "~/utils/image-optimizer";
 import { getOgImageUrl } from "~/utils/og-image.utils";
+import { r1ShareSlot } from "~/utils/r1-builders";
 
 // vitest cwd = frontend/ (cf. tests/unit/no-ios16-incompatible-regex.test.ts)
 const COMPOSE_PATH = resolve(process.cwd(), "..", "docker-compose.imgproxy.yml");
@@ -75,11 +76,9 @@ function resolveOgImage(
   r1Images: R1ImagesBySlot,
   pgPic: string | undefined,
 ): string {
-  const r1OgSlot = r1Images?.OG;
-  const r1HeroSlot = r1Images?.HERO;
-  const ogSourcePath = r1OgSlot?.path ?? r1HeroSlot?.path ?? null;
-  return ogSourcePath
-    ? getOgImageUrl(`/img/uploads/${ogSourcePath}`, null)
+  const slot = r1ShareSlot(r1Images);
+  return slot
+    ? getOgImageUrl(`/img/uploads/${slot.path}`, null)
     : getOgImageUrl(pgPic, "transaction");
 }
 
@@ -87,9 +86,7 @@ function resolveOgAlt(
   r1Images: R1ImagesBySlot,
   title: string,
 ): string {
-  const r1OgSlot = r1Images?.OG;
-  const r1HeroSlot = r1Images?.HERO;
-  return r1OgSlot?.alt ?? r1HeroSlot?.alt ?? title;
+  return r1ShareSlot(r1Images)?.alt ?? title;
 }
 
 const OG_IMG = {
@@ -120,6 +117,18 @@ describe("R1 OG meta fallback", () => {
     const ogImage = resolveOgImage({ HERO: HERO_IMG }, "/img/pg.webp");
     expect(ogImage).toContain("filtre-hero.webp");
     expectAllowedImgproxySource(ogImage);
+  });
+
+  it("image qui doit porter la mention d'IA : jamais partagée, l'image du catalogue la remplace", () => {
+    const ai = { aiMention: "generee" as const };
+    const catalogue = "/img/uploads/articles/gammes-produits/catalogue/disque-frein.webp";
+    expect(resolveOgImage({ HERO: { ...HERO_IMG, ...ai } }, catalogue)).toContain("disque-frein.webp");
+    expect(resolveOgImage({ OG: { ...OG_IMG, ...ai }, HERO: HERO_IMG }, catalogue)).toContain("filtre-hero.webp");
+    expect(resolveOgAlt({ HERO: { ...HERO_IMG, ...ai } }, "Titre")).toBe("Titre");
+    // Même fichier dans l'emplacement de partage, sans mention sur cette ligne.
+    const reprise = { HERO: { ...HERO_IMG, ...ai }, OG: { ...OG_IMG, path: HERO_IMG.path } };
+    expect(resolveOgImage(reprise, catalogue)).toContain("disque-frein.webp");
+    expect(resolveOgImage(reprise, undefined)).toContain("/images/og/transaction.webp");
   });
 
   it("3. No OG, no HERO, pg_pic present → ogImage uses pg_pic", () => {

@@ -99,6 +99,7 @@ export function GuideCard(props: GuideCardProps) {
                   src={image.src}
                   alt={image.alt}
                   caption={image.caption}
+                  aiMention={image.aiMention}
                   placement="full"
                   size="lg"
                   priority={image.loading === "eager"}

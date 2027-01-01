@@ -3,6 +3,7 @@
  * Single endpoint GET /api/r3-guide/:pg_alias returns this structure.
  */
 
+import type { AiMention } from '@common/utils/image-credit.util';
 import type { BlogArticle } from './blog.interfaces';
 import type {
   R3FallbackReason,
@@ -26,7 +27,10 @@ export interface R3GuidePage {
   /** Image de partage et des données structurées ; affichée en haut s'il n'y a pas de `heroImage`. */
   featuredImage: string | null;
   /** Photo du haut de page (emplacement HERO approuvé) ; null = image du catalogue. */
-  heroImage: Pick<R3GuideSectionImage, 'src' | 'alt' | 'caption'> | null;
+  heroImage: Pick<
+    R3GuideSectionImage,
+    'src' | 'alt' | 'caption' | 'aiMention'
+  > | null;
   /** Une photo affichée a un auteur à citer. Son nom n'est servi que par les mentions légales. */
   hasImageCredits: boolean;
   viewsCount: number;
@@ -46,6 +50,8 @@ export interface R3GuideSectionImage {
   src: string;
   alt: string;
   caption?: string;
+  /** Mention d'IA à écrire sous l'image ; absent = aucune. */
+  aiMention?: AiMention;
   aspectRatio: '16:9' | '4:3';
   loading: 'eager' | 'lazy';
   /** Étape montrée (dépose, repose), comptée à partir de 1 ; absent = sous le texte. */

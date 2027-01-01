@@ -1,5 +1,6 @@
 import {
   type ImageCredit,
+  type AiMention,
   readWithImageCredit,
   withImageCredits,
 } from '@common/utils/image-credit.util';
@@ -27,6 +28,7 @@ interface ApprovedR3ImageRow {
   rip_aspect_ratio: string | null;
   /** Absent si la colonne manque en base (photos servies sans crédit). */
   rip_credit?: unknown;
+  rip_ai_mention?: AiMention | null;
   /** Absent si la colonne manque en base (photo laissée sous le texte). */
   rip_step?: number | null;
 }
@@ -357,6 +359,8 @@ export class BlogSeoService {
       caption: string | null;
       aspectRatio: '16:9' | '4:3';
       credits: ImageCredit[];
+      /** Mention d'IA à écrire sous l'image ; null = aucune. */
+      aiMention: AiMention | null;
       /** Étape que la photo montre, comptée comme à l'écran ; absent = sous le texte. */
       step?: number;
     }>
@@ -411,6 +415,7 @@ export class BlogSeoService {
               ? ('4:3' as const)
               : ('16:9' as const),
           credits: row.credits,
+          aiMention: row.aiMention,
           ...(Number.isInteger(row.rip_step) &&
             row.rip_step! > 0 && { step: row.rip_step! }),
         }),
