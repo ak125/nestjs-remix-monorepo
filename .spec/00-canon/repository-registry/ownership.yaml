@@ -5670,7 +5670,7 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
-  # Premier lot Ads, cinq gammes, textes et images (1er janv. 2027)
+  # Gammes Ads, lot 1, colonne et pompe de direction
   - glob: backend/supabase/migrations/20270101_seo_images_r1_bobine_d_allumage*.sql
     domain: D5
     owner: '@ak125/content-team'
@@ -5712,6 +5712,16 @@ entries:
     sourceConfidence: high
     risk: low
   - glob: backend/supabase/migrations/20270101_seo_images_r3_kit_de_freins_arriere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r1_pompe_direction_bloc_prix_51*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_colonne_direction_danger_50*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
