@@ -385,7 +385,7 @@ export default function BlogPiecesAutoMarque() {
 
       {/* Enhanced Filters Section - Shadcn UI Style */}
       {decades.length > 0 && (
-        <section className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b shadow-sm py-4">
+        <section className="lg:sticky lg:top-0 lg:z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b shadow-sm py-4">
           <div className="container mx-auto px-4">
             <div className="max-w-7xl mx-auto space-y-4">
               {/* Title and Stats */}

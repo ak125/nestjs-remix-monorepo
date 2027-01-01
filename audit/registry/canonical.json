@@ -82046,7 +82046,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 267,
+      "loc": 273,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/BlogPiecesAutoNavigation.tsx",
       "risk": "low",
@@ -103844,6 +103844,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 44,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/bottom-nav-places.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -118265,11 +118285,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "25e9ba739e29bdad159b3937508ccc5a862a7ec71e0c6d3c2b189c860700de9f",
+      "audit/registry/files.json": "d804fbd7e7a0a164833383684162bbee779e5a452cb3670deceb849415f53607",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "894f123bcd38"
+    "sotFingerprint": "54fd99095d87"
   },
   "runtime": [
     {

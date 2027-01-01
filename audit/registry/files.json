@@ -50300,7 +50300,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 267,
+      "loc": 273,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/BlogPiecesAutoNavigation.tsx",
       "risk": "low",
@@ -71304,6 +71304,25 @@
       "loc": 136,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/blog-model-motorisation-links.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 44,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
