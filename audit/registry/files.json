@@ -75610,6 +75610,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/visual/pages-lot.visual.spec.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 162,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/visual/pages-lot.visual.spec.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/visual/pages.visual.spec.ts",
       "importedBy": [],
       "imports": [],
@@ -81127,6 +81146,63 @@
       "loc": 455,
       "owner": "__unassigned__",
       "path": "scripts/ci/merge-train.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ci/pages-lot-garde.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1004,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/pages-lot-garde.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ci/pages-lot.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 549,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/pages-lot.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ci/pages-lot.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1297,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/pages-lot.test.mjs",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

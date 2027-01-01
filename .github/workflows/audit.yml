@@ -155,7 +155,7 @@ jobs:
       - name: 🧾 PR Definition-of-Done gate — evaluateDoD() unit proof (BLOCKING)
         # pr-dod-gate.yml cites this test as the proof of the gate's exit codes, but
         # no workflow ran it: the citation was a YAML comment.
-        run: node --test scripts/ci/pr-dod-gate.test.mjs
+        run: node --test scripts/ci/pr-dod-gate.test.mjs scripts/ci/pages-lot.test.mjs
 
       - name: 🧯 Incident issue gate — verdict, comment and API calls unit proof (BLOCKING)
         # incident-issue-gate.yml reopens a closed incident issue that does not say what

@@ -1,5 +1,9 @@
 name: 🗄️ Apply Supabase migrations (manual)
 
+# Le titre d'une écriture porte son lot et ses migrations : scripts/ci/pages-lot-garde.mjs le relit
+# pour savoir quels lots attendent encore leur relevé d'après.
+run-name: ${{ inputs.status_only && inputs.lot && inputs.only_ids && format('État en base · lot {0} · {1}', inputs.lot, inputs.only_ids) || (inputs.status_only || inputs.dry_run || inputs.baseline_only) && '🗄️ Apply Supabase migrations (manual)' || inputs.lot && format('Écriture en base · lot {0} · {1}', inputs.lot, inputs.only_ids || inputs.retry_id || inputs.reapply_id) || format('Écriture en base · {0}', inputs.only_ids || inputs.retry_id || inputs.reapply_id) }}
+
 # Mini migration engine driven by `scripts/ci/apply-supabase-migration.py`
 # (Flyway / Sqitch / dbmate forward-only pattern).
 #
@@ -22,7 +26,7 @@ name: 🗄️ Apply Supabase migrations (manual)
 #      same check as CI `--lint-markers` on changed files (A5, 2026-09-02)
 #
 # Secrets :
-#   DATABASE_URL  — reused from existing repo secrets (libpq URI).
+#   DATABASE_URL  — environment `base-ecriture`, branch main only (libpq URI).
 #
 # Required runner tooling : Python 3.10+, pip (preinstalled on ubuntu-latest).
 
@@ -34,7 +38,7 @@ on:
         required: true
         default: ''
       dry_run:
-        description: 'Dry-run only — list pending migrations without applying.'
+        description: 'Dry-run only — list pending migrations without applying. Remet quand même en place la table du registre et ses droits (bootstrap) ; pour une lecture seule, status_only.'
         required: true
         type: boolean
         default: true
@@ -85,6 +89,13 @@ on:
           confirm=APPLY and dry_run=false. Blank = not this mode.
         required: false
         default: ''
+      lot:
+        description: |
+          Numéro de la PR d'où viennent ces migrations. Obligatoire pour écrire du contenu
+          affiché (une page change) : son relevé d'avant doit exister. Avec status_only et
+          only_ids : relit au registre l'état de ces migrations, après une écriture échouée.
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -94,10 +105,61 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  releves:
+    # À part du moteur : ce contrôle n'a pas DATABASE_URL, le moteur n'a pas les droits de ce contrôle.
+    name: 🖼️ Relevés des pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # relevés déposés par visual-gate.yml, écritures précédentes
+      pull-requests: read # pages déclarées, approbation d'une correction de danger
+    outputs:
+      solde: ${{ steps.garde.outputs.solde }}
+    steps:
+      - name: 🛑 Écriture depuis main seulement
+        if: ${{ !inputs.status_only && !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Une écriture en base se lance depuis main."
+          exit 1
+
+      - name: ⬇️ Checkout repo
+        if: ${{ !inputs.status_only && !inputs.dry_run && !inputs.baseline_only }}
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🖼️ Relevé d'avant présent, lot précédent soldé
+        id: garde
+        # Dernier verrou : le contrôle de la PR a pu passer avant l'écriture d'un autre lot.
+        if: ${{ !inputs.status_only && !inputs.dry_run && !inputs.baseline_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOT: ${{ inputs.lot }}
+          IDS: ${{ inputs.only_ids || inputs.retry_id || inputs.reapply_id }}
+        run: node scripts/ci/pages-lot-garde.mjs ecriture
+
+  solde:
+    # Son nom atteste, pour les contrôles suivants, qu'aucun lot n'attendait avant cette écriture.
+    name: Lots précédents soldés · ${{ needs.releves.outputs.solde }}
+    needs: releves
+    if: ${{ needs.releves.outputs.solde }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: echo "Aucun lot en attente avant cette écriture."
+
   apply:
     name: 🗄️ Mini migration engine
+    needs: releves
     runs-on: ubuntu-latest
+    # Porte DATABASE_URL. À limiter à la branche main dans les réglages GitHub : un autre fichier de
+    # workflow, ou une autre branche, ne doit pas pouvoir lire ce secret.
+    environment: base-ecriture
     timeout-minutes: 20
+    outputs:
+      etats: ${{ steps.registre.outputs.etats }}
     steps:
       - name: 🛑 Confirm token
         if: ${{ !inputs.status_only && !inputs.dry_run && inputs.confirm != 'APPLY' }}
@@ -114,9 +176,9 @@ jobs:
           exit 1
 
       - name: 🛑 Reject only_ids combined with another mode
-        if: ${{ inputs.only_ids != '' && (inputs.baseline_only || inputs.status_only || inputs.limit != '' || inputs.reapply_id != '') }}
+        if: ${{ inputs.only_ids != '' && (inputs.baseline_only || (inputs.status_only && inputs.lot == '') || inputs.limit != '' || inputs.reapply_id != '') }}
         run: |
-          echo "::error::only_ids cannot be combined with baseline_only / status_only / limit / reapply_id. Pick one mode per run."
+          echo "::error::only_ids cannot be combined with baseline_only / status_only (sans lot) / limit / reapply_id. Pick one mode per run."
           exit 1
 
       - name: 🛑 Reject reapply combined with another mode
@@ -188,7 +250,8 @@ jobs:
               ARGS+=("--exclude" "$EXCLUDE_IDS")
             fi
           elif [ "${{ inputs.status_only }}" = "true" ]; then
-            ARGS+=("--status")
+            # Lecture seule pour de bon : sans cela, le moteur refait la table du registre et ses droits.
+            ARGS+=("--status" "--no-bootstrap")
           else
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               ARGS+=("--dry-run")
@@ -201,3 +264,26 @@ jobs:
             fi
           fi
           python3 scripts/ci/apply-supabase-migration.py "${ARGS[@]}"
+
+      - name: 🧾 État de ces migrations au registre
+        # Une écriture échouée peut avoir passé une partie du lot : le registre tranche, pas la couleur.
+        if: ${{ !cancelled() && inputs.lot && (inputs.status_only || !inputs.dry_run) && !inputs.baseline_only }}
+        id: registre
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          IDS: ${{ inputs.only_ids || inputs.retry_id || inputs.reapply_id }}
+        run: |
+          # Le moteur sort en erreur si une AUTRE migration est en défaut : seul le tableau compte ici.
+          python3 scripts/ci/apply-supabase-migration.py --status --no-bootstrap > "$RUNNER_TEMP/registre.txt" || true
+          node scripts/ci/pages-lot-garde.mjs registre "$RUNNER_TEMP/registre.txt"
+
+  registre:
+    # Son nom garde l'état lu, dans l'ordre des migrations du titre : pages-lot-garde.mjs le relit.
+    name: Registre · ${{ needs.apply.outputs.etats }}
+    needs: apply
+    if: ${{ !cancelled() && needs.apply.outputs.etats }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: echo "État lu après le moteur."

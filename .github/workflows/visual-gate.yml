@@ -1,5 +1,7 @@
 name: 🖼️ Visual Regression Gate
 
+run-name: ${{ inputs.lot && format('Pages {0} · lot {1}', inputs.moment, inputs.lot) || '🖼️ Visual Regression Gate' }}
+
 # GATE-0 du chantier Tailwind 4 : rend le gate de régression visuelle AUTORITAIRE en CI
 # (avant ce workflow, `test:visual:docker` n'était qu'un wrapper local manuel, dans aucun
 # workflow — un "gate" non exécuté).
@@ -44,15 +46,28 @@ on:
         description: "Capturer/rafraîchir les baselines CONTRE PREPROD:3200 (au lieu de comparer). Upload artefact, N'AUTO-COMMIT PAS."
         type: boolean
         default: false
+      lot:
+        description: "Numéro de la PR du lot : relève ses pages (aspect, texte, vitesse) au lieu de comparer aux baselines."
+        type: string
+        default: ""
+      moment:
+        description: "avant = PR ouverte, rien d'écrit. apres = écriture en base faite ; compare au relevé d'avant."
+        type: choice
+        options: [avant, apres]
+        default: avant
 
 # Le container PREPROD :3200 est PARTAGÉ (un seul). On sérialise par ref et on annule le run
 # superséded (même raison que la garde de concurrence de ci.yml).
 concurrency:
-  group: visual-gate-${{ github.ref }}
-  cancel-in-progress: true
+  # Une seule mesure à la fois sur cette instance, toutes branches confondues. Rien n'est annulé en
+  # cours : un relevé de lot sert de preuve, et un passage annulé ne compte jamais.
+  group: visual-gate-preprod
+  cancel-in-progress: false
 
 permissions:
   contents: read
+  actions: read # artefact du relevé d'avant
+  pull-requests: read # pages déclarées dans le corps de la PR
 
 jobs:
   visual-gate:
@@ -60,7 +75,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64]
     # Sur auto-trigger : uniquement si le Deploy a RÉUSSI (sinon PREPROD n'a pas le nouveau build).
     # Sur workflow_dispatch : pas de workflow_run → la condition passe.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Poste partagé avec les mises en ligne, relevés qui servent de preuve : code de main seulement.
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event.workflow_run.conclusion == 'success' }}
+    outputs:
+      empreinte: ${{ steps.lot.outputs.empreinte }}
+      verdict: ${{ steps.confirme.outputs.verdict || steps.verdict.outputs.verdict }}
     steps:
       - name: 🧹 Purge des artefacts root-owned d'un run Docker précédent (pré-checkout)
         # Le harnais visuel tourne `npx playwright test` dans le container noble EN ROOT (user par
@@ -120,7 +139,7 @@ jobs:
         # c'est toute la raison d'étendre ce workflow plutôt que d'en créer un parallèle. N'AUTO-COMMIT
         # PAS : les PNG sont uploadés en artefact, committés ensuite dans une PR `visual-change`
         # reviewable (gouvernance snapshots/). `--update-snapshots` n'est autorisé QUE dans ce mode.
-        if: ${{ inputs.capture_baselines }}
+        if: ${{ inputs.capture_baselines && !inputs.lot }}
         run: |
           # B3 — fraîcheur : VIDER les baselines committées AVANT capture, pour que l'artefact ne
           # contienne QUE des PNG fraîchement écrits. Sinon une capture qui n'écrit rien laisserait les
@@ -140,7 +159,7 @@ jobs:
       - name: 📤 Upload baselines régénérées (mode capture)
         # Upload même si la capture a partiellement échoué (≠ cancelled) → un échec reste INSPECTABLE
         # (no silent fallback). Aucun fichier = erreur (jamais d'artefact vide silencieux).
-        if: ${{ inputs.capture_baselines && !cancelled() }}
+        if: ${{ inputs.capture_baselines && !inputs.lot && !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: visual-baselines-preprod
@@ -149,7 +168,7 @@ jobs:
           if-no-files-found: error
 
       - name: 🖼️ Compare visual snapshots (Docker noble, résilient au restart PREPROD)
-        if: ${{ !inputs.capture_baselines }}
+        if: ${{ !inputs.capture_baselines && !inputs.lot }}
         run: |
           run_visual() { bash scripts/visual/run-visual-docker.sh; }
           # 1er passage.
@@ -178,7 +197,7 @@ jobs:
         # A1 — borné au mode compare : un échec de CAPTURE ne produit pas de rapport de diff (il a son
         # propre artefact `visual-baselines-preprod`). `!inputs.capture_baselines` reste vrai sous un
         # futur `workflow_run` (inputs absent) → les rapports d'échec compare s'uploadent toujours.
-        if: ${{ failure() && !inputs.capture_baselines }}
+        if: ${{ failure() && !inputs.capture_baselines && !inputs.lot }}
         uses: actions/upload-artifact@v7
         with:
           name: visual-gate-report
@@ -188,3 +207,123 @@ jobs:
           path: frontend/tests/visual/test-results/visual-report
           retention-days: 14
           if-no-files-found: ignore
+
+      # ── Relevé d'un lot, avant et après ─────────────────────────────────────────────────────
+      # Mêmes outils (Playwright dans l'image noble, Lighthouse), sur les pages déclarées par la PR.
+      # Le nom de l'artefact porte le verdict, lu par scripts/ci/pages-lot-garde.mjs.
+      - name: 📋 Pages déclarées par la PR
+        if: ${{ inputs.lot }}
+        id: lot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOT: ${{ inputs.lot }}
+          MOMENT: ${{ inputs.moment }}
+          PLAYWRIGHT_BASE_URL: http://localhost:3200
+        run: |
+          rm -rf "$RUNNER_TEMP/pages-lot" && mkdir -p "$RUNNER_TEMP/pages-lot"
+          node scripts/ci/pages-lot.mjs declaration "$RUNNER_TEMP/pages-lot/lot.json"
+
+      - name: 🧹 Copies de ces pages vidées sur la PREPROD
+        # Une gamme reste en copie 1 h (secours 24 h), un guide 24 h, et ce Redis survit aux
+        # déploiements : sans vidage, le relevé d'après montrerait l'ancienne page.
+        if: ${{ inputs.lot }}
+        run: node scripts/ci/pages-lot.mjs copies "$RUNNER_TEMP/pages-lot/lot.json" vider
+
+      - name: 🖼️ Aspect et texte des pages
+        if: ${{ inputs.lot }}
+        id: aspect
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/pages-lot"
+          bash scripts/visual/run-visual-docker.sh pages-lot
+          node scripts/ci/pages-lot.mjs assembler "$D/lot.json" frontend/tests/visual/test-results/pages-lot "$D/releve.json"
+          node scripts/ci/pages-lot.mjs copies "$D/lot.json" revues "$D/releve.json"
+          rm -rf .lighthouseci
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3200
+          LOT_PAGES: ${{ steps.lot.outputs.pages }}
+
+      - name: 🔦 Vitesse de chaque page servie
+        if: ${{ inputs.lot && steps.aspect.outputs.vitesse }}
+        uses: treosh/lighthouse-ci-action@v12
+        env:
+          CHROME_PATH: /usr/bin/google-chrome-stable
+        with:
+          urls: ${{ steps.aspect.outputs.vitesse }}
+          runs: ${{ steps.aspect.outputs.passages }}
+
+      - name: 🔎 Comparaison avec le relevé d'avant
+        if: ${{ inputs.lot }}
+        id: verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOMENT: ${{ inputs.moment }}
+          PLAYWRIGHT_BASE_URL: http://localhost:3200
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/pages-lot"
+          node scripts/ci/pages-lot.mjs vitesse "$D/releve.json" .lighthouseci vitesse
+          rm -rf .lighthouseci
+          if [ "$MOMENT" = avant ]; then echo verdict=ok >> "$GITHUB_OUTPUT"; exit 0; fi
+          node scripts/ci/pages-lot.mjs avant "$D/lot.json" "$RUNNER_TEMP/avant.json"
+          node scripts/ci/pages-lot.mjs comparer "$D/lot.json" "$RUNNER_TEMP/avant.json" "$D/releve.json"
+
+      - name: 🔦 Seconde série, seulement pour les pages qui paraissent plus lentes
+        if: ${{ steps.verdict.outputs.verdict == 'a-confirmer' }}
+        uses: treosh/lighthouse-ci-action@v12
+        env:
+          CHROME_PATH: /usr/bin/google-chrome-stable
+        with:
+          urls: ${{ steps.verdict.outputs.lentes }}
+          runs: ${{ steps.aspect.outputs.passages }}
+
+      - name: 🔎 Verdict après la seconde série
+        if: ${{ steps.verdict.outputs.verdict == 'a-confirmer' }}
+        id: confirme
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3200
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/pages-lot"
+          node scripts/ci/pages-lot.mjs vitesse "$D/releve.json" .lighthouseci vitesse2
+          node scripts/ci/pages-lot.mjs comparer "$D/lot.json" "$RUNNER_TEMP/avant.json" "$D/releve.json"
+
+      - name: 📁 Captures du relevé
+        if: ${{ inputs.lot }}
+        run: cp frontend/tests/visual/test-results/pages-lot/*.jpg "$RUNNER_TEMP/pages-lot/"
+
+      - name: 📤 Dépôt du relevé
+        if: ${{ inputs.lot }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pages-${{ inputs.moment }}-${{ inputs.lot }}-${{ steps.lot.outputs.empreinte }}-${{ steps.confirme.outputs.verdict || steps.verdict.outputs.verdict }}
+          path: ${{ runner.temp }}/pages-lot
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: 🚦 Refus si une page s'est dégradée
+        if: ${{ inputs.lot && (steps.confirme.outputs.verdict || steps.verdict.outputs.verdict) != 'ok' }}
+        run: |
+          echo "::error::Page dégradée ou pas à jour : voir le résumé. Les autres lots de contenu attendent."
+          exit 1
+
+  preuve:
+    # Rejuge la pièce hors du poste de mesure. Le nom de cette tâche garde le verdict après
+    # l'effacement de la pièce : c'est lui que lit scripts/ci/pages-lot-garde.mjs.
+    name: Preuve ${{ inputs.moment }} · lot ${{ inputs.lot }} · ${{ needs.visual-gate.outputs.empreinte }} · ${{ needs.visual-gate.outputs.verdict }}
+    needs: visual-gate
+    if: ${{ always() && inputs.lot && github.ref == 'refs/heads/main' && contains(fromJSON('["ok", "refus"]'), needs.visual-gate.outputs.verdict) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🔎 Pièce relue et rejugée
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOT: ${{ inputs.lot }}
+          MOMENT: ${{ inputs.moment }}
+        run: node scripts/ci/pages-lot-garde.mjs preuve

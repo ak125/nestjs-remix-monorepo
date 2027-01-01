@@ -40,7 +40,7 @@ Mesures de référence prises sur CI run [`25178882039`](https://github.com/ak12
 | Total Blocking Time | 125 ms (home) | 500 ms | enveloppe variance |
 | Cumulative Layout Shift | n/a | 0.25 | défaut Lighthouse |
 
-URLs auditées (liste unique `LIGHTHOUSE_URLS` dans `ci.yml`) : `/`, `/search?q=plaquette`, `/pieces/plaquette-de-frein-402.html`. Cette dernière est une page R1 déjà utilisée par le smoke PREPROD. `/pieces/catalogue` est une redirection legacy vers `/`, toujours testée comme telle par le smoke HTTP ; aucune route applicative n’est modifiée. Le budget `path: "/*"` et ses seuils restent inchangés.
+URLs auditées (liste unique `LIGHTHOUSE_URLS` dans `ci.yml`) : `/`, `/search?q=plaquette`, `/pieces/plaquette-de-frein-402.html` (R1, déjà utilisée par le smoke PREPROD) et `/blog-pieces-auto/conseils/plaquette-de-frein` (R3). `/pieces/catalogue` est une redirection legacy vers `/`, toujours testée comme telle par le smoke HTTP ; aucune route applicative n’est modifiée. Le budget `path: "/*"` et ses seuils restent inchangés.
 
 ## Qualité de la collecte
 

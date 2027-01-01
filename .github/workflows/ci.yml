@@ -1668,6 +1668,7 @@ jobs:
         http://localhost:3200/
         http://localhost:3200/search?q=plaquette
         http://localhost:3200/pieces/plaquette-de-frein-402.html
+        http://localhost:3200/blog-pieces-auto/conseils/plaquette-de-frein
       LIGHTHOUSE_RUNS: 3
 
     steps:

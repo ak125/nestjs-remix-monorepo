@@ -108365,6 +108365,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/visual/pages-lot.visual.spec.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 162,
+      "owner": "@ak125",
+      "path": "frontend/tests/visual/pages-lot.visual.spec.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/visual/pages.visual.spec.ts",
       "importedBy": [],
       "imports": [],
@@ -114181,6 +114201,66 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/ci/pages-lot-garde.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1004,
+      "owner": "@ak125",
+      "path": "scripts/ci/pages-lot-garde.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/ci/pages-lot.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 549,
+      "owner": "@ak125",
+      "path": "scripts/ci/pages-lot.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/ci/pages-lot.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1297,
+      "owner": "@ak125",
+      "path": "scripts/ci/pages-lot.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/ci/pr-2e-readiness-gate.mjs",
       "importedBy": [],
       "imports": [],
@@ -118206,11 +118286,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "a6f67ccd5741053023da8f1b679cbae7f5414de819491125b1554342c97fd468",
+      "audit/registry/files.json": "58ff42cf5cd9d6da91e1215da8d28c863521bad0e7f4f5ff7e6f6c95d6e6ea96",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "8e3dcc5ab9ae"
+    "sotFingerprint": "c91e4aa40f80"
   },
   "runtime": [
     {

@@ -44,6 +44,7 @@ exec docker run --rm --network host \
   -v "${REPO_ROOT}:/work" -w /work/frontend \
   -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
   -e PLAYWRIGHT_BASE_URL="${BASE_URL}" \
+  -e LOT_PAGES="${LOT_PAGES:-}" \
   -e CI=1 \
   "${IMAGE}" \
   npx playwright test --config=tests/visual/playwright.visual.config.ts "$@"

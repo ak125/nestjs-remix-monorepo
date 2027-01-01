@@ -49,6 +49,7 @@ jobs:
   status:
     name: 🗄️ Ledger status (read-only)
     runs-on: ubuntu-latest
+    environment: base-ecriture # seul endroit où vit DATABASE_URL
     timeout-minutes: 10
     steps:
       - name: ⬇️ Checkout repo

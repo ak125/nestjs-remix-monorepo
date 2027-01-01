@@ -83,6 +83,11 @@
 # Déploiement PROD et hôte PROD
 /.github/workflows/                               @ak125
 /scripts/ci/prod-*                                @ak125
+/scripts/ci/pages-lot*                            @ak125
+/scripts/ci/pr-dod-gate*                          @ak125
+/scripts/ci/apply-supabase-migration.py           @ak125
+/scripts/visual/                                  @ak125
+/frontend/tests/visual/pages-lot*                 @ak125
 /scripts/monitoring/                              @ak125
 /docker-compose.prod.yml                          @ak125
 /docker-compose.caddy.yml                         @ak125

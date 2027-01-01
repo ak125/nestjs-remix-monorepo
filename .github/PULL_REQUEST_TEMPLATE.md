@@ -18,6 +18,19 @@
 
 ---
 
+## Pages avant et après
+
+<!-- OBLIGATOIRE si la PR écrit du contenu affiché en base ; sinon laisser vide. Contrôlé par
+     scripts/ci/pages-lot.mjs (méthode : frontend/tests/visual/README.md). Une adresse par ligne :
+- /pieces/<gamme>-<id>.html
+- /blog-pieces-auto/conseils/<gamme> (gamme <id>)
+     Facultatif, une ligne chacun :
+- Retrait prévu sur /adresse, images : <pourquoi> (ou sections, texte)
+- Suite du lot : #<numéro de PR>
+- Retour arrière du lot : #<numéro de PR> -->
+
+---
+
 ## Improvement Check
 
 <!-- Lightweight operational filter (see .claude/skills/continuous-improvement-global/SKILL.md).
