@@ -471,28 +471,55 @@ hors admin sauf mention.
   n'est pas couvert. La question posée liste aussi ce qui est déjà fusionné, pas encore publié, et
   partirait avec le lot. Cette décision ne donne aucun accès ni aucune permission technique.
 
-  **Fusion semi-automatique** (décision du propriétaire du 31 décembre 2026, UTC) : le propriétaire
-  décide, l'agent exécute. Le propriétaire autorise explicitement la fusion dans sa réponse à la
-  question du lot. Elle indique le dépôt, le numéro de PR, la cible main, les SHA complets de la
-  tête et de main, les gestes couverts et le contenu qui partirait avec le lot. Un agent peut
-  transmettre la question et la réponse exactes, datées et vérifiables par l'exécutant dans la
-  conversation d'origine, y compris le projet claude.ai. En l'absence de cette preuve, demander
-  confirmation directement à Marwane. Un message d'agent seul, une validation GitHub, un rappel ou
-  un accord pour une autre PR ne valent pas ordre de fusion.
+  **Fusion et publication par le pilote général** (décisions du propriétaire du 31 décembre 2026 et
+  du 1er janvier 2027, 14:53 UTC, « Oui, les deux ») : Marwane décide. Parmi les agents, seul le
+  pilote général désigné par Marwane peut exécuter la fusion immédiate de la PR expressément nommée,
+  aux conditions ci-dessous, sans délégation. Tout autre agent remet le numéro de PR et la tête
+  complète au propriétaire. Aucun agent, quel que soit le compte utilisé, ne valide, ne retire la
+  validation du propriétaire, n'approuve ni n'arme l'auto-fusion.
 
-  Une seule PR est exécutée à la fois. Juste avant l'exécution, vérifier à nouveau le dépôt, la
-  cible, les deux SHA, la branche à jour de main, les contrôles requis verts, les revues exigées, la
-  validation du propriétaire en circuit élevé et l'absence de HOLD. La confirmation technique du
-  propriétaire porte sur cette seule opération. Elle ne remplace aucune de ces conditions. Si une
-  condition manque ou si le lot change, arrêter et reposer la question sur le lot réexaminé.
+  *Accord.* Le propriétaire autorise explicitement chaque geste dans sa réponse à la question du lot.
+  Un accord de lot peut nommer plusieurs gestes. Les validations requises et les protections
+  techniques restent indépendantes. Avant chaque geste, le pilote vérifie à la source la question et
+  la réponse exactes, datées et attribuées à Marwane, pour le dépôt, la PR, la cible main, les deux
+  SHA complets examinés (tête et main), le contenu et chaque geste nommé. La source est la
+  conversation d'origine, y compris le projet claude.ai. À défaut, il demande confirmation
+  directement à Marwane. Ni un relais seul, ni une approbation, ni un rappel, ni un accord pour une
+  autre PR ne valent ordre d'exécution. Le oui à la fusion seul ne couvre pas le tag.
 
-  Seule une fusion immédiate liée à la tête complète par `--match-head-commit` est admise, sans file
-  de fusion, auto-fusion ni passage en force. Si la garde ou une permission refuse, ou si la cible
+  *Fusion.* Une seule PR est exécutée à la fois. Juste avant l'exécution, vérifier à nouveau le
+  dépôt, la cible, les deux SHA, la branche à jour de main, les contrôles requis verts, les revues
+  exigées, la validation du propriétaire en circuit élevé et l'absence de HOLD. Si l'outil demande
+  au propriétaire une confirmation technique, elle porte sur cette seule opération et ne remplace
+  aucune de ces conditions. Si une condition manque ou si le lot change, arrêter et reposer la
+  question sur le lot réexaminé. Seule une fusion immédiate liée à la tête complète par
+  `--match-head-commit` est admise, sans file de fusion, auto-fusion ni passage en force. Si la cible
   et la base ne peuvent être garanties, arrêter sans autre voie. Relire le résultat sur main et le
   rendre.
 
-  Un agent ne valide et n'approuve jamais au nom du propriétaire, n'active pas l'auto-fusion et ne
-  publie pas en PROD. Le vault reste exclu.
+  *Publication en PROD.* Si l'accord du lot nomme aussi la publication en PROD, seul le pilote général
+  désigné peut, parmi les agents, créer et pousser une seule fois un tag de version neuf sur le commit
+  vérifié issu de cette fusion. Avant le tag, il vérifie le SHA résultant de cette fusion, le contenu
+  autorisé et le succès sur ce même SHA de Deploy PREPROD, E2E Smoke Tests et Lighthouse Performance
+  Audit. Il note la version servie et son tag. Tout écart ou doute impose l'arrêt et une nouvelle
+  décision. Il ne publie pas pendant une autre publication, n'annule aucun run, ne déplace ni ne
+  supprime aucun tag. Il suit le run, lit la version servie et la rend. Marwane seul peut lancer
+  manuellement ou relancer `release-prod.yml`, réessayer un run ou revenir à une version précédente ;
+  le pilote lui transmet tout besoin de reprise. Le retour automatique du workflow en cas d'échec
+  reste inchangé. L'hôte, les secrets et les variables de PROD et le mode
+  `break_glass_no_rollback_point` restent au propriétaire. Si l'absence de ce mode ou le point de
+  retour ne peuvent être établis avant le tag, le pilote s'arrête.
+
+  *Exclusions.* Le vault reste exclu. Toute PR qui révise ou resynchronise le contrat de sortie, même
+  avec d'autres changements, reste réservée à Marwane pour la fusion. Le pilote ne l'arme ni ne la
+  fusionne.
+
+  *Garde technique.* La garde Bash actuelle (`scripts/claude-hooks/pretool-bash-guard.sh`) refuse à la
+  session d'agent concernée la fusion, l'armement, l'approbation, la création et le push du tag de
+  version ainsi que le lancement manuel de la publication, même avec accord. Cette règle ne change ni
+  la garde ni les permissions. Si une garde ou une permission refuse, le pilote s'arrête sans autre
+  voie et remet le geste à Marwane. Toute évolution de la garde exige une décision séparée.
+
   La publication ne porte que sur le commit issu de la fusion de cette tête, une fois ses propres
   contrôles PREPROD verts : le commit vert d'un autre lot ne le remplace pas. Le lot s'arrête et la
   question est reposée si un contrôle manque ou est rouge, si la tête, la base ou le contenu a changé, si

@@ -33058,7 +33058,7 @@
         "backend/src/common/utils/image-credit.util.ts"
       ],
       "kind": "test",
-      "loc": 124,
+      "loc": 342,
       "owner": "@ak125",
       "path": "backend/src/common/utils/image-credit.util.test.ts",
       "risk": "medium",
@@ -33080,7 +33080,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 178,
+      "loc": 279,
       "owner": "@ak125",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "medium",
@@ -40165,7 +40165,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 163,
+      "loc": 164,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "medium",
@@ -40238,7 +40238,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 229,
+      "loc": 230,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r3-image-prompt.b5-closure.test.ts",
       "risk": "medium",
@@ -40264,7 +40264,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 236,
+      "loc": 237,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "medium",
@@ -42558,11 +42558,12 @@
         "backend/src/modules/blog/utils/projection-r3-section-presenter.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/r3-projection-decision.service.ts"
       ],
       "kind": "service",
-      "loc": 106,
+      "loc": 112,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/interfaces/r3-guide.interfaces.ts",
       "risk": "medium",
@@ -42913,7 +42914,7 @@
         "backend/src/modules/blog/services/blog-seo.service.ts"
       ],
       "kind": "test",
-      "loc": 140,
+      "loc": 152,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/blog-seo.approved-images.test.ts",
       "risk": "medium",
@@ -42948,7 +42949,7 @@
         "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
-      "loc": 480,
+      "loc": 485,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/blog-seo.service.ts",
       "risk": "medium",
@@ -43252,7 +43253,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "test",
-      "loc": 1592,
+      "loc": 1640,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r3-guide.service.test.ts",
       "risk": "medium",
@@ -43275,6 +43276,7 @@
         "backend/src/modules/blog/services/r3-guide.service.test.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/cache/cache.service.ts",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/interfaces/r3-guide.interfaces.ts",
@@ -43290,7 +43292,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 842,
+      "loc": 854,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "medium",
@@ -49069,7 +49071,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1487,
+      "loc": 1490,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -49251,10 +49253,11 @@
       "id": "backend/src/modules/gamme-rest/utils/__tests__/r1-image-normalizer.test.ts",
       "importedBy": [],
       "imports": [
+        "@common/utils/image-credit.util",
         "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts"
       ],
       "kind": "test",
-      "loc": 199,
+      "loc": 259,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/utils/__tests__/r1-image-normalizer.test.ts",
       "risk": "medium",
@@ -49280,7 +49283,7 @@
         "@common/utils/image-credit.util"
       ],
       "kind": "service",
-      "loc": 140,
+      "loc": 159,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts",
       "risk": "medium",
@@ -57423,7 +57426,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 530,
+      "loc": 531,
       "owner": "@ak125/rag-team",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "high",
@@ -77564,7 +77567,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 358,
+      "loc": 399,
       "owner": "@ak125",
       "path": "backend/tests/unit/r1-photo-credit.test.ts",
       "risk": "medium",
@@ -77584,7 +77587,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 322,
+      "loc": 349,
       "owner": "@ak125",
       "path": "backend/tests/unit/r3-photo-url.test.ts",
       "risk": "medium",
@@ -82505,10 +82508,12 @@
       "importedBy": [],
       "imports": [
         "frontend/app/components/blog/conseil/section-config.tsx",
+        "~/components/content/AiImageMention",
+        "~/types/r1-images.types",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 178,
+      "loc": 193,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/GuideReading.tsx",
       "risk": "low",
@@ -82649,9 +82654,11 @@
         "frontend/app/components/blog/conseil/SummarySnippet.tsx",
         "frontend/app/components/blog/conseil/section-blocks.ts"
       ],
-      "imports": [],
+      "imports": [
+        "~/types/r1-images.types"
+      ],
       "kind": "config",
-      "loc": 311,
+      "loc": 314,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-config.tsx",
       "risk": "low",
@@ -83850,6 +83857,28 @@
         "manual"
       ],
       "domain": "D8",
+      "id": "frontend/app/components/content/AiImageMention.tsx",
+      "importedBy": [],
+      "imports": [
+        "~/types/r1-images.types"
+      ],
+      "kind": "config",
+      "loc": 16,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/components/content/AiImageMention.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
       "id": "frontend/app/components/content/ImageCredits.tsx",
       "importedBy": [],
       "imports": [
@@ -83918,12 +83947,14 @@
       "id": "frontend/app/components/content/SectionImage.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/content/AiImageMention",
         "~/components/ui/ResponsiveImage",
         "~/config/visual-intent",
-        "~/lib/utils"
+        "~/lib/utils",
+        "~/types/r1-images.types"
       ],
       "kind": "config",
-      "loc": 142,
+      "loc": 150,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/content/SectionImage.tsx",
       "risk": "low",
@@ -85335,14 +85366,16 @@
       ],
       "imports": [
         "@repo/database-types",
+        "~/components/content/AiImageMention",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
+        "~/types/r1-images.types",
         "~/utils/clear-bottom-nav",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 396,
+      "loc": 412,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/gamme/GammeHero.tsx",
       "risk": "low",
@@ -85562,7 +85595,7 @@
         "~/components/content/SectionImage"
       ],
       "kind": "config",
-      "loc": 156,
+      "loc": 157,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -85761,7 +85794,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 163,
+      "loc": 164,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -88798,10 +88831,12 @@
       "id": "frontend/app/components/pieces/R1SlotImage.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/content/AiImageMention",
+        "~/types/r1-images.types",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 94,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -89872,7 +89907,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 377,
+      "loc": 381,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ui/ResponsiveImage.tsx",
       "risk": "low",
@@ -98507,7 +98542,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "route",
-      "loc": 1241,
+      "loc": 1242,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "medium",
@@ -100625,10 +100660,12 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/types/r1-images.types.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/types/r3-guide.types.ts"
+      ],
       "imports": [],
       "kind": "config",
-      "loc": 49,
+      "loc": 54,
       "owner": "__unassigned__",
       "path": "frontend/app/types/r1-images.types.ts",
       "risk": "low",
@@ -100664,9 +100701,11 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/types/r3-guide.types.ts",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "frontend/app/types/r1-images.types.ts"
+      ],
       "kind": "config",
-      "loc": 96,
+      "loc": 103,
       "owner": "__unassigned__",
       "path": "frontend/app/types/r3-guide.types.ts",
       "risk": "low",
@@ -101833,7 +101872,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 357,
+      "loc": 370,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "medium",
@@ -103612,6 +103651,26 @@
       "loc": 288,
       "owner": "@ak125",
       "path": "frontend/tests/unit/admin-v-level-status.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/ai-image-mention.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 120,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/ai-image-mention.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -107309,7 +107368,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 204,
+      "loc": 213,
       "owner": "@ak125",
       "path": "frontend/tests/unit/r1-images-meta.test.ts",
       "risk": "medium",
@@ -118202,15 +118261,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "2ff003813f8bef0a3bbf914480e1ffd169a00cfe24f66d1d5bae965e2b7a8425",
+      ".spec/00-canon/repository-registry/ownership.yaml": "19ac860b296a4aa87c88dbfb69dc2c6b52fbd4912acdd35520fb6c33abbef2c6",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "3bf229370efd957a4ef935764f66210af2d90b24f6197cf043805ab2d71a13e8",
+      "audit/registry/files.json": "25e9ba739e29bdad159b3937508ccc5a862a7ec71e0c6d3c2b189c860700de9f",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "1d110a6b8521"
+    "sotFingerprint": "894f123bcd38"
   },
   "runtime": [
     {

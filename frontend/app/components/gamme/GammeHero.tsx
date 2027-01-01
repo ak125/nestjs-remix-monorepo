@@ -11,14 +11,17 @@ import {
 import {
   type ReactNode,
   type Ref,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
 } from "react";
 import { Link, useNavigate } from "react-router";
+import { AiImageMention } from "~/components/content/AiImageMention";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
+import { type AiMention } from "~/types/r1-images.types";
 import { keepClearOfBottomNav } from "~/utils/clear-bottom-nav";
 import { getGammeHeroPicture } from "~/utils/image-optimizer";
 
@@ -31,6 +34,8 @@ interface GammeHeroProps {
   /** Image R1 HERO (prioritaire sur pgPic si présente) */
   r1HeroPath?: string;
   r1HeroAlt?: string;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  r1HeroAiMention?: AiMention | null;
   breadcrumbs: Array<{ label: string; href?: string }>;
   kpis: { motorisationsCount: number; modelsCount: number; equipCount: number };
   onVehicleSelect?: (vehicle: any) => void;
@@ -51,6 +56,7 @@ export default function GammeHero({
   pgPic,
   r1HeroPath,
   r1HeroAlt,
+  r1HeroAiMention,
   breadcrumbs,
   kpis: _kpis,
   onVehicleSelect,
@@ -58,6 +64,8 @@ export default function GammeHero({
   children,
 }: GammeHeroProps) {
   const navigate = useNavigate();
+  const mentionId = useId();
+  const aiMention = r1HeroPath ? r1HeroAiMention : null;
   const [failedImage, setFailedImage] = useState<string>();
   const heroImage = r1HeroPath || pgPic;
   const picture = getGammeHeroPicture(r1HeroPath, pgPic);
@@ -111,41 +119,49 @@ export default function GammeHero({
         <div className="flex flex-col lg:flex-row lg:items-stretch lg:gap-8">
           {/* Une source de picture reste prioritaire sur img.src en cas d’échec. */}
           {heroImage && heroImage === failedImage ? null : (
-            <div className="order-last lg:order-none lg:w-[280px] lg:shrink-0 flex">
-              <div className="mx-0 mt-4 lg:mt-0 w-full max-h-[280px] bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/[0.12] rounded-2xl overflow-hidden flex items-center justify-center backdrop-blur-xs">
-                {picture ? (
-                  <picture className="block w-full h-full">
-                    <source
-                      srcSet={picture.avifSrcSet}
-                      type="image/avif"
-                      sizes={picture.sizes}
-                    />
-                    <source
-                      srcSet={picture.webpSrcSet}
-                      type="image/webp"
-                      sizes={picture.sizes}
-                    />
-                    <img
-                      src={picture.fallbackSrc}
-                      alt={r1HeroAlt || gammeName}
-                      width={picture.width}
-                      height={picture.height}
-                      className="block w-full h-full object-cover"
-                      loading="eager"
-                      fetchPriority="high"
-                      key={heroImage}
-                      ref={(node) => {
-                        // L’image a pu échouer avant l’hydratation.
-                        if (node?.complete && !node.naturalWidth)
-                          setFailedImage(heroImage);
-                      }}
-                      onError={() => setFailedImage(heroImage)}
-                    />
-                  </picture>
-                ) : (
-                  <Filter size={56} className="text-white/15" />
-                )}
+            <div className="order-last lg:order-none lg:w-[280px] lg:shrink-0 lg:flex lg:flex-col">
+              <div className="flex lg:min-h-0 lg:basis-[280px]">
+                <div className="mx-0 mt-4 lg:mt-0 w-full max-h-[280px] bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/[0.12] rounded-2xl overflow-hidden flex items-center justify-center backdrop-blur-xs">
+                  {picture ? (
+                    <picture className="block w-full h-full">
+                      <source
+                        srcSet={picture.avifSrcSet}
+                        type="image/avif"
+                        sizes={picture.sizes}
+                      />
+                      <source
+                        srcSet={picture.webpSrcSet}
+                        type="image/webp"
+                        sizes={picture.sizes}
+                      />
+                      <img
+                        src={picture.fallbackSrc}
+                        alt={r1HeroAlt || gammeName}
+                        aria-describedby={aiMention ? mentionId : undefined}
+                        width={picture.width}
+                        height={picture.height}
+                        className="block w-full h-full object-cover"
+                        loading="eager"
+                        fetchPriority="high"
+                        key={heroImage}
+                        ref={(node) => {
+                          // L’image a pu échouer avant l’hydratation.
+                          if (node?.complete && !node.naturalWidth)
+                            setFailedImage(heroImage);
+                        }}
+                        onError={() => setFailedImage(heroImage)}
+                      />
+                    </picture>
+                  ) : (
+                    <Filter size={56} className="text-white/15" />
+                  )}
+                </div>
               </div>
+              {aiMention && (
+                <p className="mt-1.5 text-center text-xs text-white/80">
+                  <AiImageMention id={mentionId} kind={aiMention} />
+                </p>
+              )}
             </div>
           )}
           {/* Vehicle selector — same design as homepage */}

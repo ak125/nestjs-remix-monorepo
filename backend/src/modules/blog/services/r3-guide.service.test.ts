@@ -949,6 +949,54 @@ describe('R3GuideService — canary projection (ADR-106)', () => {
     expect(payload?.page.durationMin).toBeNull();
   });
 
+  it("photo du haut à mention d'IA : affichée avec sa mention, jamais image de partage", async () => {
+    const haut = {
+      sectionId: 'HERO',
+      src: '/haut.webp',
+      alt: 'a',
+      caption: null,
+      aspectRatio: '16:9',
+    };
+    const partage = { ...haut, sectionId: 'META', src: '/partage.webp' };
+    const catalogue = '/img/uploads/catalogue.webp';
+    const page = async (...images: object[]) => {
+      const { service, seoService, dataService } = await buildService();
+      seoService.getApprovedImages.mockResolvedValue(images);
+      dataService.getArticleByGamme.mockResolvedValue({
+        article: { ...articleStub, featuredImage: catalogue },
+        gammeData: gammeDataStub,
+      });
+      return (await service.getR3GuidePayload(PG_ALIAS))!.page;
+    };
+
+    const ia = await page({ ...haut, aiMention: 'generee' });
+    expect(ia.heroImage).toMatchObject({
+      src: '/haut.webp',
+      aiMention: 'generee',
+    });
+    expect(ia.featuredImage).toBe(catalogue);
+
+    expect(
+      (await page(haut, { ...partage, aiMention: 'modifiee' })).featuredImage,
+    ).toBe('/haut.webp');
+    expect((await page(haut, partage)).featuredImage).toBe('/partage.webp');
+
+    // Même fichier revenu par l'emplacement de partage, puis par l'image de l'article.
+    const marquee = { ...haut, aiMention: 'generee' };
+    expect(
+      (await page(marquee, { ...partage, src: '/haut.webp?v=2' }))
+        .featuredImage,
+    ).toBe(catalogue);
+    expect(
+      (
+        await page({
+          ...marquee,
+          src: 'https://a.test/storage/v1/object/public/uploads/catalogue.webp',
+        })
+      ).featuredImage,
+    ).toBeNull();
+  });
+
   it('projection prête : la règle des liens guides (ADR-103 D5) s’applique au contenu projeté', async () => {
     const { service, guideLinkPolicy, projectionDecision } =
       await buildService();

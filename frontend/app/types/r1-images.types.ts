@@ -7,6 +7,9 @@
  *  - backend shape miroir : backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts
  */
 
+/** Mention sous une image faite ou modifiée par IA (miroir backend image-credit.util.ts) */
+export type AiMention = "generee" | "modifiee";
+
 /** Les 5 emplacements image d'une page R1 */
 export type R1ImageSlot = "HERO" | "TYPES" | "PRICE" | "LOCATION" | "OG";
 
@@ -21,6 +24,8 @@ export interface R1ImageItem {
   aspect: string;
   /** Photo avec un auteur à citer ; absent d'une réponse mise en cache plus tôt. */
   credited?: boolean;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  aiMention?: AiMention | null;
 }
 
 /** Map slot → image unique, retournée par l'API */

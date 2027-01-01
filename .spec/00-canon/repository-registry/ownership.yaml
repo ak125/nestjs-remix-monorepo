@@ -983,6 +983,11 @@ entries:
     owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: medium
+  - glob: backend/supabase/migrations/*soft_404_alternatives*
+    domain: D3
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: medium
   - glob: backend/supabase/migrations/20260621_grant_anon_execute_page_render_rpcs.sql
     domain: D3
     owner: '@ak125/seo-team'
@@ -2139,6 +2144,15 @@ entries:
   # Colonne rip_step (étape montrée par une photo) de __seo_r3_image_prompts. Aucune donnée.
   # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
   - glob: backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Colonne rip_ai_mention (mention sous une image faite par IA) de __seo_r1_image_prompts et
+  # __seo_r3_image_prompts. Aucune donnée.
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261231220000_seo_image_prompts_rip_ai_mention*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
@@ -5492,6 +5506,84 @@ entries:
     risk: low
   # R1 poulie d'arbre a cames : trois questions affichees, 31 decembre 2026
   - glob: backend/supabase/migrations/20261231_seo_r1_poulie_d_arbre_a_came_questions*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Crédits des photos de vidéos (31 déc.) : titre et licence exacts
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_demarreur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_filtre_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_plaquette_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Images choisies des plaquettes de frein, page gamme et page conseils
+  - glob: backend/supabase/migrations/20261231_seo_image_r1_plaquette_de_frein_haut*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_r3_plaquette_de_frein_images_choisies*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils demarreur, plaquettes, cardan et kit de chaine : textes, images choisies et fiches de reference
+  - glob: backend/supabase/migrations/20261231_seo_r3_cardan_symptomes_reponses*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_textes_accord_fiche*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_cardan_accord_page_conseils*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_kit_chaine_accord_page_conseils*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_cardan_choisies*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_demarreur_images_choisies*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_kit_de_chaine_de_distribution_choisies*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_images_r3_plaquettes_partage_origine*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_demarreur_denture*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270101_seo_r3_kit_de_chaine_remontage_goupille*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high

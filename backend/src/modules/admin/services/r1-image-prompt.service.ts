@@ -150,6 +150,7 @@ export class R1ImagePromptService extends SupabaseBaseService {
       const result = await this.writeImage(ripId, prompt, {
         rip_image_url: imageUrl,
         rip_credit,
+        rip_ai_mention: null,
       });
       return { ...result, imageUrl };
     } catch (error) {

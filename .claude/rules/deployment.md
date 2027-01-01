@@ -144,8 +144,14 @@ Toute occurrence des patterns ci-dessous dans un fichier `.md` du repo (hors err
 - `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris pour la documentation.
 - Le propriétaire lance séparément `deploy-monitoring-scripts.yml` depuis `main` pour installer
   les exécutables de `scripts/monitoring/` dans `/usr/local/bin` sur l'hôte PROD.
-- Seul le propriétaire publie le tag de version `v*` du commit vérifié, ou relance
-  `release-prod.yml` sur ce tag. Il vérifie ensuite la version réellement servie.
+- Le propriétaire publie le tag de version `v*` du commit vérifié. Parmi les agents, seul le pilote
+  général désigné peut le faire, une seule fois et avec un tag neuf, si l'accord du lot nomme ce
+  geste, aux conditions de P20. Celui qui publie vérifie ensuite la version réellement servie.
+- Le propriétaire seul lance manuellement ou relance `release-prod.yml`, réessaie un run ou revient à
+  une version précédente.
+- La garde `pretool-bash-guard.sh` refuse à la session d'agent concernée la fusion, l'armement,
+  l'approbation, la création et le push du tag et le lancement manuel de la publication, même avec
+  accord. Le pilote s'arrête alors sans autre voie et remet le geste au propriétaire.
 - Jamais annoncer "déployé en PROD" après un simple merge sur `main`.
 - Jamais écrire « déployé » sans la version servie de l'environnement (tableau ci-dessous).
 - Jamais de tag `latest`. Un alias (`:preprod`, `:production`) ne sert pas de référence de version : citer le commit, le tag `v*` ou `:sha-<commit>`.
@@ -186,8 +192,9 @@ ou si la passerelle accepte une écriture.
 
 1. Le contrôle requis `🚦 Circuit de fusion` vérifie la validation selon P20. Le propriétaire
    décide ensuite de fusionner la tête validée sous la protection de `main`.
-   L'agent remet le numéro de PR et le SHA complet, sans valider ni activer la fusion automatique.
-   Il ne fusionne que sur l'accord explicite du propriétaire, aux conditions de P20. Le push sur `main` déclenche `ci.yml` pour PREPROD.
+   L'agent remet le numéro de PR et le SHA complet, sans valider, activer la fusion automatique ni
+   fusionner. Seul le pilote général désigné peut exécuter la fusion, si l'accord du lot la nomme,
+   aux conditions de P20. Le push sur `main` déclenche `ci.yml` pour PREPROD.
 2. Vérifier sur le run `ci.yml` du commit que `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et
    `🔦 Lighthouse Performance Audit` sont en `success` :
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.
@@ -196,8 +203,10 @@ ou si la passerelle accepte une écriture.
    ne valide pas son commit. Si la décision du propriétaire nomme un lot (P20), seul le commit issu
    de la fusion de ce lot convient : sans contrôles verts sur lui, s'arrêter et reposer la question.
 3. **L'owner pose le tag semver** sur ce commit et le pousse, après avoir noté le tag `v*` de la
-   version en service, qui sert de point de retour (voir Rollback) ; le hook
-   `pretool-bash-guard.sh` bloque ce geste pour un agent :
+   version en service, qui sert de point de retour (voir Rollback). Le pilote général désigné peut
+   le faire à sa place si l'accord du lot nomme ce geste (P20). Une session d'agent soumise au hook
+   `pretool-bash-guard.sh` est refusée, même avec accord : elle s'arrête et remet le geste à l'owner.
+   Commande de l'owner :
    `git tag v2.1.0 <sha40> && git push origin v2.1.0`.
 4. `release-prod.yml` refuse d'abord, sans rien modifier, un commit sans ces trois jobs verts. Il
    capture ensuite l'image en service comme point de rollback : son identifiant, épinglé pour le
@@ -217,7 +226,7 @@ ou si la passerelle accepte une écriture.
    l'absence du conteneur PROD ne fait refuser aucun run. Si le conteneur PROD existe, le mode ne
    change rien : l'image est capturée.
 
-Ou via UI GitHub : `Actions → "🚀 Release PROD (tag v*)" → Run workflow`, en choisissant le
+Ou, pour l'owner seul, via UI GitHub : `Actions → "🚀 Release PROD (tag v*)" → Run workflow`, en choisissant le
 **tag** `v*` dans « Use workflow from ». Le run exécute le `release-prod.yml` de la ref choisie, et
 le formulaire propose `main` par défaut. La première étape, `🔖 Release ref gate`, refuse toute ref
 autre qu'un tag `v*` (`refs/tags/v…`, sans `/` après le `v`, comme le déclencheur `push`), avant le

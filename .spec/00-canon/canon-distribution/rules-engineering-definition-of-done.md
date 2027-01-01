@@ -2,7 +2,7 @@
 type: rules-document
 status: canon
 scope: engineering
-updated: 2026-12-30
+updated: 2027-01-01
 related_adrs:
   - ADR-123
   - ADR-121
@@ -25,7 +25,7 @@ related_rules:
 # Rules — Engineering Definition of Done (DoD1-DoD9)
 
 > **Source de vérité** — règles canon de "fini" au 2026-05-19
-> **Version** : 1.5.0 (DoD2 amendée par [[ADR-120-dod2-preuve-de-revue-liee-au-sha|ADR-120]], 2026-10-31, par [[ADR-121-mandat-revue-decision-fusion-actes-distincts|ADR-121]], 2026-11-01, puis complétée par [[ADR-123-fusion-automatique-conditionnelle-perimetre-adopte|ADR-123]], 2026-11-07, puis DoD5 corrigée à son déplacement dans le monorepo, décision 139, 2026-11-17, puis précisée par P58 le 2026-12-30) | **Status** : CANON
+> **Version** : 1.6.0 (DoD2 amendée par [[ADR-120-dod2-preuve-de-revue-liee-au-sha|ADR-120]], 2026-10-31, par [[ADR-121-mandat-revue-decision-fusion-actes-distincts|ADR-121]], 2026-11-01, puis complétée par [[ADR-123-fusion-automatique-conditionnelle-perimetre-adopte|ADR-123]], 2026-11-07, puis DoD5 corrigée à son déplacement dans le monorepo, décision 139, 2026-11-17, puis précisée par P58 le 2026-12-30, puis DoD2 alignée sur P20 le 2027-01-01 : fusion exécutée par le seul pilote général désigné, sur l'accord du propriétaire) | **Status** : CANON
 > **Taxonomie** : DoD = Definition of Done — invariants qui définissent ce que "MERGED" exige. S'applique APRÈS Q1-Q4 (qualité initiale) et AVANT acceptance opérationnelle (état `MERGED` puis `OBSERVED` puis `CLOSED` per state-machine ADR-053).
 >
 > Le bricolage Q1 est interdit *avant* le code. La dette DoD est interdite *au moment du merge*. Une PR qui passe Q sans respecter DoD pousse de la dette en prod.
@@ -70,8 +70,9 @@ Dans la description PR :
 > Amendée par [[ADR-120-dod2-preuve-de-revue-liee-au-sha|ADR-120]] (v1.1.0) : une preuve de revue liée au SHA de tête remplace l'approbation humaine GitHub.
 > Amendée par [[ADR-121-mandat-revue-decision-fusion-actes-distincts|ADR-121]] (v1.2.0) : point 6, la fusion appartient à l'owner et l'exception AP-self-merge est retirée.
 > Complétée par [[ADR-123-fusion-automatique-conditionnelle-perimetre-adopte|ADR-123]] (v1.3.0) : énoncé, point 6 et anti-pattern associé, exécution automatique de la fusion dans un périmètre explicitement adopté puis activé ; hors de ce périmètre, rien ne change.
+> Alignée sur P20 du journal des principes (v1.6.0) : énoncé, point 6 et anti-pattern associé, parmi les agents, seul le pilote général désigné par le propriétaire peut exécuter la fusion que celui-ci a décidée, aux conditions de P20. Cette révision n'adopte et n'active aucun périmètre ADR-123.
 
-**OBLIGATOIRE** : la PR a un `assignee` humain, l'owner responsable, ET un enregistrement de revue sur son SHA de tête. Le domaine de chaque chemin modifié a un owner identifié dans l'overlay L2 `ownership.yaml`. La décision de fusion reste humaine ; son exécution est humaine, sauf exécution automatique dans un périmètre explicitement adopté puis activé selon ADR-123. DoD2 satisfaite ne vaut ni fusion, ni publication, ni autorisation de mutation PROD.
+**OBLIGATOIRE** : la PR a un `assignee` humain, l'owner responsable, ET un enregistrement de revue sur son SHA de tête. Le domaine de chaque chemin modifié a un owner identifié dans l'overlay L2 `ownership.yaml`. La décision de fusion reste humaine ; son exécution est humaine, ou confiée au seul pilote général désigné par le propriétaire, sur son accord explicite et aux conditions de P20 du journal des principes, sauf exécution automatique dans un périmètre explicitement adopté puis activé selon ADR-123. Cette révision n'adopte et n'active aucun périmètre ADR-123 ; pour le circuit P20, aucune fusion automatique ni mise en file n'est autorisée. DoD2 satisfaite ne vaut ni fusion, ni publication, ni autorisation de mutation PROD.
 
 ### Test de discrimination
 
@@ -83,7 +84,7 @@ Dans la description PR :
    - **C** — zones STOP (paiement, prix et stock servis, panier et commande, RLS, opération destructive en base ou migration irréversible, SEO indexé, déploiement PROD) : B, plus l'accord nominatif de l'owner du domaine, consigné sur la PR et nommant le SHA revu, avant la fusion.
 4. **Preuve à jour** : un push qui change la tête rend l'enregistrement périmé. Il n'est reporté que par un nouvel enregistrement qui nomme la nouvelle tête et montre un diff attribuable identique (diff contre la merge-base, hors projections régénérées par leur script officiel) ; sinon la partie modifiée est revue au niveau qu'elle exige.
 5. **Domain ownership** : le ou les chemins modifiés correspondent à un domaine D1..D15 avec owner non `__unassigned__` dans Layer 2 overlay `ownership.yaml`.
-6. **Fusion par l'owner** (ADR-121 D4-D5). Un agent ne lance aucune commande de fusion et n'active aucune auto-fusion, quel que soit le compte sous lequel il agit ; il remet à l'owner le numéro de PR, le SHA de tête et la commande épinglée sur ce SHA. La trace de fusion distingue le décideur humain, le SHA fusionné et le compte technique qui exécute. Aucune exception de self-merge n'existe : une fusion d'urgence sans la revue exigée demanderait un ADR qui en définit le déclencheur, l'acteur, la trace et la revue a posteriori. DoD2 satisfaite est une condition de la fusion, pas son autorisation (ADR-121 D3). Dans un périmètre explicitement adopté puis activé selon ADR-123, l'exécution de la fusion peut être automatique, aux conditions d'ADR-123 D2 à D6 : DoD2 reste une condition de cette fusion, son enregistrement nomme la tête fusionnée, et le niveau C garde l'accord nominatif de l'owner avant la fusion. L'absence d'exception de self-merge vaut aussi dans ce périmètre. Le mécanisme, le compte qui exécute et l'acte qui l'arme sont ceux que fixe le périmètre activé. Tant qu'aucun périmètre n'est adopté puis activé, le présent point s'applique sans exception.
+6. **Fusion décidée par l'owner** (ADR-121 D4-D5, P20). Parmi les agents, seul le pilote général désigné par l'owner lance une commande de fusion, sur l'accord explicite de l'owner pour cette PR et sa tête exacte, aux conditions de P20 du journal des principes et sans délégation. Aucun agent n'active d'auto-fusion, quel que soit le compte sous lequel il agit. Tout autre agent, ou le pilote sans cet accord, remet à l'owner le numéro de PR, le SHA de tête et la commande épinglée sur ce SHA. La trace de fusion distingue le décideur humain, le SHA fusionné et le compte technique qui exécute. Aucune exception de self-merge n'existe : une fusion d'urgence sans la revue exigée demanderait un ADR qui en définit le déclencheur, l'acteur, la trace et la revue a posteriori. DoD2 satisfaite est une condition de la fusion, pas son autorisation (ADR-121 D3). Dans un périmètre explicitement adopté puis activé selon ADR-123, l'exécution de la fusion peut être automatique, aux conditions d'ADR-123 D2 à D6 : DoD2 reste une condition de cette fusion, son enregistrement nomme la tête fusionnée, et le niveau C garde l'accord nominatif de l'owner avant la fusion. L'absence d'exception de self-merge vaut aussi dans ce périmètre. Le mécanisme, le compte qui exécute et l'acte qui l'arme sont ceux que fixe le périmètre activé. Tant qu'aucun périmètre n'est adopté puis activé, le présent point s'applique sans exception.
 
 ### Anti-patterns bloquants
 
@@ -94,7 +95,8 @@ Dans la description PR :
 - Revue dite indépendante faite dans la session de l'auteur, ou par un relecteur qui écrit sur la branche pendant la revue.
 - Identité GitHub, bot, label ou approbation créés pour satisfaire DoD2.
 - Zone STOP fusionnée sans accord nominatif nommant le SHA revu.
-- Fusion lancée, ou auto-fusion activée, par un agent, sous quelque compte que ce soit (ADR-121 D4), en dehors du mécanisme, du compte et de l'acte que fixe un périmètre adopté puis activé selon ADR-123 ; fusion automatique exécutée hors d'un tel périmètre.
+- Fusion lancée par un agent autre que le pilote général désigné, ou par lui sans l'accord exigé par P20, sous quelque compte que ce soit (ADR-121 D4).
+- Auto-fusion activée ou mise en file par un agent, sous quelque compte que ce soit ; fusion automatique exécutée hors d'un périmètre adopté puis activé selon ADR-123.
 - Modification d'un fichier `D{N}` avec `owners: [__unassigned__]` sans en profiter pour assigner.
 
 ### Evidence requise

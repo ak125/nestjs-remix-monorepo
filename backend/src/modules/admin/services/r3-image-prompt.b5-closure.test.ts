@@ -52,6 +52,7 @@ const CURATION_WRITE_ALLOW = new Set([
   'rip_status',
   'rip_step',
   'rip_credit',
+  'rip_ai_mention',
 ]);
 
 /** All backend/src files that reference the R3 table, excluding generated DB types. */

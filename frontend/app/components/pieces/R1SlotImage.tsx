@@ -2,7 +2,9 @@
  * R1SlotImage — Composant image responsive pour les slots R1.
  * Utilise ImageOptimizer (même pipeline AVIF/WebP que tout le site).
  */
-import { useState } from "react";
+import { useId, useState } from "react";
+import { AiImageMention } from "~/components/content/AiImageMention";
+import { type AiMention } from "~/types/r1-images.types";
 import { ImageOptimizer } from "~/utils/image-optimizer";
 
 // Classes statiques — Tailwind JIT les détecte au build
@@ -19,6 +21,8 @@ interface R1SlotImageProps {
   path: string;
   alt: string;
   caption?: string | null;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  aiMention?: AiMention | null;
   /** Fallback alt si alt est vide : caption → fallbackAlt → "Image" */
   fallbackAlt?: string;
   aspect?: string;
@@ -33,6 +37,7 @@ export function R1SlotImage({
   path,
   alt,
   caption,
+  aiMention,
   fallbackAlt,
   aspect = "4/3",
   className = "",
@@ -41,6 +46,7 @@ export function R1SlotImage({
   quality = 85,
   sizes = "(max-width: 640px) 100vw, 640px",
 }: R1SlotImageProps) {
+  const mentionId = useId();
   const [failedPath, setFailedPath] = useState<string>();
 
   if (!path || failedPath === path) return null;
@@ -69,15 +75,17 @@ export function R1SlotImage({
           }}
           src={imgSet.fallbackSrc}
           alt={resolvedAlt}
+          aria-describedby={aiMention ? mentionId : undefined}
           loading={loading}
           decoding="async"
           onError={() => setFailedPath(path)}
           className={`w-full rounded-xl object-contain ${aspectClass}`}
         />
       </picture>
-      {caption && (
+      {(caption || aiMention) && (
         <figcaption className="text-xs text-neutral-600 mt-1.5 text-center">
           {caption}
+          {aiMention && <AiImageMention id={mentionId} kind={aiMention} />}
         </figcaption>
       )}
     </figure>

@@ -14,7 +14,8 @@
  * @see frontend/app/components/heroes/_hero.contract.md
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { AiImageMention } from "~/components/content/AiImageMention";
 import { ResponsiveImage } from "~/components/ui/ResponsiveImage";
 import {
   type ImagePlacement,
@@ -22,6 +23,7 @@ import {
   IMAGE_SIZES,
 } from "~/config/visual-intent";
 import { cn } from "~/lib/utils";
+import { type AiMention } from "~/types/r1-images.types";
 
 interface SectionImageProps {
   /** URL de l'image (pg_img, Supabase Storage, static asset) */
@@ -34,6 +36,8 @@ interface SectionImageProps {
   size: ImageSize;
   /** Legende optionnelle sous l'image */
   caption?: string;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  aiMention?: AiMention | null;
   /** Chargement immediat (pour images above-fold) */
   priority?: boolean;
   /** Une légende technique ne doit jamais décrire une photo générique de repli. */
@@ -68,10 +72,12 @@ export function SectionImage({
   placement,
   size,
   caption,
+  aiMention,
   priority = false,
   hideOnError = false,
   className,
 }: SectionImageProps) {
+  const mentionId = useId();
   const [failedSrc, setFailedSrc] = useState<string>();
   if (hideOnError && (!src || failedSrc === src)) return null;
 
@@ -91,6 +97,7 @@ export function SectionImage({
         onError={hideOnError ? () => setFailedSrc(src) : undefined}
         src={src}
         alt={alt}
+        aria-describedby={aiMention ? mentionId : undefined}
         className={cn(
           "rounded-lg object-contain",
           // Le cadre épouse la photo : ses coins arrondis sont ceux de l'image.
@@ -102,9 +109,10 @@ export function SectionImage({
         widths={isFull ? FULL_SRCSET_WIDTHS : SRCSET_WIDTHS}
         sizes={`(max-width: 640px) 100vw, ${isFull ? 720 : widthPx}px`}
       />
-      {caption && (
+      {(caption || aiMention) && (
         <figcaption className="mt-1.5 text-xs text-gray-500 text-center leading-tight">
           {caption}
+          {aiMention && <AiImageMention id={mentionId} kind={aiMention} />}
         </figcaption>
       )}
     </figure>
