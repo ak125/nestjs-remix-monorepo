@@ -3044,7 +3044,7 @@
         "backend/src/common/utils/image-credit.util.ts"
       ],
       "kind": "test",
-      "loc": 330,
+      "loc": 342,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.test.ts",
       "risk": "low",
@@ -3065,7 +3065,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 267,
+      "loc": 279,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "low",

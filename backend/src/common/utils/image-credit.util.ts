@@ -54,10 +54,24 @@ function isImageCredit(value: unknown): value is ImageCredit {
 /** Bucket des photos du site : stockage, proxy /img, ou chemin seul. */
 const UPLOADS_PATH =
   /^\/?(?:(?:storage\/v1\/(?:object|render\/image)\/public|img)\/)?uploads\/(.+)$/;
-/** Source d'une adresse imgproxy, et le format demandé avec ce qui le suit (paramètre, ancre). */
-const PROXIED = /\/imgproxy\/(?:.*?\/)?plain\/(.+)$/;
-const PROXY_FORMAT = /@(?:webp|avif|jpe?g|png|gif)(?:[?#].*)?$/i;
+const PROXY_ROUTE = '/imgproxy/';
+const PROXY_SOURCE = '/plain/';
+/** Format demandé à imgproxy : en fin d'adresse, ou devant un paramètre ou une ancre. */
+const PROXY_FORMAT = /@(?:webp|avif|jpe?g|png|gif)(?=[?#]|$)/i;
 const OWN_HOST = /^(?:www\.)?automecanik\.com$/;
+
+/** Source d'une adresse imgproxy, sans le format demandé ni ce qui le suit (paramètre, ancre). */
+function proxiedSource(address: string): string | null {
+  const route = address.indexOf(PROXY_ROUTE);
+  if (route < 0) return null;
+  // Le « / » final de la route peut être celui qui ouvre « /plain/ ».
+  const plain = address.indexOf(PROXY_SOURCE, route + PROXY_ROUTE.length - 1);
+  if (plain < 0) return null;
+  const source = address.slice(plain + PROXY_SOURCE.length);
+  if (!source) return null;
+  const format = source.search(PROXY_FORMAT);
+  return format < 0 ? source : source.slice(0, format);
+}
 
 /**
  * Fichier que désigne une adresse. Une photo du site se lit par plusieurs routes (stockage,
@@ -65,9 +79,7 @@ const OWN_HOST = /^(?:www\.)?automecanik\.com$/;
  * quand la route du site le tait. Ailleurs, `path` est l'adresse entière.
  */
 function imageFile(address: string): { host: string | null; path: string } {
-  let url = address;
-  const source = address.match(PROXIED)?.[1];
-  if (source) url = source.replace(PROXY_FORMAT, '');
+  let url = proxiedSource(address) ?? address;
   try {
     if (/^https?%3A/i.test(url)) url = decodeURIComponent(url);
     const { protocol, host, pathname } = new URL(url, 'site:/');

@@ -320,6 +320,18 @@ describe('image créée par IA', () => {
     );
   });
 
+  it.each([
+    ['route répétée', '/imgproxy/' + '/imgproxy/a'.repeat(20_000)],
+    ['source répétée', '/imgproxy/plain/' + '/plain/a'.repeat(20_000)],
+    ['format répété', '/imgproxy/plain/' + '@png#'.repeat(40_000) + '\n'],
+  ])('adresse très longue, %s : lue sans ralentir', (_nom, longue) => {
+    const debut = performance.now();
+    aiMentionByFile([{ rip_image_url: BASE, rip_ai_mention: 'generee' }])(
+      longue,
+    );
+    expect(performance.now() - debut).toBeLessThan(1_000);
+  });
+
   it('adresses hors du site : le paramètre peut désigner une autre photo', () => {
     const seen = { rip_image_url: 'https://b.test/i?id=1', rip_credit: [] };
     expect(imageChange(seen, 'https://b.test/i?id=2', [])).toMatchObject({
