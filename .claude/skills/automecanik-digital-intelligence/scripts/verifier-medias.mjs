@@ -19,20 +19,43 @@ const sha = (value) =>
 // champ manquant : « générée » mal écrit ne doit pas passer pour une photo.
 const sansAccent = (value) =>
   text(value) ? norm(value.normalize("NFD").replace(/\p{M}/gu, "")) : "";
-const SANS_GENERATION = [
+const TYPES = [
   "piece",
   "contenu livre",
   "demontage",
   "remontage",
   "panne",
-];
-const TYPES = [
-  ...SANS_GENERATION,
+  "usure",
+  "diagnostic",
+  "erreur a eviter",
   "voyant",
   "intervalle",
+];
+// Un geste ou un défaut ne se refait qu'à partir d'une vraie photo, relue par le 11.
+const DEPUIS_UNE_PHOTO = [
+  "demontage",
+  "remontage",
+  "panne",
+  "usure",
   "diagnostic",
   "erreur a eviter",
 ];
+// Une image fabriquée classée « pièce » montre une pièce neuve, seule : le relecteur le confirme
+// (neuveSansGeste). Les mots ci-dessous rattrapent une contradiction ; ils ne lisent pas l'image.
+const DEFAUT =
+  /\b(us(ures?|e+s?)|abim\w*|ecaill\w*|endommag\w*|deform\w*|dechir\w*|craquel\w*|fissur\w*|fel(e+s?|ure\w*)|cass(e+s?|ure\w*)|ray(e+s?|ure\w*)|voile+s?|corro\w*|rouill\w*|fuites?|defauts?|brul(e+s?|ure\w*)|absente?s?|manquante?s?|mains?|doigts?|repouss\w*)\b/;
+// « sans usure » ou « aucune fissure » décrit une pièce neuve.
+// Le frein à main est une pièce, pas une main.
+const FREIN_A_MAIN = /\bfreins? a main\b/g;
+const NIE = /\b(sans|aucune?|ni)\s+(\w+)/g;
+const montreUnDefaut = (d) =>
+  [d.alt, d.legende, d.detail, d.description].some((v) =>
+    DEFAUT.test(
+      sansAccent(v)
+        .replace(FREIN_A_MAIN, "frein")
+        .replace(NIE, (tout, _, mot) => (DEFAUT.test(mot) ? "" : tout)),
+    ),
+  );
 const PROVENANCES = ["catalogue", "prise", "libre", "schema", "generee"];
 
 // §7 : une licence libre, sauf CC BY-SA.
@@ -41,6 +64,86 @@ const partageIdentique = (d) =>
   /\bby( nc)? sa\b|share ?alike|partage.*identique|m[eê]mes conditions/.test(
     norm(d.licence),
   );
+
+// Photo de départ : valeurs exactes, car « à nous, non vérifié » ou « pas CC0 » ne prouvent rien.
+const departPermis = (d) => {
+  const droits = String(d.droitsDepart ?? "").trim();
+  return (
+    /^à nous$/iu.test(droits) ||
+    (/^(cc0( 1\.0)?|domaine public|cc by \d\.\d)$/i.test(droits) &&
+      text(d.creditDepart) &&
+      !(
+        /^cc by /i.test(droits) &&
+        (/inconnu|anonyme|\b(non|pas|sans) (renseigne|precise|indique|communique|trouve|connu|cite|credit|auteur|nom)|a (completer|verifier|voir)/.test(
+          sansAccent(d.creditDepart),
+        ) ||
+          !/\p{L}/u.test(d.creditDepart))
+      ))
+  );
+};
+const sansDepart = (d) => sansAccent(d.photoDepart) === "aucune";
+// Une adresse ou un fichier image, jamais la photo d'un article vendu (rack-images).
+const source = (d) => {
+  const v = String(d.photoDepart ?? "").trim();
+  if (/rack-images/i.test(v)) return null;
+  return (
+    page(v) ??
+    (/^[\p{L}\d _.:\\/()-]+\.(jpe?g|png|webp|avif|tiff?|heic|psd)$/iu.test(v)
+      ? v
+      : null)
+  );
+};
+
+const MOIS = [
+  "janvier",
+  "fevrier",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "aout",
+  "septembre",
+  "octobre",
+  "novembre",
+  "decembre",
+];
+// Une date qui existe : ni 31 février, ni mois inventé.
+const dateCivile = (value) => {
+  const [j, m, a] = value.includes("-")
+    ? value.split("-").reverse().map(Number)
+    : value
+        .split(" ")
+        .map((v, i) => (i === 1 ? MOIS.indexOf(sansAccent(v)) + 1 : Number(v)));
+  const d = new Date(Date.UTC(a, m - 1, j));
+  return d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
+};
+// « conforme, qui, date, source 8 signes, rendu 8 signes » : l'avis porte sur ces deux fichiers, et
+// tombe si l'un change. Il dit que l'avis est écrit, pas que l'image est juste.
+const relu11 = (d) => {
+  const m =
+    /^conforme, (.+), (\d{1,2} \p{L}+ \d{4}|\d{4}-\d\d-\d\d), source ([0-9a-f]{8}), rendu ([0-9a-f]{8})$/iu.exec(
+      String(d.relecture11 ?? "").trim(),
+    );
+  return (
+    m !== null &&
+    /\p{L}/u.test(m[1]) &&
+    dateCivile(m[2]) &&
+    norm(m[1]) !== norm(String(d.auteur ?? "")) &&
+    sha(d.empreinteDepart) &&
+    sha(d.fichier) &&
+    d.empreinteDepart.startsWith(m[3]) &&
+    d.fichier.startsWith(m[4]) &&
+    text(d.ecartsDepart)
+  );
+};
+
+// Deux nombres : écrite en texte, « 900 » passerait devant « 1200 ».
+const pixels = (value) => Number.isFinite(value) && value > 0;
+const nette = (d) =>
+  pixels(d.largeur) && pixels(d.affichee) && d.largeur >= d.affichee;
+const tailleInconnue = (d) =>
+  d.largeur === undefined || d.affichee === undefined;
 
 function manquesBloc(d) {
   if (!["image", "video"].includes(d.choix) || d.statut === "refuse") return [];
@@ -54,9 +157,40 @@ function manquesBloc(d) {
     provenance === "catalogue" && "catalogue",
     !text(d.preuvePiece) && "preuve",
     new Set(references.filter(text).map(norm)).size < 3 && "références",
+    !nette(d) && "netteté",
+    // §7 : l'image en ligne se garde. La remplacer demande une raison et une comparaison regardée.
+    !(
+      sansAccent(d.enLigne) === "aucune" ||
+      (adresse(d.enLigne) && text(d.remplacement) && text(d.planche))
+    ) && "image en ligne",
     provenance === "generee" &&
-      SANS_GENERATION.includes(type) &&
-      "image générée",
+      (DEPUIS_UNE_PHOTO.includes(type) || montreUnDefaut(d)) &&
+      (sansDepart(d) || !relu11(d)) &&
+      "geste ou panne sans photo de départ relue par le 11",
+    provenance === "generee" &&
+      ["piece", "contenu livre"].includes(type) &&
+      d.neuveSansGeste !== true &&
+      (sansDepart(d) || !relu11(d)) &&
+      "pièce neuve, sans défaut ni geste : à confirmer",
+    provenance === "generee" &&
+      !sansDepart(d) &&
+      !(source(d) && sha(d.empreinteDepart) && departPermis(d)) &&
+      "photo de départ",
+    provenance === "generee" &&
+      (!text(d.description) ||
+        /https?:|www\./i.test(d.description) ||
+        !text(d.auteur) ||
+        d.articleVendu !== false) &&
+      "image fabriquée",
+    provenance === "generee" &&
+      (!text(d.relecteur) ||
+        norm(d.relecteur) === norm(String(d.auteur ?? ""))) &&
+      "relecteur",
+    provenance === "generee" &&
+      !/^\P{L}*(visuel généré par ia|avis du 18)/iu.test(
+        d.signalementIA ?? "",
+      ) &&
+      "signalement IA",
     provenance === "libre" &&
       (!(text(d.auteur) && text(d.licence)) || partageIdentique(d)) &&
       "licence",
@@ -190,6 +324,10 @@ export function review(pgId, previous, proposals) {
     if (bloc.length) result.bloc = bloc;
     if (seen.has(key)) throw Error("Usage dupliqué");
     seen.add(key);
+    if (d.choix === "garder" && d.statut !== "refuse")
+      return adresse(d.enLigne)
+        ? { ...result, decision: "garder" }
+        : { ...result, decision: "revoir", motif: "image en ligne" };
     if (refused.has(d.original) && d.statut !== "refuse")
       return {
         ...result,
@@ -233,9 +371,49 @@ function adresse(value) {
   }
 }
 
+// Même image, quels que soient ses réglages de taille dans l'adresse.
+function page(value) {
+  const url = adresse(value);
+  return (
+    url &&
+    url
+      .replace(/[?#].*$/, "")
+      .replace("/render/image/public/", "/object/public/")
+  );
+}
+
 const adresses = (liste) => [
   ...new Set((Array.isArray(liste) ? liste : []).map(adresse).filter(Boolean)),
 ];
+
+// Ce qui empêche de compter une image, hors doublon.
+function defauts(d, refuses) {
+  // Approuvée avant les champs du §7 : gardée, et signalée à compléter.
+  const gardee = d.statut === "approuve";
+  const ancienne = gardee && CHAMPS_BLOC.every((c) => d[c] === undefined);
+  const sansTaille = gardee && tailleInconnue(d);
+  const sansAvant = gardee && d.enLigne === undefined;
+  return {
+    notes: [
+      d.statut === "attente" && "en attente",
+      ancienne && "champs à compléter",
+      !ancienne && sansTaille && "largeur à compléter",
+      !ancienne && sansAvant && "image d'avant à noter",
+    ].filter(Boolean),
+    causes: [
+      !["approuve", "attente"].includes(d.statut) && "statut",
+      !(text(d.actif) && sha(d.original) && sha(d.fichier)) && "fichier",
+      d.droits !== "verifies" && "droits",
+      refuses.has(d.original) && "original refusé",
+      partageIdentique(d) && "licence",
+      ...manquesBloc(d).filter((m) => {
+        if (m === "netteté") return !sansTaille;
+        if (m === "image en ligne") return !ancienne && !sansAvant;
+        return !ancienne && !(m === "licence" && partageIdentique(d));
+      }),
+    ].filter(Boolean),
+  };
+}
 
 function choixImages(role, pgId, inventaire) {
   const refuses = new Set(
@@ -243,9 +421,68 @@ function choixImages(role, pgId, inventaire) {
       .filter((d) => d.statut === "refuse" && sha(d.original))
       .map((d) => d.original),
   );
-  const poses = new Map(),
-    fichiers = new Set(),
-    images = [],
+  const og = (d) => norm(d.section) === "og";
+  // Une image retirée ou périmée reste dans l'inventaire sans compter comme un défaut.
+  const servies = inventaire.filter(
+    (d) =>
+      d.pg_id === pgId &&
+      Object.hasOwn(EMPLACEMENTS, d.role) &&
+      text(d.section) &&
+      ["image", "video"].includes(d.choix) &&
+      d.statut !== "refuse" &&
+      d.disponible === true &&
+      d.stale !== true,
+  );
+  const rang = (d) => {
+    const i = EMPLACEMENTS[d.role].findIndex(
+      (nom) => norm(nom) === norm(d.section),
+    );
+    return i < 0 ? EMPLACEMENTS[d.role].length : i;
+  };
+  // Une image ne sert qu'une fois, R1 et R3 réunies, même recadrée. L'usage gardé :
+  // l'approuvé avant l'attente, puis R1 avant R3, puis l'ordre des blocs.
+  // L'image de partage (OG) n'est pas comptée.
+  // L'image d'origine gardée compte pour son bloc, au rang d'une image approuvée.
+  const originales = inventaire.filter(
+    (d) =>
+      d.pg_id === pgId &&
+      d.choix === "garder" &&
+      d.statut !== "refuse" &&
+      Object.hasOwn(EMPLACEMENTS, d.role) &&
+      text(d.section) &&
+      !og(d),
+  );
+  // Une photo refaite et sa photo de départ sont la même image.
+  const cles = (d) =>
+    (d.choix === "garder"
+      ? [page(d.enLigne), d.original, source(d)]
+      : [d.original, d.fichier, source(d), source(d) && d.empreinteDepart]
+    ).filter(Boolean);
+  const enAttente = (d) => d.choix !== "garder" && d.statut !== "approuve";
+  const gardes = new Map();
+  for (const d of [
+    ...servies.filter((d) => !og(d) && !defauts(d, refuses).causes.length),
+    ...originales.filter((d) => text(d.motif) && adresse(d.enLigne)),
+  ].sort(
+    (x, y) =>
+      enAttente(x) - enAttente(y) ||
+      x.role.localeCompare(y.role) ||
+      rang(x) - rang(y),
+  )) {
+    if (cles(d).some((c) => gardes.has(c))) continue;
+    for (const c of cles(d)) gardes.set(c, d);
+  }
+  const doublon = (d) => {
+    const pris = cles(d).map((c) => gardes.get(c));
+    const garde = pris.find((g) => g && g !== d);
+    return (
+      !og(d) &&
+      !pris.includes(d) &&
+      garde &&
+      `déjà utilisée en ${garde.role} ${garde.section.trim()}`
+    );
+  };
+  const images = [],
     textes = [],
     manques = [];
   // Blocs sans emplacement prévu : mêmes critères, dès qu'une image y est proposée.
@@ -259,52 +496,60 @@ function choixImages(role, pgId, inventaire) {
             ["image", "video"].includes(d.choix) &&
             d.statut !== "refuse" &&
             text(d.section) &&
+            !og(d) &&
             !EMPLACEMENTS[role].some((nom) => norm(nom) === norm(d.section)),
         )
         .map((d) => d.section.trim()),
     ),
   ];
+  const dans = (nom) => (d) =>
+    d.role === role && text(d.section) && norm(d.section) === norm(nom);
+  // Chaque image du bloc est contrôlée, pas seulement la première.
+  const controler = (nom) => {
+    const ici = servies.filter(dans(nom));
+    return ici.map((d, i) => {
+      const { causes, notes } = defauts(d, refuses);
+      const double = doublon(d);
+      if (double) causes.push(double);
+      if (causes.length)
+        manques.push(
+          `image ${nom}${ici.length > 1 ? ` n° ${i + 1}` : ""} (${causes.join(", ")})`,
+        );
+      return causes.length
+        ? null
+        : notes.length
+          ? `${nom} (${notes.join(", ")})`
+          : nom;
+    });
+  };
   for (const nom of [...EMPLACEMENTS[role], ...ailleurs]) {
-    const choix = inventaire.filter(
-      (d) =>
-        d.pg_id === pgId &&
-        d.role === role &&
-        text(d.section) &&
-        norm(d.section) === norm(nom),
-    );
-    // Approuvée avant les champs du §7 : gardée, et signalée à compléter.
-    const ancienne = (d) =>
-      d.statut === "approuve" && CHAMPS_BLOC.every((c) => d[c] === undefined);
-    const image = choix.find(
-      (d) =>
-        ["image", "video"].includes(d.choix) &&
-        ["approuve", "attente"].includes(d.statut) &&
-        text(d.actif) &&
-        sha(d.original) &&
-        sha(d.fichier) &&
-        d.droits === "verifies" &&
-        d.disponible === true &&
-        d.stale !== true &&
-        !partageIdentique(d) &&
-        !refuses.has(d.original) &&
-        !fichiers.has(d.fichier) &&
-        (!poses.has(d.original) || text(d.recadrage)) &&
-        (ancienne(d) || !manquesBloc(d).length),
-    );
-    if (image) {
-      const notes = [
-        image.statut === "attente" && "en attente",
-        ancienne(image) && "champs à compléter",
-        poses.has(image.original) &&
-          `recadrage de ${poses.get(image.original)}`,
-      ].filter(Boolean);
-      images.push(notes.length ? `${nom} (${notes.join(", ")})` : nom);
-      fichiers.add(image.fichier);
-      if (!poses.has(image.original)) poses.set(image.original, nom);
-    } else if (choix.some((d) => d.choix === "texte" && text(d.motif)))
+    const vues = controler(nom);
+    images.push(...vues.filter(Boolean));
+    if (vues.length) continue;
+    const gardee = originales.find(dans(nom));
+    if (gardee) {
+      const double = doublon(gardee);
+      if (!text(gardee.motif))
+        manques.push(`image ${nom} (motif de la garder)`);
+      else if (!adresse(gardee.enLigne))
+        manques.push(`image ${nom} (adresse de l'image en ligne)`);
+      else if (double) manques.push(`image ${nom} (${double})`);
+      else images.push(`${nom} (image d'origine gardée)`);
+      continue;
+    }
+    if (
+      inventaire.some(
+        (d) =>
+          d.pg_id === pgId &&
+          dans(nom)(d) &&
+          d.choix === "texte" &&
+          text(d.motif),
+      )
+    )
       textes.push(nom);
     else manques.push(`image ${nom}`);
   }
+  controler("OG");
   if (!images.length) manques.push("aucune image sur la page");
   return { images, textes, manques, ailleurs };
 }
