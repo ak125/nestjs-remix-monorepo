@@ -9,11 +9,56 @@
 -- À ne lancer que si la forme texte provoque elle-même une régression.
 --
 -- Corps = définition servie en base le 2026-11-15 (pg_get_functiondef).
--- L'engine est forward-only : ce fichier se lance à la main.
+-- L'engine est forward-only : ce fichier se lance à la main (psql -v ON_ERROR_STOP=1 -f).
+-- GARDE : une seule transition admise, du corps corrigé (md5 e83647bc…) au corps
+-- d'origine (md5 5baf9c8e…), à attributs et droits identiques. Fonction absente ou
+-- modifiée depuis : arrêt sans rien écrire ni recréer.
+-- REGISTRE : infra.schema_migrations garde l'aller à l'état « applied » (append-only).
+-- Le moteur ne le rejouera donc pas : consigner le retour (date, auteur, motif) et,
+-- pour remettre la correction, passer par une NOUVELLE migration.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';
 
+DO $garde$
+DECLARE
+  c_source   constant text := 'e83647bcfd1ae8e361cc6609d4c3abaa';
+  c_cible    constant text := '5baf9c8ef3a4f61c9091709b01842fb7';
+  -- propriétaire | langage | volatilité | parallèle | strict | SECURITY DEFINER | réglages | retour | arguments | droits triés
+  c_attributs constant text := 'postgres|plpgsql|v|u|false|true|search_path=public|jsonb|p_type_id bigint, p_pg_id bigint, p_limit integer DEFAULT 12|anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres';
+  v_lecture  constant text := $lecture$
+    SELECT md5(p.prosrc),
+           concat_ws('|', pg_get_userbyid(p.proowner), l.lanname, p.provolatile::text, p.proparallel::text,
+             p.proisstrict::text, p.prosecdef::text, coalesce(array_to_string(p.proconfig, ','), ''),
+             pg_get_function_result(p.oid), pg_get_function_arguments(p.oid),
+             (SELECT string_agg(a::text, ',' ORDER BY a::text COLLATE "C") FROM unnest(p.proacl) a))
+      FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+     WHERE p.oid = to_regprocedure('public.get_soft_404_alternatives(bigint,bigint,integer)')
+  $lecture$;
+  v_md5       text;
+  v_attributs text;
+BEGIN
+  -- Même verrou que scripts/ci/apply-supabase-migration.py : un seul geste à la fois.
+  IF NOT pg_try_advisory_xact_lock(88442211) THEN
+    RAISE EXCEPTION 'soft-404 retour : une migration est en cours, rien n''est écrit';
+  END IF;
+
+  EXECUTE v_lecture INTO v_md5, v_attributs;
+  IF v_md5 IS NULL THEN
+    RAISE EXCEPTION 'soft-404 retour : get_soft_404_alternatives(bigint,bigint,integer) absente, elle n''est pas recréée';
+  END IF;
+  IF v_attributs IS DISTINCT FROM c_attributs THEN
+    RAISE EXCEPTION 'soft-404 retour : attributs ou droits inattendus (%), rien n''est écrit', v_attributs;
+  END IF;
+  IF v_md5 NOT IN (c_source, c_cible) THEN
+    RAISE EXCEPTION 'soft-404 retour : corps inconnu (md5 %), rien n''est écrit', v_md5;
+  END IF;
+  IF v_md5 = c_cible THEN
+    RAISE NOTICE 'soft-404 retour : déjà en place, rien à écrire';
+    RETURN;
+  END IF;
+
+  EXECUTE $ddl$
 CREATE OR REPLACE FUNCTION public.get_soft_404_alternatives(p_type_id bigint, p_pg_id bigint, p_limit integer DEFAULT 12)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -242,6 +287,14 @@ BEGIN
   ) INTO v_payload;
 
   RETURN v_payload;
-END $function$;
+END $function$
+$ddl$;
+
+  EXECUTE v_lecture INTO v_md5, v_attributs;
+  IF v_md5 IS DISTINCT FROM c_cible OR v_attributs IS DISTINCT FROM c_attributs THEN
+    RAISE EXCEPTION 'soft-404 retour : état final inattendu (md5 %, %), tout est annulé', v_md5, v_attributs;
+  END IF;
+END
+$garde$;
 
 COMMIT;

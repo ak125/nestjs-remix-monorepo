@@ -38,10 +38,10 @@
 --   m.modele_id::text produit la même forme canonique, donc les deux
 --   prédicats sélectionnent les mêmes lignes. Contrôle : md5 du jsonb rendu
 --   identique sur 40/40 paires (20 paires en échec + 20 paires tirées de
---   __soft_404_events). Un type_modele_id non canonique (« 0123 », « 12 »)
---   ne serait plus joint : aujourd'hui il n'en existe aucun. Le filtre
---   type_marque_id::int de vehicle_candidates est laissé tel quel (bitmap
---   peu coûteux) ; aucun filtre marque n'est ajouté (318 types ont un
+--   __soft_404_events). Un type_modele_id non canonique (« 0123 »)
+--   ne serait plus joint : la garde ci-dessous refuse la migration s'il en existe un.
+--   Le filtre type_marque_id::int de vehicle_candidates est laissé tel quel
+--   (bitmap peu coûteux) ; aucun filtre marque n'est ajouté (318 types ont un
 --   type_marque_id différent du modele_marque_id de leur modèle : il
 --   changerait le résultat).
 --
@@ -58,8 +58,22 @@
 --   vacuum_count = autovacuum_count = 0). Hors périmètre de cette migration :
 --   réglage de maintenance laissé à l'owner (voir RAPPORT-MANDAT-AO.md).
 --
--- assume_in_transaction (squawk) : pas de BEGIN/COMMIT explicite. Timeouts requis
--- (squawk require-timeout-settings) avant CREATE OR REPLACE FUNCTION.
+-- APRÈS LA MIGRATION : aucune contrainte de table n'impose cette forme. Elle est
+--   tenue par le seul programme d'import du dépôt qui crée des types,
+--   scripts/tecdoc-pipeline/create-vehicles-p4a.py : il écrit str(kmodnr) après
+--   avoir vérifié que kmodnr figure parmi les modele_id (integer) existants.
+--   Les pages véhicule joignent déjà sur modele_id::text = type_modele_id
+--   (ex. 20260425_optimize_build_vehicle_page_payload_catalog.sql). Un écart
+--   introduit plus tard ferait disparaître ce type des modèles frères proposés,
+--   sans erreur. Après tout autre import dans auto_type, rejouer la
+--   requête v_ecarts de la garde : elle doit rendre 0, sinon corriger la donnée.
+--
+-- GARDE : une seule transition admise, du corps d'origine (md5 5baf9c8e…) au
+--   corps corrigé (md5 e83647bc…), à attributs et droits identiques. Fonction
+--   absente, corps tiers, droits changés ou donnée non conforme : arrêt sans rien
+--   écrire. Corps corrigé déjà en place : rien n'est réécrit.
+--
+-- Transaction : le moteur encadre le fichier de BEGIN/COMMIT.
 --
 -- Droits : aucun GRANT ni REVOKE ici. CREATE OR REPLACE conserve la proacl
 -- actuelle ; la fonction figure dans scripts/lint/definer-anon-allowlist.txt
@@ -68,9 +82,65 @@
 -- RETOUR ARRIÈRE : 20261116_soft_404_alternatives_sargable_modele.down.sql
 -- (rétablit les deux prédicats d'origine, donc la lenteur décrite ci-dessus).
 
-SET lock_timeout = '5s';
-SET statement_timeout = '30s';
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '30s';
 
+DO $garde$
+DECLARE
+  c_source   constant text := '5baf9c8ef3a4f61c9091709b01842fb7';
+  c_cible    constant text := 'e83647bcfd1ae8e361cc6609d4c3abaa';
+  -- propriétaire | langage | volatilité | parallèle | strict | SECURITY DEFINER | réglages | retour | arguments | droits triés
+  c_attributs constant text := 'postgres|plpgsql|v|u|false|true|search_path=public|jsonb|p_type_id bigint, p_pg_id bigint, p_limit integer DEFAULT 12|anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres';
+  v_lecture  constant text := $lecture$
+    SELECT md5(p.prosrc),
+           concat_ws('|', pg_get_userbyid(p.proowner), l.lanname, p.provolatile::text, p.proparallel::text,
+             p.proisstrict::text, p.prosecdef::text, coalesce(array_to_string(p.proconfig, ','), ''),
+             pg_get_function_result(p.oid), pg_get_function_arguments(p.oid),
+             (SELECT string_agg(a::text, ',' ORDER BY a::text COLLATE "C") FROM unnest(p.proacl) a))
+      FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+     WHERE p.oid = to_regprocedure('public.get_soft_404_alternatives(bigint,bigint,integer)')
+  $lecture$;
+  v_md5       text;
+  v_attributs text;
+  v_ecarts    bigint;
+BEGIN
+  -- Même verrou que scripts/ci/apply-supabase-migration.py : un seul geste à la fois.
+  IF NOT pg_try_advisory_xact_lock(88442211) THEN
+    RAISE EXCEPTION 'soft-404 aller : une migration est en cours, rien n''est écrit';
+  END IF;
+
+  EXECUTE v_lecture INTO v_md5, v_attributs;
+  IF v_md5 IS NULL THEN
+    RAISE EXCEPTION 'soft-404 aller : get_soft_404_alternatives(bigint,bigint,integer) absente, elle n''est pas recréée';
+  END IF;
+  IF v_attributs IS DISTINCT FROM c_attributs THEN
+    RAISE EXCEPTION 'soft-404 aller : attributs ou droits inattendus (%), rien n''est écrit', v_attributs;
+  END IF;
+  IF v_md5 NOT IN (c_source, c_cible) THEN
+    RAISE EXCEPTION 'soft-404 aller : corps inconnu (md5 %), rien n''est écrit', v_md5;
+  END IF;
+  IF v_md5 = c_cible THEN
+    RAISE NOTICE 'soft-404 aller : déjà en place, rien à écrire';
+    RETURN;
+  END IF;
+
+  -- Les deux écritures ne sont équivalentes que si chaque identifiant est un
+  -- integer écrit sous sa forme exacte. Le verrou SHARE tient la table stable
+  -- jusqu'à la validation (lectures libres, écritures en attente).
+  LOCK TABLE public.auto_type IN SHARE MODE;
+  SELECT count(*) INTO v_ecarts
+    FROM public.auto_type
+   WHERE CASE
+           WHEN type_modele_id IS NULL THEN false
+           WHEN type_modele_id ~ '^(0|-?[1-9][0-9]{0,9})$'
+             THEN type_modele_id::bigint NOT BETWEEN -2147483648 AND 2147483647
+           ELSE true
+         END;
+  IF v_ecarts > 0 THEN
+    RAISE EXCEPTION 'soft-404 aller : % type_modele_id ne sont pas des integer sous forme exacte, rien n''est écrit', v_ecarts;
+  END IF;
+
+  EXECUTE $ddl$
 CREATE OR REPLACE FUNCTION public.get_soft_404_alternatives(p_type_id bigint, p_pg_id bigint, p_limit integer DEFAULT 12)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -299,4 +369,12 @@ BEGIN
   ) INTO v_payload;
 
   RETURN v_payload;
-END $function$;
+END $function$
+$ddl$;
+
+  EXECUTE v_lecture INTO v_md5, v_attributs;
+  IF v_md5 IS DISTINCT FROM c_cible OR v_attributs IS DISTINCT FROM c_attributs THEN
+    RAISE EXCEPTION 'soft-404 aller : état final inattendu (md5 %, %), tout est annulé', v_md5, v_attributs;
+  END IF;
+END
+$garde$;
