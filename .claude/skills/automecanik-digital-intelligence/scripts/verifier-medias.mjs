@@ -146,8 +146,20 @@ const tailleInconnue = (d) =>
   d.largeur === undefined || d.affichee === undefined;
 
 // Les vidéos étudiées inspirent le plan. Leurs images ne sont jamais des entrées.
+// Exception close : photo déjà servie, gardée avec son crédit (medias.md §7).
+const PAGES_CAPTURES = ["R1:402", "R3:402", "R1:7", "R3:2"];
+const captureGardee = (d) =>
+  PAGES_CAPTURES.includes(`${d.role}:${d.pg_id}`) &&
+  d.choix === "garder" &&
+  d.accordCapture === "Marwane, 2026-12-31" &&
+  text(d.enLigne) &&
+  adresse(d.enLigne) &&
+  ![d.enLigne, d.photoDepart].some(estLienVideo) &&
+  [d.auteur, d.licence, d.licenceLe].every(text);
+
 function captureVideo(d) {
   if (d.choix === "texte" || d.statut === "refuse") return false;
+  if (captureGardee(d)) return false;
   if ((d.momentVideo != null && d.momentVideo !== "") || d.capture === true)
     return true;
   return [
@@ -272,7 +284,7 @@ function correspondance(d, etude, vues, images) {
         text(p.section) &&
         norm(p.section) === norm(d.section) &&
         p.visuel === visuel &&
-        p.capture === false &&
+        (p.capture === false || captureGardee(d)) &&
         inspirationEtudiee(p, vues, images) &&
         [p.passage, p.detail, p.idee].every(text),
     )

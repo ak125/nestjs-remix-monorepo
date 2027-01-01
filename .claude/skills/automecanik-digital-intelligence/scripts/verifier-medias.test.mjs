@@ -998,6 +998,50 @@ test("le plan lie le passage et le visuel exact à une idée observée", () => {
     assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
   }
 });
+test("capture déjà servie : gardée avec l'accord daté et son crédit, rien d'autre", () => {
+  const base = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/photo.jpg",
+    momentVideo: "00:15",
+    auteur: "Chaîne",
+    licence: "Creative Commons, réutilisation autorisée",
+    licenceLe: "2026-12-31",
+    accordCapture: "Marwane, 2026-12-31",
+  };
+  const capture = (champs, pg_id = 402) => {
+    const inventaire = avec({ ...base, ...champs }).map((d) => ({
+      ...d,
+      pg_id,
+    }));
+    const etude = { ...etudePour(inventaire), pg_id };
+    return /capture vidéo/.test(
+      remise("R3", pg_id, inventaire, trois, {
+        maintenant,
+        etude,
+      }).manques.join(),
+    );
+  };
+  assert.equal(capture({}), false);
+  assert.equal(capture({}, 2), false);
+  // Hors des quatre pages : R3 filtre à huile, R3 cardan.
+  assert.equal(capture({}, 7), true);
+  assert.equal(capture({}, 13), true);
+  const r1 = { ...base, role: "R1", pg_id: 7 };
+  const motifs = (d) => JSON.stringify(review(d.pg_id, [d], [d])[0]);
+  assert.doesNotMatch(motifs(r1), /capture/i);
+  assert.match(motifs({ ...r1, pg_id: 13 }), /capture/i);
+  for (const champs of [
+    { accordCapture: undefined },
+    { accordCapture: "Marwane, 2027-01-02" },
+    { auteur: "" },
+    { licence: "" },
+    { licenceLe: undefined },
+    { enLigne: "https://youtu.be/abcd" },
+    { photoDepart: "https://youtu.be/abcd" },
+  ])
+    assert.equal(capture(champs), true, JSON.stringify(champs));
+});
 test("aucune capture vidéo, même libre ou conservée", () => {
   for (const champs of [
     { momentVideo: "00:15" },

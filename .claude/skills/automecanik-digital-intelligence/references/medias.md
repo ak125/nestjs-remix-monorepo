@@ -83,6 +83,7 @@ la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle 
   deux domaines, forme inspirée des schémas, publication d'abord en YouTube Shorts et sur la page
   de la gamme, validée par Marwane (décision 43).
 - Un geste de sécurité montré passe par la qualification du 11.
+- Avant de remettre le film, vérifier et noter sa qualité mécanique (gestes, pièce, ordre), visuelle et éditoriale.
 
 **SEO YouTube.** Partir d'une question documentée (Search Console, recherches YouTube Studio, suggestions
 déjà collectées, retours anonymisés) avec sa provenance ; une suggestion n'est pas un volume.
@@ -189,7 +190,7 @@ qui explique le mieux ce bloc, indépendamment du film. Pour préparer une image
 contrôler le relevé de ses inspirations avant le brief avec
 `node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude-images <dossier>`.
 Ce contrôle ne dispense ni des références réelles ci-dessous ni de l’étude de gamme pour la remise d’une page.
-Chaque image montre ce que le texte du bloc explique. Écarter une proposition hors sujet.
+Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
 Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
 cadrage issue d’une image ou d’une vidéo observée. Décrire l’idée à Codex avec ses propres mots.
 L’inspiration ne devient jamais automatiquement une photo de départ. Seule la procédure
@@ -327,6 +328,10 @@ catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et
 Pour les vidéos étudiées, appliquer le §4. Le minutage va dans le relevé privé.
 La photo de départ doit être indépendante de la vidéo. Un fichier issu d’une capture
 reste exclu après recadrage ou retouche. Le 08 vérifie sa provenance.
+Seule exception, close : les photos tirées de vidéos déjà en ligne au 31 décembre 2026 et toujours servies (R1 et R3
+plaquettes, R1 filtre à huile, R3 démarreur), gardées avec leur crédit (accord de Marwane, 31 décembre 2026). Une photo
+retirée ne revient pas. Noter `choix` « garder »,
+`enLigne`, `auteur`, `licence`, `licenceLe` et `accordCapture` : « Marwane, 2026-12-31 ». Aucune nouvelle capture.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
