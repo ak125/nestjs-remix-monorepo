@@ -129,3 +129,75 @@ Un lien interne ne vise qu'une URL existante, permise pour le rôle (`ALLOWED_LI
 `backend/src/modules/seo/types/page-role.types.ts` ; écarts de R0 relevés par P55, non
 corrigés). Liens réellement servis : `seo-gamme-audit`. Aucune page créée pour porter un lien ;
 un lien manquant se remonte au 07.
+
+### Lien d'une R1 vers un guide R3
+
+Méthode commune à toutes les gammes. Entrée : le `pg_id` réel de la R1 source, résolu par le
+catalogue. La décision se prend ici ; relevés, états et cas de contrôle sont dans
+[G8 de `seo-gamme-audit`](../../../../workspaces/seo-batch/.claude/skills/seo-gamme-audit/SKILL.md#g8--liens-r1-vers-r3).
+Aucune association entre deux gammes n'est acquise d'avance : ni par famille, ni par ressemblance
+de nom, ni parce qu'une gamme voisine a reçu un lien. Un cas pilote ne vaut que pour sa paire.
+
+**Ce que dit la matrice.** Ne pas confondre :
+
+- **Bascule de R1.** « Bascule » et `handoff_targets` de R1 n'envoient vers R3 que pour le besoin
+  « comment remplacer ». C'est le seul motif de bascule vers R3 nommé pour R1.
+- **Périmètre de R3.** Le tableau canonique permet à R3 de traiter comment agir, remplacer, contrôler
+  ou entretenir. Il qualifie la page cible ; il n'ajoute aucun motif de bascule à R1.
+- **Maillage de R1.** Les sorties autorisées de R1 admettent des renvois vers R3 sans en fixer le
+  motif. Un lien fondé sur autre chose que le remplacement (contrôle, entretien, confusion entre
+  deux pièces) se justifie donc paire par paire, et la proposition nomme ce motif.
+- **Bloc codé pour une paire.** Il applique une décision propre à cette paire. Il n'étend pas la
+  bascule de R1 et ne sert pas de précédent à une autre gamme.
+
+`ALLOWED_LINKS` ne cite que R1 → R2 : écart à remonter au 07 et au 02, sans modifier la constante
+ni en déduire une interdiction ou une dérogation.
+
+Réunir ces preuves avant de décider, chacune avec sa source et sa date :
+
+1. **Intention.** Quelle question le client de cette R1 se pose-t-il ? Dire si elle relève de la
+   bascule « comment remplacer » ou d'un autre motif. Acheter ou choisir sa pièce reste sur R1 et
+   R2. Les CSV et la Search Console mesurent la demande ; ils ne prouvent ni un fait technique ni
+   la pertinence d'un guide.
+2. **Catalogue.** Les deux gammes existent, sont distinctes et ont une relation établie (10).
+   Pour le guide propre, vérifier seulement qu'il porte le même `pg_id`.
+3. **WIKI validé.** La fiche admise soutient ce que le lien affirme (rôle des pièces, contrôle
+   commun, confusion fréquente). Fiche absente ou non admise : affirmation non prouvée.
+4. **Guide publié.** La page conseils est réellement servie et ses robots sont qualifiés (G8). Une
+   ligne en base, un export ou une maquette ne suffit pas.
+5. **Passage.** Le guide traite la pièce de la R1 dans une section identifiable, citée dans le
+   rapport. Une simple mention du nom ne suffit pas.
+6. **Cannibalisation.** Le lien et son texte laissent au guide l'intention R3 et à la R1 la
+   sélection (§ Cannibalisation). Pas de procédure recopiée sur la R1.
+
+Examiner le guide propre en premier, puis rendre une seule décision par paire :
+
+- **Guide propre** : la gamme a son guide publié et aucun lien utile n'y mène. Proposer un lien.
+- **Autre guide pertinent** : pas de guide propre publié, ou question distincte qu'il ne traite
+  pas ; preuves 1 à 6 réunies pour l'autre guide. Proposer un seul lien, avec la phrase qui dit
+  pourquoi.
+- **Lien déjà suffisant** : un lien visible et valide mène déjà au guide retenu, gabarit compris.
+  Ne rien ajouter.
+- **Aucun lien** : un fait établi écarte la paire (pas de besoin R3, pas de passage, cible absente
+  ou redirigée sans page utile, cannibalisation). Consigner le motif.
+- **Incertain** : une preuve nécessaire manque, n'a pas été lue ou se contredit. Nommer la preuve
+  à obtenir, ne rien proposer.
+
+« Aucun lien » est un résultat normal. Il n'appelle ni R3 nouvelle, ni lien de remplacement vers R4
+ou R6, ni changement de robots.
+
+**Robots.** Une source `noindex, follow` n'est pas une interdiction de lien : ses liens se jugent
+comme les autres, et sa directive reste propre à cette R1. Une cible `noindex` se qualifie selon
+son rôle et sa justification (G8) ; la directive seule ne rend pas fautif un lien déjà servi.
+
+La proposition remise au 07 comporte : source, cible, motif, titre du bloc, ancre, phrase,
+emplacement, preuves 1 à 6, risque et retour arrière. L'ancre nomme le sujet du guide.
+
+**Validation et écriture.** Trois accords distincts, dont aucun n'entraîne le suivant :
+
+1. valider la méthode permet de l'utiliser pour auditer et proposer, en lecture seule ;
+2. valider une paire retient cette proposition ; la validation d'un lot nomme chacune de ses paires ;
+3. autoriser l'écriture exige un mandat qui nomme la modification, les fichiers ou données et
+   l'environnement. Publication, base et PROD gardent leurs propres accords.
+
+Marwane valide avant tout changement. Rien ne s'écrit automatiquement.
