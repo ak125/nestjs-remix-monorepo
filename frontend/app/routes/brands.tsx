@@ -12,6 +12,13 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
+import { buildCacheHeaders } from "~/utils/cache-control";
+
+// Les erreurs des routes filles s'affichent ici : sans cet export, elles
+// prendraient le cache de la racine et n'auraient pas de noindex.
+export const headers = buildCacheHeaders("private, max-age=60", {
+  defaultErrorRobots: "noindex, follow",
+});
 
 export const meta: MetaFunction = () => [
   { title: "Marques Automobiles - Catalogue | Automecanik" },
@@ -38,9 +45,10 @@ export default function BrandsLayout() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-center py-4">
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-gray-900">
+              {/* Chaque page brands.* porte son propre H1. */}
+              <p className="font-heading text-2xl font-bold tracking-tight text-gray-900">
                 Catalogue Marques Automobiles
-              </h1>
+              </p>
               <p className="text-gray-600 text-sm">
                 Explorez nos marques, modèles et motorisations
               </p>

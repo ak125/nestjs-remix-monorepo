@@ -21,7 +21,7 @@ import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
  *
  * Flow: PDF upload → text extraction → LLM classification → merge into .md
  * The RAG serves the chatbot only (ADR-031/046): content comes from the WIKI
- * through the seo-content-loop (RAW → WIKI → projection).
+ * through the automecanik-digital-intelligence skill (RAW → WIKI → projection).
  */
 @Controller('api/admin/rag/pdf-merge')
 @UseGuards(AuthenticatedGuard, IsAdminGuard)
@@ -138,7 +138,7 @@ export class AdminRagIngestController {
     );
 
     this.logger.log(
-      `RAG merged for ${dto.pgAlias}. RAG serves the chatbot only; content comes from the seo-content-loop.`,
+      `RAG merged for ${dto.pgAlias}. RAG serves the chatbot only; content comes from the automecanik-digital-intelligence skill.`,
     );
 
     return {
@@ -148,13 +148,13 @@ export class AdminRagIngestController {
       mergedFile: mergeResult.filePath,
       dbSync: syncResult,
       message:
-        'RAG merged. RAG serves the chatbot only; content comes from the seo-content-loop (RAW → WIKI → projection).',
+        'RAG merged. RAG serves the chatbot only; content comes from the automecanik-digital-intelligence skill (RAW → WIKI → projection).',
     };
   }
 
   /**
    * Force-enrich: no longer queues automated pipeline.
-   * Content comes from the seo-content-loop (RAW → WIKI → projection).
+   * Content comes from the automecanik-digital-intelligence skill (RAW → WIKI → projection).
    */
   @Post('force-enrich')
   @HttpCode(HttpStatus.OK)
@@ -162,14 +162,14 @@ export class AdminRagIngestController {
     @Body() dto: { pgAlias: string; sectionsFilter?: string[] },
   ) {
     this.logger.log(
-      `Force-enrich requested for ${dto.pgAlias}; pipeline removed, content comes from the seo-content-loop`,
+      `Force-enrich requested for ${dto.pgAlias}; pipeline removed, content comes from the automecanik-digital-intelligence skill`,
     );
 
     return {
       status: 'pipeline_removed',
       pgAlias: dto.pgAlias,
       message:
-        'Content refresh pipeline removed. Content comes from the seo-content-loop (RAW → WIKI → projection).',
+        'Content refresh pipeline removed. Content comes from the automecanik-digital-intelligence skill (RAW → WIKI → projection).',
     };
   }
 }

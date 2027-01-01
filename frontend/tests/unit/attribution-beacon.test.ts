@@ -59,7 +59,7 @@ describe("landing attribution — capture-before-idle (first-touch)", () => {
     expect(url).toBe("/api/attribution/landing");
     expect(payload).toEqual({
       path: "/pieces/plaquettes-de-frein",
-      referer: "https://www.google.com/search?q=freins",
+      referer: "https://www.google.com/search",
       query: { utm_source: "news", utm_medium: "cpc", gclid: "abc123" },
     });
   });
@@ -85,6 +85,16 @@ describe("landing attribution — capture-before-idle (first-touch)", () => {
     expect(second).toBeNull();
     sendLandingAttribution(second);
     expect(postJsonBeacon).toHaveBeenCalledTimes(1); // unchanged
+  });
+
+  it("keeps the host of an app referrer (the server classifier reads the host)", () => {
+    window.history.replaceState({}, "", "/pieces/x");
+    setReferrer("android-app://com.google.android.googlequicksearchbox/");
+    sendLandingAttribution(captureLandingAttribution());
+    const [, payload] = postJsonBeacon.mock.calls[0];
+    expect(payload.referer).toBe(
+      "android-app://com.google.android.googlequicksearchbox/",
+    );
   });
 
   it("omits query/referer when there is no landing signal", () => {

@@ -1,6 +1,9 @@
 import { ZodError } from 'zod';
 
-import { VehiclesQuerySchema } from './vehicles-query.schema';
+import {
+  VehiclesQuerySchema,
+  VehicleYearQuerySchema,
+} from './vehicles-query.schema';
 
 /**
  * Tests du contrat de validation des query params du module `vehicles`.
@@ -115,6 +118,24 @@ describe('VehiclesQuerySchema', () => {
     it('absent → false (default applied via transform)', () => {
       expect(VehiclesQuerySchema.parse({}).includeAll).toBe(false);
     });
+  });
+
+  it('includeHistorical — même contrat strict que includeAll', () => {
+    const parse = (value?: string) =>
+      VehiclesQuerySchema.parse({ includeHistorical: value }).includeHistorical;
+    expect(parse('true')).toBe(true);
+    expect(parse('false')).toBe(false);
+    expect(parse()).toBe(false);
+    expect(() => parse('1')).toThrow(ZodError);
+  });
+
+  it('VehicleYearQuerySchema — garde 1999, refuse une année illisible', () => {
+    expect(VehicleYearQuerySchema.parse({ year: '1999', q: 'x' })).toEqual({
+      year: 1999,
+    });
+    expect(() => VehicleYearQuerySchema.parse({ year: '99' })).toThrow(
+      ZodError,
+    );
   });
 
   describe('strict object — champs inconnus rejetés', () => {

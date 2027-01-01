@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1.0.0",
+  "_contract": "Écarts déjà présents dans les consignes, gelés par identité (contrôle, fichier, cible). Dette à résorber, pas une dérogation : une entrée se retire quand la consigne est corrigée. Un ajout à la main ou par --write-baseline se relit et se motive dans la PR.",
+  "garde": "scripts/governance/check-instruction-refs.js",
+  "ecarts": []
+}

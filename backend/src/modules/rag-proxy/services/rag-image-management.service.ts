@@ -1,6 +1,7 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -12,10 +13,13 @@ import {
   unlinkSync,
   existsSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { imageChange, stillSeen } from '@common/utils/image-credit.util';
 import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { SupabaseStorageService } from '../../upload/services/supabase-storage.service';
+import { resolveConfinedPath } from '../utils/rag-paths.util';
 
 const VALID_TARGETS = ['pg_pic', 'pg_img', 'pg_wall', 'r3_slot'] as const;
 type AssignTarget = (typeof VALID_TARGETS)[number];
@@ -33,7 +37,9 @@ export class RagImageManagementService extends SupabaseBaseService {
 
   /**
    * Upload a generated image to Supabase Storage.
-   * Path: uploads/articles/gammes-produits/generated/{hash}.webp
+   * Path: uploads/articles/gammes-produits/generated/{hash}-{contenu}.webp
+   * L'adresse suit le contenu : un autre fichier n'écrase jamais une photo en place,
+   * qui garderait sinon l'auteur et l'étape de l'ancienne.
    */
   async uploadGeneratedImage(
     hash: string,
@@ -59,10 +65,14 @@ export class RagImageManagementService extends SupabaseBaseService {
       'image/jpeg': 'jpg',
     };
     const ext = extMap[file.mimetype] || 'webp';
-    const fileName = `${hash}.${ext}`;
+    const content = createHash('sha256')
+      .update(file.buffer)
+      .digest('hex')
+      .slice(0, 16);
+    const fileName = `${hash}-${content}.${ext}`;
     const filePath = `${STORAGE_FOLDER}/${fileName}`;
 
-    // Upload with a stable name (overwrite if exists)
+    // upsert : le même fichier, renvoyé, retrouve la même adresse
     const { data, error } = await this.supabase.storage
       .from('uploads')
       .upload(filePath, file.buffer, {
@@ -122,19 +132,21 @@ export class RagImageManagementService extends SupabaseBaseService {
    * Targets:
    * - pg_pic / pg_img / pg_wall → UPDATE pieces_gamme
    * - r3_slot → UPDATE __seo_r3_image_prompts SET rip_image_url, rip_status='approved'
+   *   (numéro d'étape vidé si la photo change)
    */
   async assignImage(body: {
     imageUrl: string;
     pgAlias: string;
     target: string;
     slotId?: string;
+    credit?: unknown;
   }): Promise<{
     success: boolean;
     target: string;
     pgAlias: string;
     resolvedFrom?: string;
   }> {
-    const { imageUrl, target, slotId } = body;
+    const { imageUrl, target, slotId, credit } = body;
     let { pgAlias } = body;
 
     if (!VALID_TARGETS.includes(target as AssignTarget)) {
@@ -159,7 +171,7 @@ export class RagImageManagementService extends SupabaseBaseService {
 
     const result =
       target === 'r3_slot'
-        ? await this.assignToR3Slot(imageUrl, pgAlias, slotId)
+        ? await this.assignToR3Slot(imageUrl, pgAlias, slotId, credit)
         : await this.assignToPiecesGamme(
             imageUrl,
             pgAlias,
@@ -198,6 +210,7 @@ export class RagImageManagementService extends SupabaseBaseService {
     imageUrl: string,
     pgAlias: string,
     slotId?: string,
+    credit?: unknown,
   ): Promise<{ success: boolean; target: string; pgAlias: string }> {
     if (!slotId) {
       throw new BadRequestException('slotId requis pour target r3_slot');
@@ -205,9 +218,15 @@ export class RagImageManagementService extends SupabaseBaseService {
 
     const validSlots = [
       'HERO_IMAGE',
+      'S1_ROLE_IMAGE',
       'S2_SYMPTOM_IMAGE',
       'S3_SCHEMA_IMAGE',
       'S4D_SCHEMA_IMAGE',
+      'S4D_SCHEMA_IMAGE_2',
+      'S4R_FITTING_IMAGE',
+      'S4R_FITTING_IMAGE_2',
+      'S4R_FITTING_IMAGE_3',
+      'OG_IMAGE',
     ];
     if (!validSlots.includes(slotId)) {
       throw new BadRequestException(
@@ -215,20 +234,44 @@ export class RagImageManagementService extends SupabaseBaseService {
       );
     }
 
+    const { data: seen, error: readError } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .select('rip_id, rip_image_url, rip_credit')
+      .eq('rip_pg_alias', pgAlias)
+      .eq('rip_slot_id', slotId)
+      .maybeSingle();
+
+    if (readError) throw readError;
+    if (!seen) {
+      throw new NotFoundException(`R3 slot non trouve: ${pgAlias}/${slotId}`);
+    }
+
+    // Même règle que R3ImagePromptService.setImageUrl : autre photo, crédit fourni et
+    // numéro d'étape vidé dans la même écriture ; adresse, crédit, gamme ou slot changés depuis
+    // la lecture, rien d'écrit.
+    const change = imageChange(seen, imageUrl, credit);
+    const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({
-        rip_image_url: imageUrl,
+        rip_image_url: change.rip_image_url,
+        rip_credit: change.rip_credit,
+        rip_ai_mention: change.rip_ai_mention,
         rip_status: 'approved',
+        rip_step: step,
       })
+      .eq('rip_id', seen.rip_id)
       .eq('rip_pg_alias', pgAlias)
       .eq('rip_slot_id', slotId)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select('rip_id')
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      throw new NotFoundException(
-        `R3 slot non trouve: ${pgAlias}/${slotId} (${error?.message || 'no data'})`,
+    if (error) throw error;
+    if (!data) {
+      throw new ConflictException(
+        `R3 slot change entre-temps: ${pgAlias}/${slotId}`,
       );
     }
 
@@ -449,8 +492,21 @@ export class RagImageManagementService extends SupabaseBaseService {
     let updated = 0;
     const skipped: string[] = [];
 
+    if (
+      !Array.isArray(hashes) ||
+      !hashes.every((hash) => /^[a-f0-9]{16}$/.test(hash))
+    ) {
+      throw new BadRequestException(
+        'Invalid hash format (expected 16 hex chars)',
+      );
+    }
+
     for (const hash of hashes) {
-      const promptPath = path.join(imgDir, `${hash}.prompt.md`);
+      const promptPath = resolveConfinedPath(imgDir, `${hash}.prompt.md`);
+      if (!promptPath) {
+        skipped.push(hash);
+        continue;
+      }
       try {
         let content = readFileSync(promptPath, 'utf-8');
         const pattern = `gamme: "${fromGamme}"`;

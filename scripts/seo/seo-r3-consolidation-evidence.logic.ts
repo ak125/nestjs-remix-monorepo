@@ -233,7 +233,7 @@ export function renderMatrixMd(matrix: Matrix): string {
     L.push(`- **URL posture**: R4 \`${r.url_R4}\` · R6 \`${r.url_R6}\``);
     L.push(`- **Risk**: \`${r.risk_level}\`${r.risk_reasons.length ? ` — ${r.risk_reasons.map(cell).join(' ; ')}` : ''}`);
     L.push(`- **evidence_complete**: ${r.evidence_complete}${r.missing_signals.length ? ` — missing: ${r.missing_signals.join(', ')}` : ''}`);
-    L.push(`- **intent_targets**: ${r.intent_targets.join(', ') || '—'}${r.user_intent_gap.length ? ` · gap: ${r.user_intent_gap.join(', ')}` : ''}`);
+    L.push(`- **intent_targets**: ${r.intent_targets === null ? 'non disponible' : r.intent_targets.join(', ') || '—'}${r.user_intent_gap?.length ? ` · gap: ${r.user_intent_gap.join(', ')}` : ''}`);
     L.push('');
     L.push('  | rôle | live | GSC 28j | GSC 90j | index/follow | inbound | overlap↔R3 |');
     L.push('  |---|---|---|---|---|---|---|');

@@ -2,7 +2,8 @@
 
 Contrat commun du dépôt ; `AGENTS.md` guide les agents qui ne le chargent pas
 nativement. Les règles plus proches précisent leur seul périmètre. La gouvernance
-canonique reste dans le dépôt séparé `ak125/governance-vault`.
+vit dans ce dépôt (décision 72, voir §Gouvernance) ; `ak125/governance-vault`
+devient une archive.
 
 ## Contrat d'exécution — 9 invariants
 
@@ -58,6 +59,10 @@ canonique reste dans le dépôt séparé `ak125/governance-vault`.
 
 ## Exécution, autonomie et fin
 
+- Audit seul en lecture. Pour un prompt, rendre un mandat unique prêt à copier
+  pour la cible, sans l’exécuter. Adapter expertise, contexte, objectif,
+  contraintes, méthode, livrable et preuve à la demande, sans plan imposé.
+  Respecter modèle et effort. Vérifier les sources avant toute question.
 - Exécuter les tâches simples et réversibles déjà autorisées jusqu'à vérification.
   Planifier les changements complexes ; demander une décision seulement si un choix
   incertain ou une action sensible dépasse le mandat. Pas de refactor, cleanup,
@@ -67,6 +72,20 @@ canonique reste dans le dépôt séparé `ak125/governance-vault`.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
+- **Exécution DEV sous mandat** (journal des principes, P21). Claude Code CLI,
+  Codex ou tout autre assistant habilité peut coder, documenter, préparer une PR
+  et réaliser les tests et opérations DEV autorisés. Un seul exécutant par lot.
+  En cas de relais, reprendre le dossier existant, identifier la session sortante,
+  vérifier la fin de ses écritures et consigner le successeur avant de poursuivre.
+  Utiliser `scripts/agents/worktree-claim.sh` pour les worktrees gérés par cet outil.
+  Vérifier branche, SHA, diff, fichiers non suivis, preuves et prochaine action.
+  En cas de doute sur le détenteur, rester en lecture sur ce lot.
+- Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
+  les protections et permissions effectives de chaque outil. Si une protection
+  nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
+  de droits de publication ou de fusion. PROD reste réservée à Marwane.
+  Les limites propres à Hermes et au contrôleur Codex restent applicables
+  (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
   effective de profil ou de permissions reste opposable. Ce fichier ne lui accorde
@@ -81,35 +100,60 @@ canonique reste dans le dépôt séparé `ak125/governance-vault`.
   `.nvmrc`. Monorepo npm : backend NestJS, frontend React Router SSR, `packages/*`.
   Scripts racine existants : `npm run lint`, `npm run typecheck`, `npm test`,
   `npm run build` ; préférer le workspace et le test concernés.
+- Contrôles des skills : `scripts/governance/check-skills.sh` (résumé et codes de
+  retour). État d'une PR et de sa CI : `scripts/ci/pr-state.sh` (lecture seule,
+  attente bornée par `--attendre <s>`).
 - Règles `.claude/rules/` : `backend.md`, `frontend.md`, `payments.md`,
   `deployment.md` ; `guardrails.md` avant modification d'une garde ;
   `security-hooks.md` pour les avertissements du plugin advisory ;
   `context7.md` pour une API externe incertaine ; `agent-doc-search.md` pour la recherche.
   Les hooks de protection du dépôt restent distincts du plugin advisory.
-- Skills : lire le `SKILL.md` pertinent et ses références requises, pas un pack entier.
-  Les revues ne sont pas systématiques ; les validations imposées restent applicables.
-  `code-auto-review` sert une demande explicite de relecture/correction.
-- Reprise : lire `tail -n 80 log.md` si la tâche dépend de l'historique. Une timeline
-  ou une mémoire ne remplace pas l'état du checkout.
+- **Revue des médias R1/R3.** Pour créer, améliorer ou relire un article R1 ou R3,
+  même « améliore cet article » ou « prépare un visuel », charger
+  `automecanik-digital-intelligence` et lire [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
+  avant le plan. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+  avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
+  Aucun rendu automatique. Une correction technique relève du domaine de code
+  concerné. Clarifier si le périmètre reste ambigu.
+  Charger uniquement le skill pertinent et ses références requises. Appel explicite
+  seul pour `amk-no-prose`, `no-prose` et la relecture corrective `code-auto-review`.
+  Garder les validations obligatoires, sans revue systématique.
+- Écart récurrent. Une proposition par cause dans Improvement Check de la PR,
+  avec preuves, qualité, conformité, reprises et coût observé. Aucun changement
+  automatique des règles.
+- Reprise. Retenir décisions actives, chemins et essais utiles du rapport de lot,
+  des PR et de `git log`. Revalider Git avant écriture. Ne plus écrire dans
+  `log.md` (figé depuis le 2026-10-26).
 - Workspaces et chargement Claude/Codex/Hermes :
-  `.claude/knowledge/workspaces.md`. Rôles Paperclip : `agents/*/AGENTS.md`,
-  à consulter seulement pour le rôle concerné ; UUID dans leur registre.
+  `.claude/knowledge/workspaces.md`. Rôles Paperclip (historiques, décision 69) :
+  `agents/*/AGENTS.md`, sans exécution ; ne pas les suivre comme instructions.
 - Relecture d'un brouillon français : `.claude/prompts/_shared/editorial-review.md`
   avant intervention ; proposition motivée, sans publication ni écriture RAW/WIKI.
 
 ## Gouvernance
 
-- Vault séparé : `/opt/automecanik/governance-vault/`. Aucune nouvelle ADR, rule,
-  policy ou evidence-pack canonique dans ce monorepo ; ne jamais écrire dans
-  `app/.local/governance-vault/`. Changement vault = PR signée, fusion humaine.
-- ADR normative seulement si `accepted` et non remplacée. Un écart avec le code
-  est à signaler ; le code observé n'accorde pas une dérogation de sécurité.
+- Le monorepo est la seule source (décision 72 ; ADR-138 du vault, PR
+  ak125/governance-vault#422). En vigueur = fusionné sur `main` :
+  `.claude/governance/journal-des-principes.md` (#2093, #2107) et les contrats de
+  département de `.spec/00-canon/ai-registry/agent-operating-map.yaml`, vérifiés
+  par schéma en CI. Un principe nouveau s'écrit au journal par PR ; pas de
+  nouvelle ADR.
+- Fusion : trois circuits (`scripts/ci/merge-circuit.mjs`, workflow
+  `🚦 Circuit de fusion`) ; leur état d'application est dans P20 du journal.
+  Un agent ne fusionne jamais et n'arme jamais l'auto-fusion.
+- `ak125/governance-vault` : archive en lecture seule après déplacement (décision
+  73, plan `docs/audit/mandat-ar-20261116/inventaire-vault-et-plan.md`). Une ADR
+  du vault explique une décision ; elle n'est plus normative par elle-même. Jusqu'à
+  l'archivage, ses PR restent signées et fusionnées par l'owner ; ne jamais écrire
+  dans `app/.local/governance-vault/`. Un écart entre une règle et le code est à
+  signaler ; le code observé n'accorde pas une dérogation de sécurité.
 - Repository Control Plane : L1 `audit/registry/*.json` + L2
   `.spec/00-canon/repository-registry/*.yaml` = sources ; L3 canonical = projection.
   Voir `packages/registry/README.md`. Les documents legacy voisins ne deviennent
   pas normatifs par proximité. L'AI Operating Map
-  `.spec/00-canon/ai-registry/agent-operating-map.yaml` est une référence, pas un
-  orchestrateur ni une preuve de capacités actives.
+  `.spec/00-canon/ai-registry/agent-operating-map.yaml` : ses contrats de
+  département sont en vigueur ; elle n'est ni un orchestrateur ni une preuve de
+  capacités actives.
 - Gardes existantes : `.ast-grep/rules/`, `.husky/pre-commit`,
   `scripts/agents/validate-agents-md.sh`. Ne pas inscrire IP, identifiant sensible
   ou clé dans les instructions d'agents.

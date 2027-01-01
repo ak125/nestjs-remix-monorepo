@@ -24,7 +24,7 @@ export default function Catalogue() {
             Pièces moteur, filtres, huiles, courroies...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
 
@@ -34,7 +34,7 @@ export default function Catalogue() {
             Plaquettes, disques, liquides de frein...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
 
@@ -46,7 +46,7 @@ export default function Catalogue() {
             Amortisseurs, ressorts, silentblocs...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
 
@@ -58,7 +58,7 @@ export default function Catalogue() {
             Batteries, alternateurs, démarreurs...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
 
@@ -70,7 +70,7 @@ export default function Catalogue() {
             Optiques, pare-chocs, rétroviseurs...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
 
@@ -82,7 +82,7 @@ export default function Catalogue() {
             Outils, produits d'entretien, accessoires...
           </p>
           <Button className="px-4 py-2 rounded" variant="blue">
-            \n Voir les produits\n
+            Voir les produits
           </Button>
         </div>
       </div>
@@ -119,7 +119,7 @@ export default function Catalogue() {
             className="w-full md:w-auto  px-8 py-3 rounded-lg"
             variant="blue"
           >
-            \n Rechercher les pièces\n
+            Rechercher les pièces
           </Button>
         </div>
       </div>

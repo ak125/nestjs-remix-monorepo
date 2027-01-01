@@ -93,6 +93,8 @@ interface DiagnosticData {
   ctx_freq: string;
   cluster_id: string;
   related_references: string[];
+  /** Liens servis, parallèles à related_references (mandat ER, drapeau R4 allumé). */
+  related_reference_hrefs?: string[];
   related_blog_articles: string[];
   related_gammes: number[];
   recommended_actions: Array<{
@@ -189,6 +191,29 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
   ];
 };
 
+/**
+ * Cible 301 de la fiche R5 en base (get_r5_redirect_target), recherchée sur le
+ * slug tel que reçu ; null = pas de cible. Lève si l'API est injoignable ou si
+ * son corps est illisible.
+ */
+async function fetchR5RedirectTarget(
+  apiUrl: string,
+  slug: string,
+): Promise<string | null> {
+  const res = await fetch(
+    `${apiUrl}/api/seo/diagnostic/redirect/${encodeURIComponent(slug)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!res.ok) {
+    logger.warn(
+      `[diagnostic-auto.$slug] cible R5 indisponible (HTTP ${res.status})`,
+    );
+    return null;
+  }
+  const text = await res.text();
+  return text ? (JSON.parse(text)?.redirect_to ?? null) : null;
+}
+
 export async function loader({ params }: LoaderFunctionArgs) {
   const { slug } = params;
   if (!slug) {
@@ -205,26 +230,25 @@ export async function loader({ params }: LoaderFunctionArgs) {
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
 
-  if (normalized !== slug && normalized.length > 0) {
-    return redirect(`/diagnostic-auto/${normalized}`, 301);
-  }
-
   const API_URL = process.env.VITE_API_URL || "http://127.0.0.1:3000";
+
+  if (normalized !== slug && normalized.length > 0) {
+    // Des fiches en base ont un slug mal formé (« bruit- ») : leur cible passe
+    // avant la normalisation, qui les enverrait vers une adresse inexistante.
+    let target: string | null = null;
+    try {
+      target = await fetchR5RedirectTarget(API_URL, slug);
+    } catch (error) {
+      logger.warn("[diagnostic-auto.$slug] cible R5 indisponible:", error);
+    }
+    return redirect(target || `/diagnostic-auto/${normalized}`, 301);
+  }
 
   try {
     // R5→R3 consolidation: redirect sub-pages to R3 conseil#diagnostic-rapide
-    const redirectRes = await fetch(
-      `${API_URL}/api/seo/diagnostic/redirect/${slug}`,
-      { headers: { Accept: "application/json" } },
-    );
-    if (redirectRes.ok) {
-      const text = await redirectRes.text();
-      if (text) {
-        const target = JSON.parse(text);
-        if (target?.redirect_to) {
-          return redirect(target.redirect_to, 301);
-        }
-      }
+    const target = await fetchR5RedirectTarget(API_URL, slug);
+    if (target) {
+      return redirect(target, 301);
     }
 
     // Parallel fetch: diagnostic data + safety-config wiki entry.
@@ -809,10 +833,13 @@ export default function DiagnosticAutoDetail() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
-                      {diagnostic.related_references.map((ref) => (
+                      {diagnostic.related_references.map((ref, i) => (
                         <Link
                           key={ref}
-                          to={`/reference-auto/${ref}`}
+                          to={
+                            diagnostic.related_reference_hrefs?.[i] ??
+                            `/reference-auto/${ref}`
+                          }
                           className="flex items-center justify-between p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
                         >
                           <span className="text-blue-700">

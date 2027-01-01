@@ -422,7 +422,7 @@ export default function AdminStock() {
               variant="blue"
               type="submit"
             >
-              \n 🔍 Filtrer\n
+              🔍 Filtrer
             </Button>
           </div>
         </Form>
@@ -616,7 +616,7 @@ export default function AdminStock() {
                   type="submit"
                   disabled={isSubmitting}
                 >
-                  \n {isSubmitting ? "Enregistrement..." : "Enregistrer"}\n
+                  {isSubmitting ? "Enregistrement..." : "Enregistrer"}
                 </Button>
               </div>
             </Form>
@@ -703,7 +703,7 @@ export default function AdminStock() {
                   type="submit"
                   disabled={isSubmitting}
                 >
-                  \n {isSubmitting ? "Ajustement..." : "Ajuster"}\n
+                  {isSubmitting ? "Ajustement..." : "Ajuster"}
                 </Button>
               </div>
             </Form>

@@ -49,13 +49,17 @@ export interface MediaSlotContract {
   image_spec?: MediaSlotImageContract;
 }
 
+/**
+ * Emplacements d'image : de vraies photos, jamais un schema ni une illustration.
+ * Les identifiants *_SCHEMA_IMAGE sont gardes : ils sont lus en base.
+ */
 export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
   HERO: [
     {
       slot_id: 'HERO_IMAGE',
       type: 'image',
       required: true,
-      purpose: 'illustration piece/zone',
+      purpose: 'photo de la piece ou du geste du guide',
       placement_hint: 'before_content',
       budget_cost: 0,
       image_spec: {
@@ -94,6 +98,22 @@ export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
       placement_hint: 'after_content',
       budget_cost: 0,
     },
+    {
+      slot_id: 'S1_ROLE_IMAGE',
+      type: 'image',
+      required: false,
+      purpose: 'photo qui montre le role de la piece',
+      placement_hint: 'after_content',
+      budget_cost: 1,
+      image_spec: {
+        topic: 'role_photo',
+        format: 'webp',
+        aspect_ratio: '4:3',
+        min_width: 800,
+        alt_template: '{gamme_name} : ce que fait la piece',
+        loading: 'lazy',
+      },
+    },
   ],
   S2: [
     {
@@ -112,7 +132,7 @@ export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
       slot_id: 'S2_SYMPTOM_IMAGE',
       type: 'image',
       required: false,
-      purpose: 'symptome visuel (bleuissement, fissure)',
+      purpose: 'photo d un signe d usure (bleuissement, fissure)',
       placement_hint: 'inline',
       budget_cost: 1,
       image_spec: {
@@ -147,15 +167,16 @@ export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
       slot_id: 'S3_SCHEMA_IMAGE',
       type: 'image',
       required: false,
-      purpose: 'schema comparatif (ex: ventile vs plein)',
+      purpose:
+        'photo de ce qui se compare avant montage (ex: ventile et plein)',
       placement_hint: 'after_content',
       budget_cost: 1,
       image_spec: {
-        topic: 'comparison_schema',
+        topic: 'comparison_photo',
         format: 'webp',
         aspect_ratio: '4:3',
         min_width: 800,
-        alt_template: 'Schema comparatif {gamme_name}',
+        alt_template: '{gamme_name} : ce qui se compare avant montage',
         loading: 'lazy',
       },
     },
@@ -174,15 +195,31 @@ export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
       slot_id: 'S4D_SCHEMA_IMAGE',
       type: 'image',
       required: false,
-      purpose: 'schema points fixation/vis',
+      purpose: 'photo de la zone a regarder sur la piece deposee',
       placement_hint: 'inline',
       budget_cost: 1,
       image_spec: {
-        topic: 'fixation_schema',
+        topic: 'removed_part_photo',
         format: 'webp',
         aspect_ratio: '4:3',
         min_width: 800,
-        alt_template: 'Schema demontage {gamme_name}',
+        alt_template: '{gamme_name} : piece deposee',
+        loading: 'lazy',
+      },
+    },
+    {
+      slot_id: 'S4D_SCHEMA_IMAGE_2',
+      type: 'image',
+      required: false,
+      purpose: 'photo de la piece deposee, pour un autre montage',
+      placement_hint: 'inline',
+      budget_cost: 1,
+      image_spec: {
+        topic: 'removed_part_photo',
+        format: 'webp',
+        aspect_ratio: '4:3',
+        min_width: 800,
+        alt_template: '{gamme_name} : piece deposee, autre montage',
         loading: 'lazy',
       },
     },
@@ -216,6 +253,54 @@ export const MEDIA_LAYOUT_CONTRACT: Record<string, MediaSlotContract[]> = {
       schema: {
         columns: ['Vitesse km/h', 'Type freinage', 'A eviter'],
         row_count_target: '3-4',
+      },
+    },
+    {
+      slot_id: 'S4R_FITTING_IMAGE',
+      type: 'image',
+      required: false,
+      purpose: 'photo de la pose de la piece neuve',
+      placement_hint: 'after_content',
+      budget_cost: 1,
+      image_spec: {
+        topic: 'fitting_photo',
+        format: 'webp',
+        aspect_ratio: '4:3',
+        min_width: 800,
+        alt_template: '{gamme_name} : pose de la piece neuve',
+        loading: 'lazy',
+      },
+    },
+    {
+      slot_id: 'S4R_FITTING_IMAGE_2',
+      type: 'image',
+      required: false,
+      purpose: 'photo d un geste de la pose, a cote de la suivante',
+      placement_hint: 'after_content',
+      budget_cost: 1,
+      image_spec: {
+        topic: 'fitting_detail_photo',
+        format: 'webp',
+        aspect_ratio: '4:3',
+        min_width: 800,
+        alt_template: '{gamme_name} : geste de la pose',
+        loading: 'lazy',
+      },
+    },
+    {
+      slot_id: 'S4R_FITTING_IMAGE_3',
+      type: 'image',
+      required: false,
+      purpose: 'photo d un geste de la pose, a cote de la precedente',
+      placement_hint: 'after_content',
+      budget_cost: 1,
+      image_spec: {
+        topic: 'fitting_detail_photo',
+        format: 'webp',
+        aspect_ratio: '4:3',
+        min_width: 800,
+        alt_template: '{gamme_name} : geste de la pose',
+        loading: 'lazy',
       },
     },
   ],
@@ -299,13 +384,12 @@ export const IMAGE_LIBRARY_STRATEGY = {
     types: [
       'hero_generic_family',
       'outillage_securite',
-      'schema_ventile_vs_plein',
+      'photo_ventile_vs_plein',
     ],
     path: '/img/uploads/guides/universal/',
   },
   specific: {
-    description:
-      'Images specifiques aux top gammes (symptomes, schemas fixation)',
+    description: 'Photos specifiques aux top gammes (symptomes, piece deposee)',
     condition: 'uniquement si image claire et universelle disponible',
     path: '/img/uploads/guides/gammes/{pg_alias}/',
   },

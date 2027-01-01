@@ -7,7 +7,9 @@ Canon SQL source: governance-vault/ledger/audit-trail/
   2026-04-23-seo-kw-pipeline-cable-frein-main.md §5
 
 Pipeline position:
-  1. scripts/insert-missing-keywords.ts --recalc → populates __seo_keywords.v_level
+  1. __seo_keywords.v_level déjà renseigné. L'ancienne étape, scripts/insert-missing-keywords.ts
+     --recalc, relisait un CSV local : son écriture est fermée (P53). Le recalcul suit la
+     décision 192 et n'a pas encore de remplaçant en service.
   2. THIS SCRIPT → propagates V2/V3/V4/V5 from __seo_keywords into __seo_type_vlevel
   3. Redis cache invalidation vlevel:{pg_id}:*
 
@@ -145,7 +147,7 @@ def rebuild(pg_id: int, dry_run: bool) -> dict:
             if classified == 0:
                 log(
                     f"[FAIL] pg_id={pg_id} has 0 keywords with v_level set — "
-                    f"run `scripts/insert-missing-keywords.ts --recalc` first"
+                    f"aucun recalcul V-Level en service (décision 192), rien à propager"
                 )
                 sys.exit(4)
 

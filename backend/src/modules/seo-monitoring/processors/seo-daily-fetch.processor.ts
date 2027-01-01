@@ -177,7 +177,7 @@ export class SeoDailyFetchProcessor {
             if (d.failed.length > 0) status = 'failed';
             message =
               `refresh=${d.refresh.length} backfill=${d.backfill.length} deferred=${d.deferred.length} ` +
-              `ingested=${d.ingested.length} empty=${d.empty.length} failed=${d.failed.length}`;
+              `ingested=${d.ingested.length} empty=${d.empty.length} partial=${d.partial.length} failed=${d.failed.length}`;
           }
         } else if (t === 'gsc_links') {
           const r = await this.gscLinksFetcher.fetchAndPersist({

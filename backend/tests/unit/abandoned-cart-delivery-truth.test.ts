@@ -105,7 +105,6 @@ function sequence(delivery: 'sent' | 'dry-run') {
   const data = {
     findById: jest.fn().mockResolvedValue(record()),
     isUnsubscribedByCstId: jest.fn().mockResolvedValue(false),
-    hasMarketingConsent: jest.fn().mockResolvedValue(true),
     updateEmailSent: jest.fn().mockResolvedValue(undefined),
   };
   const mail = {
@@ -116,7 +115,7 @@ function sequence(delivery: 'sent' | 'dry-run') {
     { get: jest.fn().mockResolvedValue(null), set: jest.fn() } as never,
     {} as never, // cartDataService — unused by sendSequenceEmail
     data as never,
-    {} as never, // featureFlags — unused by sendSequenceEmail
+    { abandonedCartEmailEnabled: true } as never, // relu à l'envoi
     mail as never,
   );
   return { service, data, mail };

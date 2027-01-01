@@ -7,8 +7,12 @@
  * Cf. `analytics-sanitize.ts` + plan SEO 2026 §S10.
  */
 
+import {
+  reduceToOriginAndPath,
+  sanitizeParams,
+  stripQueryAndFragment,
+} from "~/utils/analytics-sanitize";
 import { logger } from "~/utils/logger";
-import { sanitizeParams } from "~/utils/analytics-sanitize";
 
 // GA4 Window augmentation: see frontend/env.d.ts (single source of truth)
 
@@ -32,7 +36,7 @@ export function trackArticleView(articleId: string, title: string) {
     window.gtag("event", "article_view", {
       article_id: articleId,
       article_title: title,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
       page_title: document.title,
     });
   }
@@ -49,10 +53,10 @@ export function trackCTAClick(
 ) {
   if (typeof window !== "undefined" && window.gtag) {
     window.gtag("event", "cta_click", {
-      link_url: ctaLink,
+      link_url: stripQueryAndFragment(ctaLink),
       link_text: ctaAnchor,
       article_id: articleId,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
     });
   }
   logger.log("📊 Analytics: CTA click", { ctaLink, ctaAnchor, articleId });
@@ -154,7 +158,7 @@ export function trackScrollDepth(articleId: string, percentage: number) {
     window.gtag("event", "scroll_depth", {
       article_id: articleId,
       scroll_percentage: milestone,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
     });
   }
   logger.log("📊 Analytics: Scroll depth", { articleId, percentage });
@@ -172,7 +176,7 @@ export function trackSelectorComplete(gamme: string, vehicle: string) {
     window.gtag("event", "selector_complete", {
       gamme,
       vehicle,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
     });
   }
   logger.log("📊 Analytics: selector_complete", { gamme, vehicle });
@@ -186,7 +190,7 @@ export function trackSelectorCTA(gamme: string, vehicle: string) {
     window.gtag("event", "selector_cta_click", {
       gamme,
       vehicle,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
     });
   }
   logger.log("📊 Analytics: selector_cta_click", { gamme, vehicle });
@@ -200,7 +204,7 @@ export function trackSelectorResume(gamme: string, vehicle: string) {
     window.gtag("event", "selector_resume", {
       gamme,
       vehicle,
-      page_location: window.location.href,
+      page_location: reduceToOriginAndPath(window.location.href),
     });
   }
   logger.log("📊 Analytics: selector_resume", { gamme, vehicle });

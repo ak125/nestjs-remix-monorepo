@@ -1,14 +1,18 @@
-import { FAQ_DATA } from "./constants";
+import { SITE_CONFIG } from "~/config/site";
+import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
+import { buildFaqFallback } from "./constants";
 
 interface HomepageJsonLdProps {
   faqs?: Array<{ question: string; answer: string }>;
 }
 
 export default function HomepageJsonLd({ faqs }: HomepageJsonLdProps) {
+  const shippingPolicy = useShippingPolicy();
+  const returnPolicy = useReturnPolicy();
   const faqItems =
     faqs && faqs.length > 0
       ? faqs.map((f) => ({ q: f.question, a: f.answer }))
-      : FAQ_DATA;
+      : buildFaqFallback(shippingPolicy, returnPolicy);
   return (
     <script
       type="application/ld+json"
@@ -40,8 +44,8 @@ export default function HomepageJsonLd({ faqs }: HomepageJsonLdProps) {
               description:
                 "Catalogue de pièces détachées auto pour toutes marques et modèles",
               url: "https://www.automecanik.com",
-              logo: "https://www.automecanik.com/logo-navbar.webp",
-              image: "https://www.automecanik.com/logo-og.webp",
+              logo: SITE_CONFIG.logo.url,
+              image: "https://www.automecanik.com/logo-og-v2.webp",
               priceRange: "€€",
               address: {
                 "@type": "PostalAddress",

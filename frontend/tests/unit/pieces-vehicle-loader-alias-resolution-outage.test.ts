@@ -382,8 +382,8 @@ describe("resolveVehicleIds — résolution exacte et complète", () => {
       resolveVehicleIds("renault-140", "twingo-ii", "1-2-23485"),
     ).resolves.toEqual({ marqueId: 140, modeleId: 140098, typeId: 23485 });
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
-      `http://127.0.0.1:3000${MODELS}?limit=${PAGE_SIZE}&page=0`,
-      `http://127.0.0.1:3000${MODELS}?limit=${PAGE_SIZE}&page=1`,
+      `http://127.0.0.1:3000${MODELS}?limit=${PAGE_SIZE}&page=0&includeHistorical=true`,
+      `http://127.0.0.1:3000${MODELS}?limit=${PAGE_SIZE}&page=1&includeHistorical=true`,
     ]);
   });
 

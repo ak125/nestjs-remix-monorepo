@@ -26,7 +26,7 @@ REPO_ROOT="/opt/automecanik/app"
 
 # .claude/skills/**/*.md → validate-skills-frontmatter.js
 # Branche le validateur existant au PostToolUse pour feedback immédiat (sinon il ne tourne
-# qu'en CI : skills-canon-gate.yml ; ni .husky/pre-commit ni lint-staged ne l'appellent).
+# en pré-commit et en CI sur la totalité du registre racine).
 # Validators existants réutilisés tels quels — no wrapper.
 # Le validateur ignore tout argument positionnel : il prend `--skill <nom>` et résout
 # `.claude/skills/` depuis son propre emplacement. Racine et nom sont donc lus dans le
@@ -36,9 +36,9 @@ if [[ "$FILE_PATH" =~ ^(.*)/\.claude/skills/([^/]+)/.*\.md$ ]]; then
   SKILL_NAME="${BASH_REMATCH[2]}"
   VALIDATOR="$SKILL_ROOT/scripts/governance/validate-skills-frontmatter.js"
   if [ -f "$FILE_PATH" ] && [ -f "$VALIDATOR" ]; then
-    if ! node "$VALIDATOR" --skill "$SKILL_NAME" >/tmp/skills-frontmatter.log 2>&1; then
+    if ! RESULT=$(node "$VALIDATOR" --skill "$SKILL_NAME" 2>&1); then
       echo "WARN skill frontmatter: $FILE_PATH" >&2
-      tail -5 /tmp/skills-frontmatter.log >&2
+      tail -n 5 <<<"$RESULT" >&2
       echo "→ corriger avant pre-commit (validate-skills-frontmatter.js)" >&2
     fi
   fi
@@ -49,9 +49,9 @@ fi
 # Validateur anti-pattern (pas d'IP/URL/UUID/clé hardcodée) — feedback immédiat.
 if echo "$FILE_PATH" | grep -qE '(/|^)(CLAUDE|AGENTS)\.md$'; then
   if [ -f "$REPO_ROOT/scripts/agents/validate-agents-md.sh" ]; then
-    if ! bash "$REPO_ROOT/scripts/agents/validate-agents-md.sh" --file "$FILE_PATH" >/tmp/agents-md.log 2>&1; then
+    if ! RESULT=$(bash "$REPO_ROOT/scripts/agents/validate-agents-md.sh" --file "$FILE_PATH" 2>&1); then
       echo "WARN AGENTS/CLAUDE.md: $FILE_PATH" >&2
-      tail -5 /tmp/agents-md.log >&2
+      tail -n 5 <<<"$RESULT" >&2
       echo "→ corriger avant pre-commit (validate-agents-md.sh --file)" >&2
     fi
   fi

@@ -1,6 +1,6 @@
 ---
 name: pipeline-orchestrator
-description: "Détecteur READ-ONLY d'état des pipelines SEO. Interroge la DB, affiche un dashboard de couverture (R1/R3/R4/R6/R7) et la prochaine action recommandée. Ne génère AUCUN contenu — la doctrine 'comment produire du contenu' = skill seo-content-loop."
+description: "Détecteur READ-ONLY d'état des pipelines SEO. Interroge la DB, affiche un dashboard de couverture (R1/R3/R4/R6/R7) et la prochaine action recommandée. Ne génère AUCUN contenu — la doctrine 'comment produire du contenu' = skill automecanik-digital-intelligence."
 argument-hint: "[status|next]"
 disable-model-invocation: false
 allowed-tools: mcp__claude_ai_Supabase__execute_sql, Read, Glob, Grep
@@ -17,8 +17,8 @@ version: "1.0"
 > (**ADR-031 / ADR-046** : RAG = consommateur de retrieval pour le **chatbot
 > uniquement**, jamais source de vérité ni générateur de contenu).
 >
-> **Doctrine canonique « quoi produire ensuite »** = skill **`seo-content-loop`**.
-> Toute génération de contenu DOIT suivre la boucle **SCRAPING → RAW → WIKI →
+> **Doctrine canonique « quoi produire ensuite »** = skill **`automecanik-digital-intelligence`**.
+> Toute génération de contenu DOIT suivre la chaîne **SCRAPING → RAW → WIKI →
 > projection (consumer)**, jamais RAG-as-content. Ce skill se limite à **mesurer**
 > l'état ; il **ne déclenche aucune écriture**.
 
@@ -32,7 +32,7 @@ Tu es un détecteur léger d'état pour les pipelines SEO d'AutoMecanik. Tu inte
 
 Référence des grains mesurés par ce détecteur (les tables KP/contenu suivies par
 pipeline). Ce skill ne pilote aucun de ces agents — la production de contenu suit
-la doctrine `seo-content-loop`.
+la doctrine `automecanik-digital-intelligence`.
 
 ```
 R1 : grain transactionnel (__seo_r1_keyword_plan)
@@ -124,7 +124,7 @@ FROM __seo_r7_keyword_plan;
 
 Détecter (lecture seule) le plus gros gap de couverture et **recommander** la prochaine
 gamme à traiter. Cette commande **ne lance rien** : elle pointe vers la doctrine
-`seo-content-loop` (boucle SCRAPING → RAW → WIKI → projection). Priorités d'observation :
+`automecanik-digital-intelligence` (session sous P52, puis RAW → WIKI → projection). Priorités d'observation :
 
 1. **R4 sans keyword plan** — gammes publiées sans KP (le plus gros gap)
 2. **R4 KP validé sans page_pack** — gammes avec KP validated mais sans page_pack
@@ -154,8 +154,8 @@ LIMIT 1;
 **Gamme prioritaire** : {{gamme_name}} (pg_id={{pg_id}}, slug={{slug}})
 **Raison** : {{X}} gammes sans keyword plan, {{Y}} sections vides
 
-> Pour produire le contenu : suivre la doctrine canonique **`seo-content-loop`**
-> (SCRAPING → RAW → WIKI → projection). Ce skill ne déclenche aucune génération.
+> Pour produire le contenu : suivre la doctrine canonique **`automecanik-digital-intelligence`**
+> (session sous P52, puis RAW → WIKI → projection). Ce skill ne déclenche aucune génération.
 ```
 
 ---
@@ -165,7 +165,7 @@ LIMIT 1;
 1. **Lecture seule** : ce skill interroge la DB et affiche un état ; il ne déclenche
    **aucune écriture** ni génération de contenu.
 2. TOUJOURS interroger la DB avant d'afficher un dashboard ou une recommandation.
-3. La doctrine « comment produire du contenu » vit dans le skill **`seo-content-loop`**
-   (boucle SCRAPING → RAW → WIKI → projection). Le contenu ne se génère **jamais**
+3. La doctrine « comment produire du contenu » vit dans le skill **`automecanik-digital-intelligence`**
+   (session sous P52, puis RAW → WIKI → projection). Le contenu ne se génère **jamais**
    depuis le RAG (ADR-031 / ADR-046 : RAG = retrieval chatbot uniquement).
 4. Après `status`, proposer `/pipeline-orchestrator next` pour la prochaine observation.

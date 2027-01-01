@@ -46,7 +46,14 @@ const GENERATED_COLUMNS = [
   'rip_selected', // selection was algorithmic in generation — no curation writer sets it
 ];
 // The only columns a curation writer may set on this table.
-const CURATION_WRITE_ALLOW = new Set(['rip_image_url', 'rip_status']);
+// rip_step : vidé quand la photo change (tests/unit/r3-photo-url.test.ts).
+const CURATION_WRITE_ALLOW = new Set([
+  'rip_image_url',
+  'rip_status',
+  'rip_step',
+  'rip_credit',
+  'rip_ai_mention',
+]);
 
 /** All backend/src files that reference the R3 table, excluding generated DB types. */
 function r3Files(): string[] {

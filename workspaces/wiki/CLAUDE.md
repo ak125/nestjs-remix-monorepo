@@ -13,30 +13,17 @@ Héritage des instructions, skills et mémoire : [carte des workspaces](../../.c
 
 ## Règles spécifiques wiki
 
-Voir `.claude/rules/wiki-batch.md` pour :
-- Sas markdown `automecanik-wiki/proposals/` ≠ sas DB `__rag_proposals` (ADR-022 L1, NE PAS confondre)
-- Schema frontmatter v2.0.0 strict (canon `automecanik-wiki/_meta/schema/frontmatter.schema.json`)
-- 9 quality gates Python (`_scripts/quality-gates.py` côté wiki repo)
-- Anti-patterns figés ADR-033 §D3 (3 interdits absolus)
-- Convention slug DB `__diag_symptom.slug` (anglais snake_case `brake_*`)
-- Workflow `wiki-protected-paths.yml` (4 markers `metadata-backfill: | template-migration: | promotion-from-proposals: | rollback:`)
+`.claude/rules/wiki-batch.md` porte les sources de vérité, le schema frontmatter,
+les quality gates, les interdits ADR-033 §D3 et les markers de commit.
 
-Voir `.claude/canon-mirrors/agent-exit-contract.md` pour le contrat de sortie obligatoire (AEC v1.0.0 — coverage manifest, 5 états séparés, statuts autorisés).
+Voir `.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo pour le contrat de sortie obligatoire (AEC : coverage manifest, 5 états séparés, statuts autorisés ; version dans son en-tête). C'est la copie déclarée, générée depuis sa source et contrôlée par hash. La copie locale `.claude/canon-mirrors/agent-exit-contract.md` du workspace (v1.0.0) est périmée et ne fait pas foi ; son retrait attend la décision de l'owner (question D16, `docs/audit/mandat-bc-20261116/etape-2.md`).
 
 ## Validation des consommateurs
 
 **Critère go Partie 3 consommateurs** (DB / RAG / SEO / blog / diag / chatbot) : `wiki-readiness-check.py = READY` (PR-F). Tant que ce n'est pas vrai, **aucun branchement consommateur**. Big-bang quand la chaîne est prête (garde-fou utilisateur #12 : pas de bricolage hybride transitoire).
 
----
-
-## Références
-
-- ADR-031 (vault, accepted 2026-04-28) : 4-layer raw/wiki/exports/consumers
-- ADR-032 (vault, accepted 2026-04-29, PR #107) : diagnostic & maintenance unification, bloc `entity_data.maintenance{}` cohabite avec `diagnostic_relations[]`
-- ADR-033 (vault, accepted 2026-04-29, PR #108 commit `77085ef`) : wiki gamme `diagnostic_relations[]` contract, anti-patterns §D3
-- canon frontmatter wiki : `automecanik-wiki/_meta/schema/frontmatter.schema.json` v2.0.0
-- canon source registry : `automecanik-wiki/_meta/source-catalog.yaml` (PR wiki #9)
-- contrat data downstream : `automecanik-rag/docs/GAMME_PAGE_CONTRACT.md` v2.0 (PR-A.rag mergée `224e4c63`)
+Règles en vigueur : P10, P11 et P19 du journal des principes (`.claude/governance/journal-des-principes.md`, racine du monorepo).
+Les ADR citées sont des archives du vault, non normatives.
 
 ---
 

@@ -8,6 +8,9 @@
 import { memo } from "react";
 import { Badge } from "~/components/ui/badge";
 import { type PieceData } from "../../types/pieces-route.types";
+import { formatPrice } from "../../utils/format";
+import { calculatePriceStats } from "../../utils/pieces-route.utils";
+import { isSellable } from "../../utils/stock.utils";
 
 interface PiecesComparisonViewProps {
   pieces: PieceData[];
@@ -41,6 +44,8 @@ export const PiecesComparisonView = memo(function PiecesComparisonView({
       </div>
     );
   }
+
+  const priceStats = calculatePriceStats(comparedPieces);
 
   // Propriétés à comparer
   const comparisonRows = [
@@ -147,28 +152,26 @@ export const PiecesComparisonView = memo(function PiecesComparisonView({
       </div>
 
       {/* Légende prix */}
-      {comparedPieces.length > 1 && (
-        <div className="mt-4 p-4 bg-primary/5 rounded-lg border border-blue-200">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-blue-900">
-              <strong>Prix minimum:</strong>{" "}
-              {Math.min(...comparedPieces.map((p) => p.price)).toFixed(2)}€
-            </div>
-            <div className="text-sm text-blue-900">
-              <strong>Prix maximum:</strong>{" "}
-              {Math.max(...comparedPieces.map((p) => p.price)).toFixed(2)}€
-            </div>
-            <div className="text-sm text-blue-900">
-              <strong>Différence:</strong>{" "}
-              {(
-                Math.max(...comparedPieces.map((p) => p.price)) -
-                Math.min(...comparedPieces.map((p) => p.price))
-              ).toFixed(2)}
-              €
+      {priceStats.pricedCount > 1 &&
+        priceStats.minPrice !== null &&
+        priceStats.maxPrice !== null && (
+          <div className="mt-4 p-4 bg-primary/5 rounded-lg border border-blue-200">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-blue-900">
+                <strong>Prix minimum:</strong>{" "}
+                {formatPrice(priceStats.minPrice)}
+              </div>
+              <div className="text-sm text-blue-900">
+                <strong>Prix maximum:</strong>{" "}
+                {formatPrice(priceStats.maxPrice)}
+              </div>
+              <div className="text-sm text-blue-900">
+                <strong>Différence:</strong>{" "}
+                {formatPrice(priceStats.maxPrice - priceStats.minPrice)}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
     </div>
   );
 });
@@ -231,16 +234,16 @@ function renderComparisonCell(
       );
 
     case "price":
-      const minPrice = Math.min(...allPieces.map((p) => p.price));
-      const isCheapest = piece.price === minPrice;
+      if (!isSellable(piece.price, piece.stockStatus)) {
+        return <span className="text-sm text-gray-500">Indisponible</span>;
+      }
+      const isCheapest =
+        piece.price === calculatePriceStats(allPieces).minPrice;
       return (
         <div
           className={`font-bold text-lg ${isCheapest ? "text-green-600" : "text-gray-900"}`}
         >
-          {typeof piece.price === "number"
-            ? piece.price.toFixed(2)
-            : piece.priceFormatted}
-          €
+          {formatPrice(piece.price)}
           {isCheapest && (
             <div className="text-xs text-green-600 font-medium mt-1">
               🏆 Meilleur prix

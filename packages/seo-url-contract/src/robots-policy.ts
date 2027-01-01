@@ -19,6 +19,9 @@
  * explorables pour que noindex et canonical soient lus. Aucun autre groupe ne
  * change. Hors production, tout est bloqué.
  *
+ * Décision owner 2026-12-30 : PerplexityBot (index de recherche) n'a plus de
+ * groupe propre et suit `User-agent: *`. Les robots d'entraînement restent bloqués.
+ *
  * Exposé via le sous-chemin `@repo/seo-url-contract/robots-policy`, PAS via le
  * barrel : le barrel (CommonJS) est importé par du code client, le gabarit n'a
  * rien à faire dans le bundle navigateur.
@@ -220,9 +223,6 @@ Disallow: /
 User-agent: ClaudeBot
 Disallow: /
 
-User-agent: PerplexityBot
-Disallow: /
-
 User-agent: Google-Extended
 Disallow: /
 
@@ -291,7 +291,7 @@ Disallow: /
 # 📍 SITEMAPS
 # ===========================================
 # Index principal unique (contient tous les sitemaps thématiques)
-# V6: sitemap-vehicules.xml inclut marques + modèles + types
+# Marques : sitemap-brands.xml ; pages véhicule : sitemap-vehicules.xml
 Sitemap: ${baseUrl}/sitemap.xml
 
 # ===========================================

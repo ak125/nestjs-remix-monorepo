@@ -53,7 +53,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 PROMPT_REGISTRY_PATH = REPO_ROOT / ".spec" / "00-canon" / "prompt-registry.md"
 
 # Path roots qu'on verifie (relatifs au repo). Tout autre path est skip.
-TRACKED_PREFIXES = (".claude/", "backend/", "frontend/", "packages/")
+# workspaces/ : les agents vivent sous workspaces/seo-batch/.claude/agents/ (mandat HH, 2026-12-11).
+TRACKED_PREFIXES = (".claude/", "backend/", "frontend/", "packages/", "workspaces/")
 
 # Path extensions qu'on accepte comme "fichier reel verifiable".
 TRACKED_EXTENSIONS = (".md", ".ts", ".tsx", ".json", ".yaml", ".yml", ".cjs", ".mjs")

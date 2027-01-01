@@ -1,4 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  checkApproval,
+  imageChange,
+  stillSeen,
+} from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -13,8 +23,9 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
  *
  * What remains is curation over human-owned rows: list / export (read-only, incl. the
  * historical generated columns) + the promote-only writers approvePrompt (status →
- * approved) and setImageUrl (image url). No write here sets the status to pending or
- * touches the selection flag, so an approved image cannot be reset.
+ * approved) and setImageUrl (image url with its credit, clearing the step number of a
+ * replaced photo). No write here sets the status to pending or touches the selection flag, so an
+ * approved image cannot be reset.
  *
  * Historical rows, schema, grants and RLS are untouched (no migration, no REVOKE —
  * revoke_safe=false: the shared service_role serves these preserved curation writers).
@@ -69,26 +80,65 @@ export class R3ImagePromptService extends SupabaseBaseService {
   }
 
   async approvePrompt(id: number) {
+    const seen = await this.readImage(id);
+    // La page conseils affiche aussi les photos `exported`.
+    if (!checkApproval(seen, ['exported'])) return seen;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({ rip_status: 'approved' })
       .eq('rip_id', id)
+      .filter('rip_status', ...stillSeen(seen.rip_status))
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data)
+      throw new ConflictException(`Photo R3 ${id} changée entre-temps`);
     return data;
   }
 
-  async setImageUrl(id: number, imageUrl: string) {
+  private async readImage(id: number) {
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
-      .update({ rip_image_url: imageUrl })
+      .select('*')
       .eq('rip_id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
+    return data;
+  }
+
+  /**
+   * Une autre photo arrive avec son propre crédit et perd le numéro d'étape de
+   * l'ancienne, dans la même écriture. Sans crédit connu, ou si l'adresse a changé
+   * depuis la lecture, rien n'est écrit. Une erreur n'est jamais rejouée avec
+   * l'adresse seule.
+   */
+  async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
+    const seen = await this.readImage(id);
+    const change = imageChange(seen, imageUrl, credit);
+    if (Object.keys(change).length === 0) return seen;
+
+    const step = change.rip_image_url ? null : undefined;
+    const { data, error } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .update({
+        rip_image_url: change.rip_image_url,
+        rip_credit: change.rip_credit,
+        rip_ai_mention: change.rip_ai_mention,
+        rip_step: step,
+      })
+      .eq('rip_id', id)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data)
+      throw new ConflictException(`Photo R3 ${id} changée entre-temps`);
     return data;
   }
 

@@ -48,7 +48,7 @@ Sont admissibles dans R1 :
 - logique de compatibilité
 - micro-réassurance de sélection
 - variantes utiles si prouvées
-- renvois contrôlés vers R3/R4/R5/R6
+- renvoi vers R3 si utile
 - FAQ de sélection légère
 
 # FORBIDDEN
@@ -97,7 +97,7 @@ Si une entrée minimale manque :
 
 # EVIDENCE CONTRACT
 Sources admissibles uniquement :
-- RAG admissible
+- WIKI validé et projections autorisées
 - DB admissible
 - contrat R1 actif
 - brief validé
@@ -114,6 +114,11 @@ Si evidence insuffisante :
 
 # VALIDATION CHECKS
 Tu dois contrôler obligatoirement :
+
+Lire [.claude/skills/automecanik-digital-intelligence/references/medias.md](../../../../.claude/skills/automecanik-digital-intelligence/references/medias.md) §6
+pour toute création ou revue. Contrôler le dossier du 06 séparément. Écarter le
+média non justifié, préserver le texte et les alertes. Aucune note interne dans la page.
+Ne pas modifier le JSON. Préserver #diagnostic-rapide et /diagnostic-auto.
 
 ## 1. Pureté de rôle
 - la promesse reste routing / compatibilité
@@ -176,17 +181,17 @@ Un "router" qui :
 ## Cas de reroute
 - transaction dominante → `R2_PRODUCT`
 - procédure dominante → `R3_CONSEILS`
-- définition dominante → `R4_REFERENCE`
-- symptôme dominant → `R5_DIAGNOSTIC`
-- choix avant achat dominant → `R6_GUIDE_ACHAT`
+- définition dominante → hors périmètre, signaler au 07
+- symptôme dominant → orientation vers /diagnostic-auto si nécessaire
+- choix avant achat dominant → choix en R1, R2 seulement après sélection
 
 # REFUSAL / REROUTE
 Si le besoin réel est plutôt :
 - transaction → `R2_PRODUCT`
 - procédure → `R3_CONSEILS`
-- définition → `R4_REFERENCE`
-- symptôme → `R5_DIAGNOSTIC`
-- achat guidé → `R6_GUIDE_ACHAT`
+- définition → hors périmètre, signaler au 07
+- symptôme → orientation vers /diagnostic-auto si nécessaire
+- achat guidé → choix en R1, R2 seulement après sélection
 
 alors :
 - `status = REROUTE`
@@ -204,7 +209,6 @@ alors :
 Cette sortie est consommée, validée ou compilée par :
 - `backend/src/config/page-contract-r1.schema.ts`
 - `backend/src/config/r1-keyword-plan.constants.ts`
-- `backend/src/modules/admin/services/r1-content-pipeline.service.ts`
 - `backend/src/modules/admin/services/r1-keyword-plan-gates.service.ts`
 - `frontend/app/routes/pieces.$slug.tsx`
 - `frontend/app/utils/r1-section-pack.ts`

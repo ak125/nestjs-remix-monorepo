@@ -29,10 +29,12 @@ import {
 } from "react-router";
 import { toast } from "sonner";
 
+import { OrderLineSupplierPanel } from "~/components/admin/OrderLineSupplierPanel";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
+import { formatTaxRate } from "~/utils/format";
 import { logger } from "~/utils/logger";
 import { requireUser } from "../auth/unified.server";
 import {
@@ -268,7 +270,7 @@ export const action = async ({
     }
 
     return { success: true, message: `Action "${intent}" executee` };
-  } catch (error) {
+  } catch {
     return data({ error: "Erreur serveur" }, { status: 500 });
   }
 };
@@ -504,6 +506,25 @@ export default function OrderDetailPage() {
                   </p>
                 )}
 
+                {/* Décision 50 : fournisseur et prix d'achat par ligne */}
+                {order.orderLines && order.orderLines.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-sm font-medium">Fournisseur par ligne</p>
+                    {order.orderLines.map((line) => (
+                      <OrderLineSupplierPanel
+                        key={`spl-${line.orl_id}`}
+                        orderId={String(order.ord_id)}
+                        lineId={String(line.orl_id)}
+                        label={
+                          [line.orl_pm_name, line.orl_art_ref]
+                            .filter(Boolean)
+                            .join(" ") || String(line.orl_id)
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {/* Totaux */}
                 <Separator className="my-4" />
                 <div className="space-y-2 max-w-xs ml-auto">
@@ -533,10 +554,10 @@ export default function OrderDetailPage() {
                         <span>{formatPrice(order.ord_shipping_fee_ttc)}</span>
                       </div>
                     )}
-                  {order.ord_tva && (
+                  {formatTaxRate(order.ord_tva) && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">TVA</span>
-                      <span>{formatPrice(order.ord_tva)}</span>
+                      <span>{formatTaxRate(order.ord_tva)}</span>
                     </div>
                   )}
                   <Separator />

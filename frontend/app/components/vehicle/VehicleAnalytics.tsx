@@ -1,5 +1,9 @@
 import { memo, useEffect, useCallback } from "react";
 import { type VehicleData } from "~/types/vehicle.types";
+import {
+  reduceReferrer,
+  reduceToOriginAndPath,
+} from "~/utils/analytics-sanitize";
 import { logger } from "~/utils/logger";
 import { safeSessionStorage } from "~/utils/safe-storage";
 
@@ -50,7 +54,7 @@ export const VehicleAnalytics = memo(function VehicleAnalytics({
           sessionId: getSessionId(),
           timestamp: new Date().toISOString(),
           userAgent: navigator.userAgent,
-          referrer: document.referrer,
+          referrer: reduceReferrer(document.referrer),
           page: window.location.pathname,
           ...additionalData,
         },
@@ -149,7 +153,7 @@ export const VehicleAnalytics = memo(function VehicleAnalytics({
       trackEvent("interaction", {
         action: "javascript_error",
         error: event.error?.message || "Unknown error",
-        filename: event.filename,
+        filename: reduceToOriginAndPath(event.filename),
         lineno: event.lineno,
         colno: event.colno,
       });

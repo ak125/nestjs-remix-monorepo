@@ -249,7 +249,7 @@ export default function AdminProducts() {
             variant="blue"
             type="submit"
           >
-            \n 🔍 Rechercher\n
+            🔍 Rechercher
           </Button>
           {searchQuery && (
             <Link
@@ -271,13 +271,13 @@ export default function AdminProducts() {
             </span>
             <div className="flex space-x-2">
               <Button className="text-sm  px-3 py-1 rounded" variant="blue">
-                \n Activer\n
+                Activer
               </Button>
               <button className="text-sm bg-gray-600 text-white px-3 py-1 rounded hover:bg-gray-700">
                 Désactiver
               </button>
               <Button className="text-sm  px-3 py-1 rounded" variant="red">
-                \n Supprimer\n
+                Supprimer
               </Button>
             </div>
           </div>
@@ -376,7 +376,7 @@ export default function AdminProducts() {
                           className="inline-flex px-2 py-1 text-xs font-semibold rounded-full "
                           variant={product.piece_activ ? "success" : "error"}
                         >
-                          \n {product.piece_activ ? "Actif" : "Inactif"}\n
+                          {product.piece_activ ? "Actif" : "Inactif"}
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">

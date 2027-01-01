@@ -5,6 +5,8 @@ name: Pilote de la file (ADR-128)
 #   owner: Marwane
 #   departement: 23-ia-agents
 #   kpi: absent (useful_capabilities_not_complexity, producteur absent — ADR-128 D2)
+#   D2: absence vérifiée de ce seul KPI du 23 informative pour la file.
+#       Le KPI reste indisponible. Toute erreur d’analyse reste bloquante.
 #   trigger: schedule cron "0 6-19 * * *" (horaire, 14 exécutions/jour — ADR-128 D3)
 #   approach: contrôle déterministe d'abord (gh issue list, gh pr list) ; session Claude Code
 #             (claude -p, sans outil, sortie JSON sous schéma) seulement si l'empreinte de la
@@ -36,7 +38,7 @@ jobs:
     timeout-minutes: 15
     env:
       REPO: ${{ github.repository }}
-      PILOTE_MODELE: claude-sonnet-5-5
+      PILOTE_MODELE: claude-opus-5-6
       PILOTE_BUDGET_USD: "1"
       PILOTE_MAX_COMMENTAIRES: "5"
       PILOTE_CLI_VERSION: 2.1.316
@@ -54,6 +56,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "24"
+          package-manager-cache: false
+
+      # Le contrôle reconnaît le producteur du KPI avec ast-grep (scripts/ops/pilote-file.producteur-kpi.yml) ;
+      # le script s'arrête si ast-grep manque ou n'est pas à la version épinglée de package.json
+      # (fichier de la racine, présent dans le checkout partiel en mode cône).
+      - name: ast-grep (version épinglée de package.json)
+        run: npm install --global --no-fund --no-audit "@ast-grep/cli@$(jq -r '.devDependencies["@ast-grep/cli"]' package.json)"
 
       - name: Contrôle déterministe (lecture seule)
         id: controle

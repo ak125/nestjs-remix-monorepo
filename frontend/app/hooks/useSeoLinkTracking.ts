@@ -21,6 +21,10 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation } from "react-router";
+import {
+  reduceReferrer,
+  stripQueryAndFragment,
+} from "~/utils/analytics-sanitize";
 import { postJsonBeacon } from "~/utils/beacon";
 import { logger } from "~/utils/logger";
 import { safeSessionStorage } from "~/utils/safe-storage";
@@ -195,14 +199,14 @@ export function useSeoLinkTracking(): UseSeoLinkTrackingReturn {
 
         payload = {
           linkType: params.linkType,
-          sourceUrl: params.sourceUrl,
-          destinationUrl: params.destinationUrl,
+          sourceUrl: stripQueryAndFragment(params.sourceUrl),
+          destinationUrl: stripQueryAndFragment(params.destinationUrl),
           anchorText: params.anchorText,
           linkPosition: params.linkPosition || "content",
           sessionId,
           deviceType,
           userAgent: navigator.userAgent,
-          referer: document.referrer || undefined,
+          referer: reduceReferrer(document.referrer),
           // A/B Testing fields
           switchVerbId: params.switchVerbId || verbId,
           switchNounId: params.switchNounId || nounId,
@@ -217,7 +221,10 @@ export function useSeoLinkTracking(): UseSeoLinkTrackingReturn {
         payload = {
           linkType: paramsOrLinkType,
           sourceUrl,
-          destinationUrl,
+          destinationUrl:
+            destinationUrl === undefined
+              ? undefined
+              : stripQueryAndFragment(destinationUrl),
           anchorText: options?.anchorText,
           linkPosition: options?.position || "content",
           sessionId,

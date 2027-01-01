@@ -3,6 +3,10 @@
  * Collecte et envoie les métriques vers les endpoints configurés
  */
 
+import {
+  reduceToOriginAndPath,
+  stripQueryAndFragment,
+} from "~/utils/analytics-sanitize";
 import { logger } from "~/utils/logger";
 import {
   getMonitoringConfig,
@@ -136,7 +140,7 @@ class MonitoringService {
       this.recordError({
         type: "javascript_error",
         message: event.message,
-        filename: event.filename,
+        filename: reduceToOriginAndPath(event.filename),
         lineno: event.lineno,
         colno: event.colno,
         stack: event.error?.stack,
@@ -163,7 +167,7 @@ class MonitoringService {
 
         // Enregistrer les métriques API
         this.recordApiMetric({
-          url: args[0]?.toString() || "",
+          url: stripQueryAndFragment(args[0]?.toString() || ""),
           method: (args[1]?.method || "GET").toUpperCase(),
           status: response.status,
           duration: endTime - startTime,
@@ -175,7 +179,7 @@ class MonitoringService {
           this.recordError({
             type: "api_error",
             message: `API Error: ${response.status} ${response.statusText}`,
-            url: args[0]?.toString() || "",
+            url: stripQueryAndFragment(args[0]?.toString() || ""),
             status: response.status,
           });
         }
@@ -185,7 +189,7 @@ class MonitoringService {
         const endTime = performance.now();
 
         this.recordApiMetric({
-          url: args[0]?.toString() || "",
+          url: stripQueryAndFragment(args[0]?.toString() || ""),
           method: (args[1]?.method || "GET").toUpperCase(),
           status: 0,
           duration: endTime - startTime,
@@ -195,7 +199,7 @@ class MonitoringService {
         this.recordError({
           type: "api_network_error",
           message: error instanceof Error ? error.message : "Network error",
-          url: args[0]?.toString() || "",
+          url: stripQueryAndFragment(args[0]?.toString() || ""),
         });
 
         throw error;
@@ -204,7 +208,10 @@ class MonitoringService {
   }
 
   // Méthodes publiques pour l'intégration avec les hooks
-  public trackEvent(type: string, data: Record<string, unknown> | ABTestResult | AIInsight) {
+  public trackEvent(
+    type: string,
+    data: Record<string, unknown> | ABTestResult | AIInsight,
+  ) {
     if (!this.config.metrics.business.enabled) return;
 
     const event = MonitoringUtils.createEvent(type, {
@@ -236,7 +243,7 @@ class MonitoringService {
     this.trackEvent("error", {
       ...error,
       timestamp: new Date().toISOString(),
-      url: window.location.href,
+      url: reduceToOriginAndPath(window.location.href),
       userAgent: navigator.userAgent,
     });
   }

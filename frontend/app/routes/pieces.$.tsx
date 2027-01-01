@@ -21,6 +21,19 @@ import {
 } from "react-router";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { logger } from "~/utils/logger";
+import {
+  findDisplayedGamme,
+  IdResolutionUnavailableError,
+} from "~/utils/pieces-id-resolution.server";
+import {
+  detectMalformedSegment,
+  parseUrlParam,
+} from "~/utils/pieces-route.utils";
+import {
+  resolutionUnavailableResponse,
+  resolveServedR2Path,
+} from "~/utils/pieces-vehicle.loader.server";
+import { buildGammeUrl } from "~/utils/url-builder.utils";
 
 // ====================================
 // 🎯 INTERFACES & TYPES
@@ -90,10 +103,178 @@ async function testUrlMigration(
 }
 
 // ====================================
+// 🧭 ANCIENNES ADRESSES LISIBLES
+// ====================================
+
+/**
+ * Ancienne adresse sous /pieces/ dont la gamme se lit sans ambiguïté :
+ * - `page` : adresse d'une page pièce + véhicule mal écrite (« .html » final
+ *   oublié, ou marque et numéro séparés par une barre) ;
+ * - `product` : ancienne fiche produit, soit une page pièce + véhicule suivie de
+ *   l'équipementier et de la référence, soit la variante
+ *   `{gamme}/vehicules/{marque}/types/{motorisation}/equipementiers/{fiche}.html`.
+ */
+interface LegacyPiecesAddress {
+  kind: "page" | "product";
+  gammeAlias: string;
+  gammeId: number;
+  /** `null` : l'adresse ne désigne aucune motorisation lisible. */
+  typeId: number | null;
+}
+
+const HTML_SUFFIX = ".html";
+
+/** Numéro d'un segment `alias-123` bien formé, sinon 0. */
+function readSegmentId(segment: string): number {
+  if (detectMalformedSegment(segment)) return 0;
+  const { alias, id } = parseUrlParam(segment);
+  return alias ? id : 0;
+}
+
+/** Numéro de motorisation de trois segments marque / modèle / motorisation. */
+function readVehicleTypeId(
+  marque: string,
+  modele: string,
+  type: string,
+): number {
+  return readSegmentId(marque) > 0 && readSegmentId(modele) > 0
+    ? readSegmentId(type)
+    : 0;
+}
+
+function readLegacyPiecesAddress(splat: string): LegacyPiecesAddress | null {
+  const segments = splat.split("/");
+  if (segments.length < 4 || segments.some((segment) => !segment)) return null;
+
+  const gammeId = readSegmentId(segments[0]);
+  if (gammeId <= 0) return null;
+  const gamme = { gammeAlias: parseUrlParam(segments[0]).alias, gammeId };
+  const page = (typeId: number): LegacyPiecesAddress | null =>
+    typeId > 0 ? { kind: "page", ...gamme, typeId } : null;
+
+  const last = segments[segments.length - 1];
+  if (!last.endsWith(HTML_SUFFIX)) {
+    // Page pièce + véhicule sans « .html » final.
+    return segments.length === 4
+      ? page(readVehicleTypeId(segments[1], segments[2], segments[3]))
+      : null;
+  }
+  // Quatre segments en « .html » : c'est la page pièce + véhicule elle-même.
+  if (segments.length === 4) return null;
+
+  // Marque et numéro séparés par une barre : {gamme}/{marque}/{numéro}/{modèle}/{motorisation}.html
+  if (
+    segments.length === 5 &&
+    /^\d+$/.test(segments[2]) &&
+    parseUrlParam(segments[1]).id === 0
+  ) {
+    return page(
+      readVehicleTypeId(
+        `${segments[1]}-${segments[2]}`,
+        segments[3],
+        last.slice(0, -HTML_SUFFIX.length),
+      ),
+    );
+  }
+
+  const typeId =
+    segments.length === 7 &&
+    segments[1] === "vehicules" &&
+    segments[3] === "types" &&
+    segments[5] === "equipementiers"
+      ? readSegmentId(segments[4])
+      : readVehicleTypeId(segments[1], segments[2], segments[3]);
+  return { kind: "product", ...gamme, typeId: typeId > 0 ? typeId : null };
+}
+
+/** 301 vers une adresse du site : paramètres conservés, ancien `r` retiré. */
+function redirectWithinSite(documentUrl: URL, pathname: string): Response {
+  const target = new URL(documentUrl);
+  target.pathname = pathname;
+  target.searchParams.delete("r");
+  return redirect(target.toString(), 301);
+}
+
+/**
+ * Réponse d'une ancienne adresse lisible, ou `null` pour laisser la suite du
+ * loader répondre comme avant.
+ *
+ * 1. La page pièce + véhicule désignée sert des pièces : 301 en un saut vers son
+ *    adresse canonique (ancien numéro de motorisation compris).
+ * 2. Sinon, adresse de page mal écrite : `null`, pas de redirection vers une
+ *    page vide.
+ * 3. Sinon, ancienne fiche produit : 301 vers la page de la gamme si elle est
+ *    affichée au catalogue, 410 sinon. Jamais l'accueil.
+ *
+ * Une lecture en panne répond 503 non mis en cache (règle du loader de la page
+ * pièce + véhicule), jamais 301, 404 ni 410.
+ */
+async function resolveLegacyPiecesAddress(
+  address: LegacyPiecesAddress,
+  documentUrl: URL,
+): Promise<Response | null> {
+  const pathname = documentUrl.pathname;
+
+  if (address.typeId !== null) {
+    const servedPath = await resolveServedR2Path(
+      pathname,
+      address.gammeId,
+      address.typeId,
+    );
+    if (servedPath) {
+      logger.log(`🔄 [301] Ancienne adresse: ${pathname} → ${servedPath}`);
+      return redirectWithinSite(documentUrl, servedPath);
+    }
+  }
+  if (address.kind === "page") return null;
+
+  let gamme: Awaited<ReturnType<typeof findDisplayedGamme>>;
+  try {
+    gamme = await findDisplayedGamme(address.gammeAlias);
+  } catch (err) {
+    if (err instanceof IdResolutionUnavailableError) {
+      throw await resolutionUnavailableResponse(pathname, err);
+    }
+    throw err;
+  }
+  // L'alias et le numéro de l'adresse doivent désigner la même gamme.
+  const gammeUrl =
+    gamme?.id === address.gammeId
+      ? buildGammeUrl(gamme.alias, gamme.id)
+      : undefined;
+  if (gammeUrl) {
+    logger.log(`🔄 [301] Ancienne fiche produit: ${pathname} → ${gammeUrl}`);
+    return redirectWithinSite(documentUrl, gammeUrl);
+  }
+
+  logger.log(`🚫 [410] Ancienne fiche produit sans page: ${pathname}`);
+  throw new Response(null, {
+    status: 410,
+    headers: {
+      "X-Robots-Tag": "noindex, follow",
+      "Cache-Control": "public, max-age=600, stale-while-revalidate=3600",
+    },
+  });
+}
+
+// ====================================
 // 📡 LOADER FUNCTION
 // ====================================
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
+export const loader = async ({
+  request,
+  params,
+  url: documentUrl,
+}: LoaderFunctionArgs) => {
+  const legacyAddress = readLegacyPiecesAddress(params["*"] ?? "");
+  if (legacyAddress) {
+    const response = await resolveLegacyPiecesAddress(
+      legacyAddress,
+      documentUrl,
+    );
+    if (response) return response;
+  }
+
   const url = new URL(request.url);
   const legacyUrl = url.pathname;
   // Get base URL from request origin (server-side only)
@@ -170,8 +351,16 @@ export function headers({
 }) {
   const robotsTag =
     errorHeaders?.get("X-Robots-Tag") || loaderHeaders.get("X-Robots-Tag");
-
-  return robotsTag ? { "X-Robots-Tag": robotsTag } : {};
+  const headers: Record<string, string> = robotsTag
+    ? { "X-Robots-Tag": robotsTag }
+    : {};
+  // Réponses d'erreur du loader (503 de panne, 410) : leur politique de cache
+  // et leur délai de nouvel essai doivent atteindre le client.
+  for (const name of ["Cache-Control", "Retry-After"]) {
+    const value = errorHeaders?.get(name);
+    if (value) headers[name] = value;
+  }
+  return headers;
 }
 
 // ====================================

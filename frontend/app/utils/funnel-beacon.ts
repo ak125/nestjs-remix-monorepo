@@ -9,7 +9,11 @@
  *
  * Le `session_id` (localStorage) stitche les marches du funnel pour un visiteur.
  */
-import type { FunnelEventInput } from "@repo/seo-types";
+import { type FunnelEventInput } from "@repo/seo-types";
+import {
+  reduceToOriginAndPath,
+  stripQueryAndFragment,
+} from "~/utils/analytics-sanitize";
 import { safeLocalStorage } from "~/utils/safe-storage";
 
 const ENDPOINT = "/api/seo/funnel/event";
@@ -83,7 +87,11 @@ const SELF_HOST_SUFFIX = "automecanik.com";
  *   un drop "organic" futur, vérifie d'abord si du trafic est migré vers
  *   surface "other" (Brave/Perplexity/ChatGPT referral, Google Discover).
  */
-export function classifyReferrer(): "direct" | "internal" | "organic" | "other" {
+export function classifyReferrer():
+  | "direct"
+  | "internal"
+  | "organic"
+  | "other" {
   if (typeof window === "undefined") return "direct";
   const ref = document.referrer ?? "";
   if (!ref) return "direct";
@@ -103,15 +111,23 @@ export function classifyReferrer(): "direct" | "internal" | "organic" | "other" 
 }
 
 /**
- * Envoie un event funnel. No-op côté serveur. `entity_url` par défaut =
- * URL courante. Ne lève jamais.
+ * Envoie un event funnel. No-op côté serveur. `entity_url` (fourni, ou page
+ * courante par défaut) est réduit à origine + chemin ; `payload.source_url`
+ * reste un chemin, sans query string ni fragment. Ne lève jamais.
  */
 export function emitFunnel(input: FunnelEventInput): void {
   if (typeof window === "undefined") return;
   try {
+    const payload: Record<string, unknown> = { ...input.payload };
+    if (typeof payload.source_url === "string") {
+      payload.source_url = stripQueryAndFragment(payload.source_url);
+    }
     const body = JSON.stringify({
       ...input,
-      entity_url: input.entity_url ?? window.location.href,
+      entity_url: reduceToOriginAndPath(
+        input.entity_url ?? window.location.href,
+      ),
+      payload,
     });
     if (typeof window.navigator?.sendBeacon === "function") {
       const blob = new Blob([body], { type: "application/json" });

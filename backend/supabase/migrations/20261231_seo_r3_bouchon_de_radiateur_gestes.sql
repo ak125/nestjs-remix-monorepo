@@ -1,0 +1,48 @@
+-- =============================================================================
+-- Migration : Bouchon de radiateur, page conseils R3, gestes près d'organes chauds, mobiles ou sous pression
+-- Date      : 2026-12-31
+-- Scope     : public.__seo_gamme_conseil, gamme 548, 1 ligne(s), colonne sgc_content.
+--             Seules les phrases listées changent. Aucun DDL, aucun DELETE, aucun titre, aucune adresse.
+-- =============================================================================
+-- POURQUOI : gestes dangereux dans le texte en ligne : main ou visage près d'organes chauds, mobiles ou sous pression, contrôle sous la voiture, circuit ouvert sans contrôle de la pression.
+-- RETOUR : 20261231_seo_r3_bouchon_de_radiateur_gestes.down.sql, à la main.
+-- GARDE : empreinte md5 du texte avant et après. Déjà corrigé : rien à faire. Autre état : erreur, rien n'est écrit.
+
+DO $sec_bouchon_de_radiateur_gestes$
+DECLARE
+  v_total constant integer := 1;
+  v_avant integer;
+  v_apres integer;
+  v_texte text;
+  r record;
+  p record;
+BEGIN
+  CREATE TEMP TABLE sec_bouchon_de_radiateur_gestes (id text, section text, md5_avant text, md5_apres text, rang integer, avant text, apres text) ON COMMIT DROP;
+  INSERT INTO sec_bouchon_de_radiateur_gestes (id, section, md5_avant, md5_apres, rang, avant, apres) VALUES
+    ('conseil-548-S6', 'S6', '436a822a913681bd7b3c4a6946009fbd', '2f9bf646fe7d69c06d302c1c5cf6826e', 1,
+     $sec_txt$<li><strong>Vérification des durits sous pression</strong> : palper doucement (avec protection) les durits supérieure et inférieure du radiateur pendant la chauffe. Les durits correctement gonflées mais sans être excessivement rigides confirment que la pression est dans la plage normale.</li>$sec_txt$,
+     $sec_txt$<li><strong>Contrôle de la pression</strong> : ne palpez pas les durites en chauffe. Faites contrôler la pression avec l'outil adapté.</li>$sec_txt$);
+  SELECT count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_avant), count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_apres)
+    INTO v_avant, v_apres
+    FROM (SELECT DISTINCT id, section, md5_avant, md5_apres FROM sec_bouchon_de_radiateur_gestes) t
+    JOIN public.__seo_gamme_conseil c ON c.sgc_id::text = t.id AND c.sgc_pg_id::text = '548' AND c.sgc_section_type::text = t.section;
+  IF v_apres = v_total THEN
+    RAISE NOTICE 'sec_bouchon_de_radiateur_gestes : déjà fait, rien à écrire';
+    RETURN;
+  END IF;
+  IF v_avant <> v_total THEN
+    RAISE EXCEPTION 'sec_bouchon_de_radiateur_gestes : % ligne(s) sur % au texte attendu ; rien n''est écrit', v_avant, v_total;
+  END IF;
+  FOR r IN SELECT DISTINCT id, section, md5_avant, md5_apres FROM sec_bouchon_de_radiateur_gestes LOOP
+    SELECT c.sgc_content INTO STRICT v_texte FROM public.__seo_gamme_conseil c
+      WHERE c.sgc_id::text = r.id AND c.sgc_pg_id::text = '548' AND md5(c.sgc_content) = r.md5_avant FOR UPDATE;
+    FOR p IN SELECT avant, apres FROM sec_bouchon_de_radiateur_gestes WHERE id = r.id ORDER BY rang LOOP
+      v_texte := replace(v_texte, p.avant, p.apres);
+    END LOOP;
+    IF md5(v_texte) <> r.md5_apres THEN
+      RAISE EXCEPTION 'sec_bouchon_de_radiateur_gestes : empreinte finale inattendue pour la ligne % ; rien n''est écrit', r.id;
+    END IF;
+    UPDATE public.__seo_gamme_conseil SET sgc_content = v_texte WHERE sgc_id::text = r.id AND sgc_pg_id::text = '548';
+  END LOOP;
+END
+$sec_bouchon_de_radiateur_gestes$;

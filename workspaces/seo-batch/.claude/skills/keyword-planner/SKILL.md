@@ -23,7 +23,7 @@ argument-hint: "<pg_alias ou vehicle_slug> [--r1|--r3|--r5|--r6|--r8|--all] [--b
 
 ### Étape 0a — Détection automatique gamme / véhicule
 
-**Même logique que `/rag-check`** :
+**Détection** :
 1. Lire `/opt/automecanik/rag/knowledge/gammes/{input}.md` — si existe → **MODE GAMME**
 2. Sinon lire `/opt/automecanik/rag/knowledge/vehicles/{input}.md` — si existe → **MODE VÉHICULE**
 3. Sinon chercher en DB (`pieces_gamme` ou `auto_modele`)

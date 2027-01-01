@@ -27,6 +27,7 @@ import { Card, CardContent } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { ScrollArea, ScrollBar } from "~/components/ui/scroll-area";
+import { SITE_CONFIG } from "~/config/site";
 import { getFamilyTheme } from "~/utils/family-theme";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
@@ -48,6 +49,8 @@ interface ReferenceItem {
     name: string | null;
     url: string | null;
   };
+  /** Lien servi (mandat ER) : présent drapeau R4 allumé, page conseils si redirigée. */
+  href?: string | null;
 }
 
 // Gamme color: delegue a la source unique getFamilyTheme()
@@ -147,7 +150,7 @@ function SchemaJsonLd({ references }: { references: ReferenceItem[] }) {
     hasDefinedTerm: references.slice(0, 20).map((ref) => ({
       "@type": "DefinedTerm",
       name: ref.title.replace(/ : Définition.*$/, ""),
-      url: absUrl(`/reference-auto/${ref.slug}`),
+      url: absUrl(ref.href ?? `/reference-auto/${ref.slug}`),
     })),
   };
 
@@ -429,7 +432,7 @@ export default function ReferenceIndexPage() {
                       return (
                         <Link
                           key={ref.slug}
-                          to={`/reference-auto/${ref.slug}`}
+                          to={ref.href ?? `/reference-auto/${ref.slug}`}
                           className="group"
                         >
                           <Card
@@ -482,9 +485,8 @@ export default function ReferenceIndexPage() {
                   Besoin d'une pièce pour votre véhicule ?
                 </h2>
                 <p className="text-white/70 max-w-lg">
-                  Consultez notre catalogue de plus de 500 000 pièces
-                  automobiles pour trouver les pièces compatibles avec votre
-                  véhicule.
+                  {SITE_CONFIG.catalog.partsForSale} : trouvez celles qui sont
+                  compatibles avec votre véhicule.
                 </p>
               </div>
               <Link to="/#catalogue">

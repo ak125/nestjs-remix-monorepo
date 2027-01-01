@@ -2,8 +2,8 @@
 #
 # rotate-log.sh — bound the size of log.md by archiving old entries.
 #
-# log.md is append-only (see stop-log-session-suggest.sh + the session-log
-# skill). Without rotation it grows without limit, which makes the
+# log.md is append-only (see stop-log-session-suggest.sh; the session-log
+# skill was removed on 2026-12-11). Without rotation it grows without limit, which makes the
 # start-of-session read (CLAUDE.md → `tail -n 80 log.md`) cheap but the file
 # itself unbounded, and any full read expensive. This script keeps the live
 # file small while preserving full history in a yearly archive.

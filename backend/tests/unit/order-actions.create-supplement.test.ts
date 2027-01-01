@@ -46,7 +46,6 @@ function makeController() {
   const mailService = {
     sendOrderConfirmation: jest.fn(),
     sendPaymentReminder: jest.fn(),
-    sendCancellationEmail: jest.fn(),
   };
   const ordersService = {
     createSupplementOrder: jest.fn().mockResolvedValue(RESULT),
@@ -55,6 +54,9 @@ function makeController() {
     orderActionsService as never,
     mailService as never,
     ordersService as never,
+    {} as never, // lineSupplier — hors du chemin du supplément
+    {} as never, // supplierOrderPreparation — hors du chemin du supplément
+    { isEnabled: () => false } as never, // facturation éteinte
   );
   return { controller, ordersService, mailService };
 }

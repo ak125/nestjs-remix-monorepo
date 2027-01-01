@@ -5,6 +5,11 @@ import { JSDOM } from "jsdom";
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 
+import {
+  reduceReferrer,
+  reduceToOriginAndPath,
+} from "../../app/utils/analytics-sanitize";
+
 // Execute the inline script shipped by Layout, not a copied bootstrap. The DOM
 // has no resource loader: gtag.js and analytics collection never leave the test.
 const source = ts.createSourceFile(
@@ -48,14 +53,20 @@ afterEach(() => {
   for (const dom of doms.splice(0)) dom.window.close();
 });
 
-function start(hasIdleCallback = true, automated = false) {
-  const dom = new JSDOM("<!doctype html><title>Pièces auto</title>", {
-    url: "https://automecanik.example/pieces?marque=renault",
+function start(
+  hasIdleCallback = true,
+  automated = false,
+  path = "/pieces?marque=renault#position",
+  title = "Pièces auto",
+) {
+  const dom = new JSDOM("<!doctype html><title></title>", {
+    url: new URL(path, "https://automecanik.example").href,
     runScripts: "outside-only",
-    referrer: "https://search.example/",
+    referrer: "https://search.example/resultats?q=origine#ancre",
   });
   doms.push(dom);
   const { window } = dom;
+  window.document.title = title;
   if (automated) {
     Object.defineProperty(window.navigator, "webdriver", { value: true });
   }
@@ -82,12 +93,40 @@ function start(hasIdleCallback = true, automated = false) {
 }
 
 describe("GA4 deferred bootstrap", () => {
+  it.each(["/search", "/search/results"])(
+    "keeps the search text out of config on %s without changing the browser title",
+    (path) => {
+      const title = "Recherche: IZ-prive | 2 résultats";
+      const { window, commands } = start(
+        true,
+        false,
+        path + "?q=IZ-prive",
+        title,
+      );
+      const config = commands().find(([command]) => command === "config");
+      expect(config?.[2]).toMatchObject({ page_title: "Recherche" });
+      expect(JSON.stringify(commands())).not.toContain("IZ-prive");
+      expect(window.document.title).toBe(title);
+    },
+  );
+
+  it("removes queries and fragments before the initial configuration is queued", () => {
+    const { commands } = start();
+    const config = commands().find(([command]) => command === "config");
+    expect(config?.[2]).toMatchObject({
+      page_title: "Pièces auto",
+      page_location: "https://automecanik.example/pieces",
+      page_referrer: "https://search.example/resultats",
+      send_page_view: false,
+    });
+  });
+
   it.each([true, false])(
     "configures the destination before a page view queued ahead of the script (idle=%s)",
     (idle) => {
       const { window, commands } = start(idle);
       window.gtag("event", "page_view", {
-        page_location: window.location.href,
+        page_location: window.location.origin + window.location.pathname,
         page_title: window.document.title,
       });
       const queue = commands();
@@ -166,27 +205,53 @@ describe("GA4 deferred bootstrap", () => {
   });
 });
 
+function startNavigation() {
+  const { window, commands, flush } = start();
+  const prevUrlRef = { current: "" };
+  const visit = (url: string, title: string) => {
+    window.history.pushState({}, "", url);
+    window.document.title = title;
+    runInNewContext(pageViewEffect, {
+      window,
+      document: window.document,
+      URL: window.URL,
+      reduceToOriginAndPath,
+      reduceReferrer,
+      location: {
+        pathname: window.location.pathname,
+        search: window.location.search,
+      },
+      navigation: { state: "idle" },
+      prevUrlRef,
+    });
+  };
+  return { visit, commands, flush };
+}
+
 describe("SPA page view attribution", () => {
-  it("preserves each committed page and its referrer when idle callbacks run after another navigation", () => {
-    const { window, commands, flush } = start();
-    const prevUrlRef = { current: "" };
-    const visit = (url: string, title: string) => {
-      window.history.pushState({}, "", url);
-      window.document.title = title;
-      runInNewContext(pageViewEffect, {
-        window,
-        document: window.document,
-        URL: window.URL,
-        location: {
-          pathname: window.location.pathname,
-          search: window.location.search,
-        },
-        navigation: { state: "idle" },
-        prevUrlRef,
-      });
-    };
-    visit("/pieces?marque=renault", "Catalogue Renault");
+  it("protects search titles across rapid navigation and retains ordinary titles", () => {
+    const { visit, commands, flush } = startNavigation();
+    visit("/search?q=IZ-prive", "Résultats pour IZ-prive");
+    visit("/search/results?q=IZ-prive", "Recherche: IZ-prive | 2 résultats");
+    visit("/pieces", "Recherche: IZ-prive | 2 résultats");
     visit("/blog", "Conseils auto");
+    flush();
+    const titles = commands()
+      .filter(([command, name]) => command === "event" && name === "page_view")
+      .map(([, , params]) => (params as { page_title: string }).page_title);
+    expect(titles).toEqual([
+      "Recherche",
+      "Recherche",
+      "Recherche",
+      "Conseils auto",
+    ]);
+    expect(JSON.stringify(commands())).not.toContain("IZ-prive");
+  });
+
+  it("preserves each committed page and its referrer when idle callbacks run after another navigation", () => {
+    const { visit, commands, flush } = startNavigation();
+    visit("/pieces?marque=renault", "Catalogue Renault");
+    visit("/blog?utm_source=test#ancre", "Conseils auto");
     flush();
     expect(
       commands()
@@ -196,25 +261,36 @@ describe("SPA page view attribution", () => {
         .map(([, , params]) => params),
     ).toEqual([
       {
-        page_path: "/pieces?marque=renault",
+        page_path: "/pieces",
         page_title: "Catalogue Renault",
-        page_location: "https://automecanik.example/pieces?marque=renault",
-        page_referrer: "https://search.example/",
+        page_location: "https://automecanik.example/pieces",
+        page_referrer: "https://search.example/resultats",
       },
       {
         page_path: "/blog",
         page_title: "Conseils auto",
         page_location: "https://automecanik.example/blog",
-        page_referrer: "https://automecanik.example/pieces?marque=renault",
+        page_referrer: "https://automecanik.example/pieces",
       },
     ]);
-    visit("/blog", "Conseils auto");
+    visit("/blog?utm_source=test#ancre", "Conseils auto");
     flush();
     expect(
       commands().filter(
         ([command, name]) => command === "event" && name === "page_view",
       ),
     ).toHaveLength(2);
+    visit("/blog?utm_source=autre", "Conseils auto");
+    flush();
+    const views = commands().filter(
+      ([command, action]) => command === "event" && action === "page_view",
+    );
+    expect(views).toHaveLength(3);
+    expect(views[2]?.[2]).toMatchObject({
+      page_path: "/blog",
+      page_location: "https://automecanik.example/blog",
+      page_referrer: "https://automecanik.example/blog",
+    });
     visit("/pieces?marque=renault", "Catalogue Renault");
     flush();
     expect(
@@ -224,9 +300,9 @@ describe("SPA page view attribution", () => {
         )
         .slice(-1)[0]?.[2],
     ).toEqual({
-      page_path: "/pieces?marque=renault",
+      page_path: "/pieces",
       page_title: "Catalogue Renault",
-      page_location: "https://automecanik.example/pieces?marque=renault",
+      page_location: "https://automecanik.example/pieces",
       page_referrer: "https://automecanik.example/blog",
     });
   });

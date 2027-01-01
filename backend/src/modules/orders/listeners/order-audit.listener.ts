@@ -8,8 +8,10 @@ import {
   type OrderShippedEvent,
   type OrderDeliveredEvent,
   type OrderCancelledEvent,
+  type OrderCaptureStateRecordedEvent,
   type OrderRefundedEvent,
   type OrderLineStatusChangedEvent,
+  type OrderLineSupplierConfirmedEvent,
 } from '../events/order.events';
 
 @Injectable()
@@ -117,7 +119,27 @@ export class OrderAuditListener extends SupabaseBaseService {
       event.orderId,
       event.changedBy,
       undefined,
-      { reason: event.reason },
+      { reason: event.reason, origin: event.origin },
+      undefined,
+      event.correlationId,
+    );
+  }
+
+  @OnEvent(ORDER_EVENTS.CAPTURE_STATE_RECORDED)
+  async onCaptureStateRecorded(event: OrderCaptureStateRecordedEvent) {
+    await this.log(
+      'capture_state_recorded',
+      'order',
+      event.orderId,
+      event.changedBy,
+      { previous: event.previous },
+      {
+        state: event.state,
+        checkedAt: event.timestamp,
+        refundedAmountCents: event.refundedAmountCents,
+        origin: event.origin,
+        reason: event.reason,
+      },
       undefined,
       event.correlationId,
     );
@@ -147,6 +169,26 @@ export class OrderAuditListener extends SupabaseBaseService {
       { status: event.previousStatus },
       { status: event.newStatus },
       { orderId: event.orderId, comment: event.comment },
+      event.correlationId,
+    );
+  }
+
+  @OnEvent(ORDER_EVENTS.LINE_SUPPLIER_CONFIRMED)
+  async onLineSupplierConfirmed(event: OrderLineSupplierConfirmedEvent) {
+    await this.log(
+      'line_supplier_confirmed',
+      'order_line',
+      event.lineId,
+      event.confirmedBy,
+      undefined,
+      {
+        splId: event.splId,
+        supplierName: event.supplierName,
+        unitPurchaseHt: event.unitPurchaseHt,
+        quantity: event.quantity,
+        purchaseHt: event.purchaseHt,
+      },
+      { orderId: event.orderId, pieceId: event.pieceId, decision: 50 },
       event.correlationId,
     );
   }

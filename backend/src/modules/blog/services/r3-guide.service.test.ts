@@ -22,17 +22,25 @@ import { BlogArticleDataService } from './blog-article-data.service';
 import { BlogSeoService } from './blog-seo.service';
 import { BlogArticleRelationService } from './blog-article-relation.service';
 import { InternalLinkingService } from '../../seo/internal-linking.service';
-import { R3ProjectionDecisionService } from './r3-projection-decision.service';
+import {
+  R3ProjectionDecisionService,
+  type R3SheetDates,
+} from './r3-projection-decision.service';
 import { R3GuideService } from './r3-guide.service';
 import {
   mapR3Projection,
   R3_MAPPER_ROLE,
 } from '@modules/seo-projection/projection-r3.mapper';
-import type { ProjectionEnvelope } from '@modules/seo-projection/seo-projection-reader.service';
+import type {
+  ProjectionEnvelope,
+  SeoProjectionReaderService,
+} from '@modules/seo-projection/seo-projection-reader.service';
+import type { FeatureFlagsService } from '@config/feature-flags.service';
 import {
   R6GuideLinkPolicyService,
   type R6GuideLinkSnapshot,
 } from '../../seo/services/r6-guide-link-policy.service';
+import { R4_CONSOLIDATION_OFF, R4ConsolidationPolicyService } from '../../seo';
 
 interface CacheEntry {
   value: unknown;
@@ -133,11 +141,17 @@ function makeMocks() {
   const projectionDecision = {
     isTargeted: jest.fn().mockReturnValue(false),
     decide: jest.fn(),
+    withdraw: jest.fn(),
   };
   // Par défaut : drapeau R6 éteint, guide de la gamme publié.
   const guideLinkPolicy = {
     cacheKeySegment: jest.fn().mockReturnValue('r6c0'),
     getSnapshot: jest.fn().mockResolvedValue(guideLinkSnapshot(false)),
+  };
+  // Par défaut : drapeau R4 éteint (mandat ER), segment de clé inchangé.
+  const r4Consolidation = {
+    cacheKeySegment: jest.fn((base: string) => base),
+    getSnapshot: jest.fn().mockResolvedValue(R4_CONSOLIDATION_OFF),
   };
   return {
     dataService,
@@ -146,6 +160,7 @@ function makeMocks() {
     internalLinkingService,
     projectionDecision,
     guideLinkPolicy,
+    r4Consolidation,
   };
 }
 
@@ -160,6 +175,7 @@ async function buildService(): Promise<{
   relationService: ReturnType<typeof makeMocks>['relationService'];
   projectionDecision: ReturnType<typeof makeMocks>['projectionDecision'];
   guideLinkPolicy: ReturnType<typeof makeMocks>['guideLinkPolicy'];
+  r4Consolidation: ReturnType<typeof makeMocks>['r4Consolidation'];
 }> {
   const cache = new InMemoryCacheServiceStub();
   const mocks = makeMocks();
@@ -180,6 +196,10 @@ async function buildService(): Promise<{
         useValue: mocks.projectionDecision,
       },
       { provide: R6GuideLinkPolicyService, useValue: mocks.guideLinkPolicy },
+      {
+        provide: R4ConsolidationPolicyService,
+        useValue: mocks.r4Consolidation,
+      },
     ],
   }).compile();
 
@@ -193,6 +213,7 @@ async function buildService(): Promise<{
     relationService: mocks.relationService,
     projectionDecision: mocks.projectionDecision,
     guideLinkPolicy: mocks.guideLinkPolicy,
+    r4Consolidation: mocks.r4Consolidation,
   };
 }
 
@@ -221,7 +242,7 @@ describe('R3GuideService — cache + single-flight + invalidation (PR-A)', () =>
       const result = await service.getR3GuidePayload('inconnu');
 
       expect(result).toBeNull();
-      expect(await cache.get('r3-guide:v3:r6c0:inconnu')).toBeNull();
+      expect(await cache.get('r3-guide:v5:r6c0:inconnu')).toBeNull();
     });
   });
 
@@ -372,14 +393,14 @@ describe('R3GuideService — cache + single-flight + invalidation (PR-A)', () =>
 });
 
 /** Slots d'une décision prête, produits par le VRAI mapper (jamais un DTO fabriqué à la main). */
-function readySlots(extra: Array<[string, string]> = []) {
+function readySlots(extra: Array<[string, string, string?]> = []) {
   const blocks = [
     ['function', 'Le récepteur transmet la pression.'],
     ['maintenance_interval', 'Contrôler à chaque vidange du liquide.'],
     ['failure_symptoms', 'Pédale molle ou qui reste au plancher.'],
     ...extra,
-  ].map(([section, content_md]) => ({
-    role: R3_MAPPER_ROLE,
+  ].map(([section, content_md, role = R3_MAPPER_ROLE]) => ({
+    role,
     content: {
       content_md,
       source_ids: ['raw:web/x.md'],
@@ -399,8 +420,12 @@ function readySlots(extra: Array<[string, string]> = []) {
   return result.slots;
 }
 
-function readyDecision(slots = readySlots()) {
+function readyDecision(
+  slots = readySlots(),
+  sheetDates: R3SheetDates = { updatedAt: null, reviewedAt: null },
+) {
   return {
+    sheetDates,
     entityKey: `gamme:${PG_ALIAS}`,
     projectionRole: 'R3_CONSEILS' as const,
     projectionStatus: 'READY_FOR_RENDER' as const,
@@ -442,6 +467,45 @@ const LEGACY_CONSEIL = [
 
 describe('R3GuideService — canary projection (ADR-106)', () => {
   const TARGETED_DECISION = readyDecision();
+
+  it('garde le guide entier, la FAQ et l’extrait quand le corps régresse', async () => {
+    const actual = await buildService();
+    const reference = await buildService();
+    const sections = [
+      ...LEGACY_CONSEIL,
+      {
+        ...LEGACY_CONSEIL[1],
+        sectionType: 'S8',
+        title: 'FAQ',
+        order: 8,
+        content:
+          '<h3>Question conservée ?</h3><p>Réponse et précaution conservées.</p>',
+      },
+    ];
+    actual.seoService.getGammeConseil.mockResolvedValue(sections);
+    reference.seoService.getGammeConseil.mockResolvedValue(sections);
+    actual.projectionDecision.isTargeted.mockReturnValue(true);
+    actual.projectionDecision.decide.mockResolvedValue({
+      ...TARGETED_DECISION,
+      projectionStatus: 'FALLBACK',
+      servedBodySource: 'legacy',
+      fallbackReason: 'BODY_REGRESSION',
+      slots: null,
+    });
+    const result = await actual.service.getR3GuidePayload(PG_ALIAS);
+    expect(actual.projectionDecision.decide).toHaveBeenCalledWith(
+      PG_ALIAS,
+      ['S1', 'S2', 'S8'],
+      PG_ID,
+    );
+    expect(result?.projectionMeta?.fallbackReason).toBe('BODY_REGRESSION');
+    expect(result?.bodySections.at(-1)?.html).toContain(
+      'Réponse et précaution conservées',
+    );
+    expect({ ...result, projectionMeta: undefined }).toEqual(
+      await reference.service.getR3GuidePayload(PG_ALIAS),
+    );
+  });
 
   it('hors canary : aucune décision projetée, aucun appel à decide(), payload legacy intact', async () => {
     const { service, projectionDecision } = await buildService();
@@ -498,8 +562,31 @@ describe('R3GuideService — canary projection (ADR-106)', () => {
       projectionStatus: 'READY_FOR_RENDER',
       servedBodySource: 'projection',
       fallbackReason: null,
-      mappedCount: 2,
+      mappedCount: 3,
       invalidCount: 0,
+    });
+  });
+
+  it('dates : celles de la fiche si elle est servie, aucune sur l’ancien texte', async () => {
+    const { service, projectionDecision } = await buildService();
+    const old = await service.getR3GuidePayload(PG_ALIAS);
+    expect(old?.page).not.toHaveProperty('sheetDates');
+
+    projectionDecision.isTargeted.mockReturnValue(true);
+    const dated = { updatedAt: '2026-12-24', reviewedAt: null };
+    projectionDecision.decide.mockResolvedValue(
+      readyDecision(readySlots(), dated),
+    );
+    expect((await service.getR3GuidePayload(PG_ALIAS))?.page).toMatchObject({
+      publishedAt: old?.page.publishedAt,
+      updatedAt: '2026-12-24',
+      sheetDates: dated,
+    });
+
+    projectionDecision.decide.mockResolvedValue(readyDecision());
+    expect((await service.getR3GuidePayload(PG_ALIAS))?.page).toMatchObject({
+      updatedAt: old?.page.updatedAt,
+      sheetDates: { updatedAt: null, reviewedAt: null },
     });
   });
 
@@ -524,15 +611,219 @@ describe('R3GuideService — canary projection (ADR-106)', () => {
       },
     ]);
     expect(payload?.bodySections.map((s) => [s.sectionType, s.html])).toEqual([
-      [
-        'S2',
-        '<p>Contrôler à chaque vidange du liquide.</p><p>Pédale molle ou qui reste au plancher.</p>',
-      ],
+      ['S2', '<p>Contrôler à chaque vidange du liquide.</p>'],
+      ['S2_DIAG', '<p>Pédale molle ou qui reste au plancher.</p>'],
     ]);
     expect(payload?.metaSections).toEqual([]);
     expect(payload?.page.sourceType).toBe('conseil');
     expect(JSON.stringify(payload)).not.toMatch(/LEGACY_|rag:\/\//);
     expect(internalLinkingService.processLinkGamme).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'gammes trouvées : nom et adresse du catalogue, alias inconnu non affiché',
+      '<ul><li><a href="/pieces/filtre-a-air-8.html">Filtre à air</a></li><li><span data-gamme-link="unresolved"></span></li></ul>',
+      '<ul><li><a href="/pieces/filtre-a-air-8.html">Filtre à air</a></li></ul>',
+    ],
+    [
+      'aucune gamme trouvée : section non servie',
+      '<ul><li><span data-gamme-link="unresolved"></span></li></ul>',
+      undefined,
+    ],
+  ])('pièces liées projetées, %s', async (_, resolved, served) => {
+    const { service, internalLinkingService, projectionDecision } =
+      await buildService();
+    internalLinkingService.resolveGammeAliasLinks.mockResolvedValue(resolved);
+    projectionDecision.isTargeted.mockReturnValue(true);
+    projectionDecision.decide.mockResolvedValue(
+      readyDecision(
+        readySlots([
+          ['related', 'Pièces liées : filtre-a-air, inconnue.', 'R4_REFERENCE'],
+        ]),
+      ),
+    );
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(internalLinkingService.resolveGammeAliasLinks).toHaveBeenCalledWith(
+      '<ul><li><a href="/pieces/filtre-a-air"></a></li><li><a href="/pieces/inconnue"></a></li></ul>',
+    );
+    expect(
+      payload?.bodySections.find((s) => s.sectionType === 'S7')?.html,
+    ).toBe(served);
+  });
+
+  describe('page entière (décision du 23 déc. 2026) : la fiche ou l’ancien texte, jamais les deux', () => {
+    const OLD = ['S1', 'S2', 'S3', 'S4_DEPOSE', 'S5', 'S7', 'S_GARAGE'];
+    const FICHE: Array<[string, string, string?]> = [
+      ['before_replacement', '- Clé'],
+      ['pre_install_checks', '- Référence'],
+      ['removal_procedure', '1. Déposer.'],
+      ['installation_procedure', '1. Poser.'],
+      ['post_install_checks', '- Fuite'],
+      ['common_mistakes', '- **Oubli** : fuite → contrôler'],
+      ['professional_help', '- Doute'],
+      ['faq', '## Quand ?\n\nÀ la vidange.'],
+      ['related', 'Pièces liées : filtre-a-air.', 'R4_REFERENCE'],
+    ];
+
+    /** Le VRAI service de décision, branché sur la page : seules les lectures sont simulées. */
+    async function render(
+      blocks: Array<[string, string, string?]>,
+      old: string[],
+      links = '<ul><li><a href="/pieces/filtre-a-air-8.html">Filtre à air</a></li></ul>',
+    ) {
+      const built = await buildService();
+      built.seoService.getGammeConseil.mockResolvedValue(
+        [...old, 'META'].map((sectionType, order) => ({
+          ...LEGACY_CONSEIL[1],
+          title: `Ancien titre ${sectionType}`,
+          content: `<p>LEGACY_${sectionType}</p>`,
+          sectionType,
+          order,
+        })),
+      );
+      built.internalLinkingService.resolveGammeAliasLinks.mockResolvedValue(
+        links,
+      );
+      const envelope = {
+        entity_id: `gamme:${PG_ALIAS}`,
+        entity_type: 'gamme',
+        slug: PG_ALIAS,
+        facts: [{ key: 'pg_id', value: PG_ID }],
+      };
+      const reader = {
+        readActiveProjection: async (_key: string, wanted: string) => ({
+          envelope: {
+            ...envelope,
+            blocks: blocks
+              .filter(([, , role = R3_MAPPER_ROLE]) => role === wanted)
+              .map(([section, content_md]) => ({
+                role: wanted,
+                content: {
+                  content_md,
+                  source_ids: ['raw:web/x.md'],
+                  truth_level: 'sourced',
+                  section,
+                  usefulness_target: null,
+                },
+              })),
+          },
+          degradeReason: null,
+        }),
+      };
+      const real = new R3ProjectionDecisionService(
+        reader as unknown as SeoProjectionReaderService,
+        {
+          seoProjectionReadV1: true,
+          seoProjectionReadCanary: [`R3_CONSEILS@gamme:${PG_ALIAS}`],
+        } as unknown as FeatureFlagsService,
+      );
+      built.projectionDecision.isTargeted.mockReturnValue(true);
+      built.projectionDecision.decide.mockImplementation(
+        (...args: Parameters<typeof real.decide>) => real.decide(...args),
+      );
+      built.projectionDecision.withdraw.mockImplementation(
+        (...args: Parameters<typeof real.withdraw>) => real.withdraw(...args),
+      );
+      return built.service.getR3GuidePayload(PG_ALIAS);
+    }
+
+    const REQUIRED: Array<[string, string, string?]> = [
+      ['function', 'Rôle.'],
+      ['maintenance_interval', 'Intervalle.'],
+      ['failure_symptoms', 'Symptômes.'],
+    ];
+
+    it('fiche complète : les onze blocs viennent de la fiche, aucun de l’ancien texte', async () => {
+      const page = await render([...REQUIRED, ...FICHE], OLD);
+
+      expect(page?.projectionMeta?.servedBodySource).toBe('projection');
+      expect(page?.s1Sections.map((s) => s.title)).toEqual([
+        'Rôle de la pièce',
+        'Avant de remplacer',
+      ]);
+      expect(page?.bodySections.map((s) => s.sectionType)).toEqual([
+        'S2',
+        'S3',
+        'S4_DEPOSE',
+        'S4_REPOSE',
+        'S6',
+        'S5',
+        'S_GARAGE',
+        'S2_DIAG',
+        'S7',
+        'S8',
+      ]);
+      expect(JSON.stringify(page)).not.toMatch(/LEGACY_|Ancien titre/);
+    });
+
+    it.each([
+      ['section obligatoire absente', REQUIRED.slice(1), OLD, undefined],
+      [
+        'ancienne section non couverte',
+        [...REQUIRED, ...FICHE.filter(([s]) => s !== 'common_mistakes')],
+        OLD,
+        undefined,
+      ],
+      [
+        'FAQ actuelle, même si la fiche en a une',
+        [...REQUIRED, ...FICHE],
+        [...OLD, 'S8'],
+        undefined,
+      ],
+      [
+        'pièces liées sans aucune page de gamme',
+        [...REQUIRED, ...FICHE],
+        OLD,
+        '<ul><li><span data-gamme-link="unresolved"></span></li></ul>',
+      ],
+    ])(
+      'fiche incomplète, %s : tout l’ancien texte, aucun bloc de la fiche',
+      async (_, blocks, old, links) => {
+        const page = await render(blocks, old, links);
+
+        expect(page?.projectionMeta?.servedBodySource).toBe('legacy');
+        expect(page?.projectionMeta?.fallbackReason).toMatch(
+          /MAPPER_INCOMPLETE|BODY_REGRESSION/,
+        );
+        const served = [...page!.s1Sections, ...page!.bodySections];
+        expect(served.map((s) => s.sectionType).sort()).toEqual(
+          [...old].sort(),
+        );
+        expect(served.map((s) => s.title)).toEqual(
+          served.map((s) => `Ancien titre ${s.sectionType}`),
+        );
+      },
+    );
+  });
+
+  it('erreurs et alerte projetées : aucun niveau de sécurité, image S1 posée une seule fois', async () => {
+    const { service, seoService, projectionDecision } = await buildService();
+    seoService.getApprovedImages.mockResolvedValue([
+      { sectionId: 'S1', src: '/s1.webp', alt: 'a', caption: null },
+    ]);
+    projectionDecision.isTargeted.mockReturnValue(true);
+    projectionDecision.decide.mockResolvedValue(
+      readyDecision(
+        readySlots([
+          ['before_replacement', '- Clé'],
+          ['removal_procedure', '1. Déposer.'],
+          ['common_mistakes', '- **Oubli** : fuite → contrôler'],
+          ['safety_warnings', 'Risque de brûlure.'],
+        ]),
+      ),
+    );
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections.map((s) => s.sectionType)).toContain('S5');
+    expect(payload?.page).toMatchObject({
+      difficulty: null,
+      safetyLevel: null,
+    });
+    expect(payload?.s1Sections.map((s) => !!s.image)).toEqual([true, false]);
   });
 
   it('projection prête : HEAD et blocs hors corps identiques au legacy', async () => {
@@ -580,7 +871,28 @@ describe('R3GuideService — canary projection (ADR-106)', () => {
     ]);
   });
 
-  it('projection prête : images, temps de lecture et difficulté calculés sur le corps projeté', async () => {
+  it('aucun niveau de difficulté, de durée ou de sécurité n’est déduit des sections', async () => {
+    const { service, seoService } = await buildService();
+    seoService.getGammeConseil.mockResolvedValue([
+      ...LEGACY_CONSEIL,
+      ...['S4_DEPOSE', 'S5'].map((sectionType) => ({
+        ...LEGACY_CONSEIL[1],
+        sectionType,
+        content: `<ol><li>Étape une</li><li>Étape deux</li></ol>`,
+      })),
+    ]);
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+    expect(payload?.bodySections.map((s) => s.sectionType)).toEqual(
+      expect.arrayContaining(['S4_DEPOSE', 'S5']),
+    );
+    expect(payload?.page).toMatchObject({
+      difficulty: null,
+      durationMin: null,
+      safetyLevel: null,
+    });
+  });
+
+  it('projection prête : images et temps de lecture calculés sur le corps projeté', async () => {
     const { service, seoService, projectionDecision } = await buildService();
     seoService.getApprovedImages.mockResolvedValue([
       {
@@ -611,10 +923,78 @@ describe('R3GuideService — canary projection (ADR-106)', () => {
       loading: 'eager',
     });
     expect(payload?.bodySections[0].image?.loading).toBe('lazy');
+
+    // Avec une photo en haut de page, celle du bloc Rôle attend son tour.
+    const images = await seoService.getApprovedImages.mock.results[0].value;
+    seoService.getApprovedImages.mockResolvedValue([
+      { ...images[0], sectionId: 'HERO', src: '/haut.webp' },
+      ...images,
+    ]);
+    const withHero = await service.getR3GuidePayload(PG_ALIAS);
+    expect(withHero?.s1Sections[0].image).toMatchObject({
+      src: '/s1.webp',
+      loading: 'lazy',
+    });
+
+    // Changer la section d'une ligne suffit à déplacer sa photo.
+    seoService.getApprovedImages.mockResolvedValue([
+      { ...images[0], sectionId: 'S2' },
+    ]);
+    const moved = await service.getR3GuidePayload(PG_ALIAS);
+    expect(moved?.s1Sections[0].image).toBeUndefined();
+    expect(moved?.bodySections[0].image?.src).toBe('/s1.webp');
     expect(payload?.page.readingTime).toBe(1);
     // Aucune procédure projetée : ni difficulté ni durée déduites.
     expect(payload?.page.difficulty).toBeNull();
     expect(payload?.page.durationMin).toBeNull();
+  });
+
+  it("photo du haut à mention d'IA : affichée avec sa mention, jamais image de partage", async () => {
+    const haut = {
+      sectionId: 'HERO',
+      src: '/haut.webp',
+      alt: 'a',
+      caption: null,
+      aspectRatio: '16:9',
+    };
+    const partage = { ...haut, sectionId: 'META', src: '/partage.webp' };
+    const catalogue = '/img/uploads/catalogue.webp';
+    const page = async (...images: object[]) => {
+      const { service, seoService, dataService } = await buildService();
+      seoService.getApprovedImages.mockResolvedValue(images);
+      dataService.getArticleByGamme.mockResolvedValue({
+        article: { ...articleStub, featuredImage: catalogue },
+        gammeData: gammeDataStub,
+      });
+      return (await service.getR3GuidePayload(PG_ALIAS))!.page;
+    };
+
+    const ia = await page({ ...haut, aiMention: 'generee' });
+    expect(ia.heroImage).toMatchObject({
+      src: '/haut.webp',
+      aiMention: 'generee',
+    });
+    expect(ia.featuredImage).toBe(catalogue);
+
+    expect(
+      (await page(haut, { ...partage, aiMention: 'modifiee' })).featuredImage,
+    ).toBe('/haut.webp');
+    expect((await page(haut, partage)).featuredImage).toBe('/partage.webp');
+
+    // Même fichier revenu par l'emplacement de partage, puis par l'image de l'article.
+    const marquee = { ...haut, aiMention: 'generee' };
+    expect(
+      (await page(marquee, { ...partage, src: '/haut.webp?v=2' }))
+        .featuredImage,
+    ).toBe(catalogue);
+    expect(
+      (
+        await page({
+          ...marquee,
+          src: 'https://a.test/storage/v1/object/public/uploads/catalogue.webp',
+        })
+      ).featuredImage,
+    ).toBeNull();
   });
 
   it('projection prête : la règle des liens guides (ADR-103 D5) s’applique au contenu projeté', async () => {
@@ -866,17 +1246,17 @@ describe('R3GuideService — sections META servies seulement si conformes au con
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('[r3-meta]'));
   });
 
-  it('payload filtré mis en cache sous la clé v3 (les payloads v2 servaient le JSON)', async () => {
+  it('payload filtré mis en cache sous la clé courante, pas sous la précédente', async () => {
     const { service, cache, seoService } = await buildService();
     seoService.getGammeConseil.mockResolvedValue([body, JSON_META]);
 
     await service.getR3GuidePayload(PG_ALIAS);
 
     const cached = await cache.get<{ metaSections: unknown[] }>(
-      `r3-guide:v3:r6c0:${PG_ALIAS}`,
+      `r3-guide:v5:r6c0:${PG_ALIAS}`,
     );
     expect(cached?.metaSections).toEqual([]);
-    expect(await cache.get(`r3-guide:v2:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 });
 
@@ -978,7 +1358,7 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
       await buildService();
 
     await service.getR3GuidePayload(PG_ALIAS);
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).not.toBeNull();
 
     guideLinkPolicy.cacheKeySegment.mockReturnValue('r6c1');
     guideLinkPolicy.getSnapshot.mockResolvedValue(guideLinkSnapshot(true));
@@ -986,17 +1366,274 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
 
     expect(dataService.getArticleByGamme).toHaveBeenCalledTimes(2);
     expect(flipped?.page.buyingGuideHref).toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c1:${PG_ALIAS}`)).not.toBeNull();
   });
 
   it('un événement article invalide la clé des deux règles', async () => {
     const { service, cache } = await buildService();
-    await cache.set(`r3-guide:v3:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
-    await cache.set(`r3-guide:v3:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v5:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v5:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
 
     await service.onArticleChanged({ pg_alias: PG_ALIAS });
 
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c1:${PG_ALIAS}`)).toBeNull();
+  });
+});
+
+/**
+ * Liens vers les pages R4 de la consolidation R4 → R3 (mandat ER) : drapeau
+ * allumé, un lien vers une page R4 redirigée vise sa page conseils, et disparaît
+ * (texte gardé) sur cette page conseils elle-même.
+ */
+describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', () => {
+  const REF = (s: string) => `/reference-auto/${s}`;
+  const CONSEILS = (a: string) => `/blog-pieces-auto/conseils/${a}`;
+  const S2 = {
+    title: 'Section S2',
+    content: `<p>Voir <a href="${REF(PG_ALIAS)}">la définition</a>, <a href="${REF('thermostat')}">le thermostat</a> et <a href="${REF('alternateur')}">l'alternateur</a>.</p>`,
+    sectionType: 'S2',
+    order: 3,
+    qualityScore: null,
+    sources: [],
+  };
+  const r4On = () => ({
+    enabled: true,
+    redirects: new Map([
+      [PG_ALIAS, CONSEILS(PG_ALIAS)],
+      ['thermostat', CONSEILS('thermostat')],
+    ]),
+    degraded: false,
+  });
+
+  it('drapeau éteint : contenu et clé de cache inchangés', async () => {
+    const { service, seoService, cache } = await buildService();
+    seoService.getGammeConseil.mockResolvedValue([S2]);
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections[0].html).toBe(S2.content);
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).not.toBeNull();
+  });
+
+  it('drapeau allumé : lien vers sa propre page R4 déplié, autre page redirigée → conseils, page non redirigée gardée', async () => {
+    const { service, seoService, r4Consolidation, cache } =
+      await buildService();
+    r4Consolidation.cacheKeySegment.mockImplementation(
+      (base: string) => `${base}.r4c1`,
+    );
+    r4Consolidation.getSnapshot.mockResolvedValue(r4On());
+    seoService.getGammeConseil.mockResolvedValue([S2]);
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections[0].html).toBe(
+      `<p>Voir la définition, <a href="${CONSEILS('thermostat')}">le thermostat</a> et <a href="${REF('alternateur')}">l'alternateur</a>.</p>`,
+    );
+    expect(await cache.get(`r3-guide:v5:r6c0.r4c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
+  });
+
+  it('drapeau allumé, garde en panne : page servie sans redirection de lien, rien en cache sous .r4c1', async () => {
+    const { service, seoService, r4Consolidation, cache } =
+      await buildService();
+    r4Consolidation.cacheKeySegment.mockImplementation(
+      (base: string) => `${base}.r4c1`,
+    );
+    r4Consolidation.getSnapshot.mockResolvedValue({
+      enabled: true,
+      redirects: new Map(),
+      degraded: true,
+    });
+    seoService.getGammeConseil.mockResolvedValue([S2]);
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections[0].html).toBe(S2.content);
+    expect(await cache.get(`r3-guide:v5:r6c0.r4c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
+  });
+
+  it('un événement article invalide aussi les clés drapeau R4 allumé', async () => {
+    const { service, cache } = await buildService();
+    for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
+      await cache.set(`r3-guide:v5:${seg}:${PG_ALIAS}`, { x: 1 }, 60);
+    }
+
+    await service.onArticleChanged({ pg_alias: PG_ALIAS });
+
+    for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
+      expect(await cache.get(`r3-guide:v5:${seg}:${PG_ALIAS}`)).toBeNull();
+    }
+  });
+
+  it('plusieurs photos sur une section : la première en grand, les autres à la suite', async () => {
+    const premiere = async (images: object[]) => {
+      const { service, seoService } = await buildService();
+      seoService.getGammeConseil.mockResolvedValue([S2]);
+      seoService.getApprovedImages.mockResolvedValue(images);
+      const payload = await service.getR3GuidePayload(PG_ALIAS);
+      return payload && { ...payload.bodySections[0], page: payload.page };
+    };
+    const sans = await premiere([]);
+    expect(sans?.sectionType).toBe('S2');
+    expect(sans).not.toHaveProperty('image');
+    const [a, b, c] = ['/a.webp', '/b.webp', '/c.webp'].map((src) => ({
+      sectionId: 'S2',
+      src,
+      alt: src,
+      caption: null,
+      credits: [
+        {
+          auteur: src,
+          source: `https://exemple.test${src}`,
+          licence: 'CC BY',
+          lien_licence: 'https://exemple.test/licence',
+          retouchee: true,
+        },
+      ],
+    }));
+
+    const one = await premiere([a]);
+    expect(one?.image?.src).toBe('/a.webp');
+    expect(one).not.toHaveProperty('moreImages');
+    // Le numéro d'étape accompagne sa photo ; sans numéro, rien n'est ajouté.
+    expect(one?.image).not.toHaveProperty('step');
+    expect((await premiere([{ ...a, step: 7 }]))?.image?.step).toBe(7);
+    const three = await premiere([a, b, c]);
+    expect(three?.image?.src).toBe('/a.webp');
+    expect(three?.page.hasImageCredits).toBe(true);
+    expect(sans?.page.hasImageCredits).toBe(false);
+    expect(three?.moreImages?.map((i) => i.src)).toEqual([
+      '/b.webp',
+      '/c.webp',
+    ]);
+  });
+
+  it('photo du haut et image de partage : deux emplacements, partage inchangé sans eux', async () => {
+    const page = async (images: object[]) => {
+      const { service, seoService } = await buildService();
+      seoService.getApprovedImages.mockResolvedValue(images);
+      return (await service.getR3GuidePayload(PG_ALIAS))?.page;
+    };
+    const hero = { sectionId: 'HERO', src: '/h.webp', alt: 'a', caption: null };
+    const share = {
+      sectionId: 'META',
+      src: '/og.webp',
+      alt: '',
+      caption: null,
+    };
+
+    expect((await page([]))?.heroImage).toBeNull();
+    expect(await page([hero])).toMatchObject({
+      featuredImage: '/h.webp',
+      heroImage: { src: '/h.webp', alt: 'a' },
+    });
+    const credit = {
+      auteur: 'Auteur',
+      source: 'https://exemple.test/photo',
+      licence: 'CC BY',
+      lien_licence: 'https://exemple.test/licence',
+      retouchee: true,
+    };
+    // L'image de partage n'est pas dans la page : elle n'y demande pas de crédit.
+    const partage = await page([
+      { ...hero, credits: [] },
+      { ...share, credits: [credit] },
+    ]);
+    expect(partage?.hasImageCredits).toBe(false);
+    const haut = await page([{ ...hero, credits: [credit] }]);
+    expect(haut?.hasImageCredits).toBe(true);
+    // Aucun nom d'auteur dans ce que la page reçoit.
+    expect(JSON.stringify(haut)).not.toContain('Auteur');
+    expect(await page([hero, share])).toMatchObject({
+      featuredImage: '/og.webp',
+      heroImage: { src: '/h.webp', alt: 'a' },
+    });
+  });
+});
+
+/**
+ * Le texte servi est celui de la base. Jusqu'au 31 déc. 2026, le rendu effaçait
+ * dix-huit expressions et les mots répétés, jusque dans les consignes de sécurité.
+ */
+describe('R3GuideService — aucun mot effacé au rendu', () => {
+  /** Le vrai BlogSeoService, sur une lecture simulée de __seo_gamme_conseil. */
+  const readFromBase = (content: string) => {
+    const query: Record<string, unknown> = {};
+    for (const step of ['select', 'eq', 'order']) query[step] = () => query;
+    query.then = (next: (value: unknown) => unknown) =>
+      next({
+        data: [
+          {
+            sgc_title: 'Vérification finale',
+            sgc_content: content,
+            sgc_section_type: 'S6',
+            sgc_order: 70,
+            sgc_quality_score: 85,
+            sgc_sources: null,
+          },
+        ],
+        error: null,
+      });
+    return new BlogSeoService(
+      { client: { from: () => query } } as never,
+      {} as never,
+    ).getGammeConseil(PG_ID);
+  };
+
+  it.each([
+    [
+      'servo-frein',
+      "La pédale doit s'enfoncer légèrement : ce mouvement seul ne garantit ni le bon fonctionnement ni l'étanchéité du système.",
+    ],
+    [
+      "butée d'embrayage",
+      'Passez les vitesses moteur tournant pour confirmer le bon fonctionnement avant de rouler.',
+    ],
+    [
+      'FAP',
+      'Changez systématiquement les joints et les colliers de serrage, même si les anciens semblent en bon état.',
+    ],
+    [
+      'kit de distribution',
+      'On retire la courroie et les galets, puis on monte les pièces neuves et on contrôle le calage.',
+    ],
+    [
+      'joint de culasse',
+      "Faire faire en atelier un test au réactif CO2 au vase d'expansion avant de planifier le remplacement.",
+    ],
+    [
+      'ballast xénon',
+      "N'attendez pas pour diagnostiquer : les clignotements répétés endommagent rapidement le ballast neuf.",
+    ],
+    [
+      'soufflet de cardan',
+      'Pas obligatoirement, mais il est conseillé de vérifier les quatre soufflets pour garantir la sécurité.',
+    ],
+  ])('%s : la phrase de la base est servie entière', async (_, sentence) => {
+    const content = `<p>${sentence}</p>`;
+    const { service, seoService } = await buildService();
+    seoService.getGammeConseil.mockResolvedValue(await readFromBase(content));
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections.map((s) => s.html)).toEqual([content]);
+  });
+
+  it("article sans conseils : texte de l'article servi entier", async () => {
+    const { service, dataService } = await buildService();
+    const content = '<p>Faire faire le test, puis on contrôle le calage.</p>';
+    dataService.getArticleByGamme.mockResolvedValue({
+      article: {
+        ...articleStub,
+        sections: [{ level: 2, title: 'Contrôle', content, anchor: 'c' }],
+      },
+      gammeData: gammeDataStub,
+    });
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections.map((s) => s.html)).toEqual([content]);
   });
 });

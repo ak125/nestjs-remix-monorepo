@@ -6,6 +6,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
+import { DISPOS_VENDABLES, ETAT_TARIF_GELE } from '@database/services/vendable';
 import { eurToCents } from './pricing-formula.service';
 import { normalizeSupplierReference } from '../utils/normalize-supplier-reference';
 import type { CatalogPiece, ExistingPriceRow } from './price-import.dry-run';
@@ -16,8 +17,42 @@ import type { CostBucketAggregate } from './pricing-simulation.core';
 const PAGE = 1000; // supabase-js caps a single select at 1000 rows → paginate
 const SCOPE_CHUNK = 200; // ids per `.in()` so a multi-row scope stays under PAGE
 
+/**
+ * Valeur de clé de pagination insérée dans un filtre `or` PostgREST. Les clés de
+ * pieces_price sont des chiffres (0 valeur atypique au 2026-11-20) : toute autre
+ * forme est refusée plutôt qu'échappée, pour qu'aucune valeur ne modifie le filtre.
+ */
+function keysetValue(v: string): string {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(v)) {
+    throw new Error(
+      'clé de pagination pieces_price inattendue : parcours arrêté',
+    );
+  }
+  return `"${v}"`;
+}
+
 /** `price_import_batches.operation` marker of a dispo-withdrawal batch. */
 export const DISPO_DEACTIVATION_OPERATION = 'DISPO_DEACTIVATION';
+
+/**
+ * Ligne de `price_import_batches` lue par le producteur garde-prix
+ * (price-guard-signal.core.ts, qui dépend de ce dépôt et non l'inverse).
+ */
+export interface GuardBatchRow {
+  batch_id: string;
+  supplier_id: string | null;
+  operation: string | null;
+  status: string;
+  failed_rows: number | null;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+/** Lignes vendables à perte, par marque (`pri_pm_id`). */
+export interface SellAtLossScan {
+  scanned: number;
+  byBrand: Map<string, number>;
+}
 
 /** One pieces_price row in a withdrawal scope (see resolveDeactivationRows). */
 export interface DeactivationScopeRow {
@@ -26,13 +61,26 @@ export interface DeactivationScopeRow {
   dispo: string | null;
   state: string;
   stateReason: string | null;
+  /** `pri_frs` — supplier label of the row (freshness rule, decision 51). */
+  supplierLabel: string | null;
 }
 
-/** The storefront isSellable inputs of one pieces_price row. */
+/** The sellability inputs of one pieces_price row (decision 51 + quarantine). */
 export interface SellabilityRow {
   priType: string;
   dispo: string | null;
   venteTtc: number | null;
+  /** `pricing_state` (a FROZEN row is never sellable). */
+  state: string | null;
+}
+
+/** Summary of one price_import_batches row (guard-fou acknowledgement check). */
+export interface BatchSummary {
+  batchId: string;
+  status: string;
+  supplierId: string | null;
+  operation: string | null;
+  failedRows: number | null;
 }
 
 export interface CommitRowPayload {
@@ -46,6 +94,17 @@ export interface CommitRowPayload {
   marge: number;
   vente_ht: number;
   vente_ttc: number;
+  /**
+   * Real supplier of the tariff (`___xtr_supplier.spl_name`, e.g. 'DCA'), written
+   * to `pieces_price.pri_frs` on the committed row only.
+   */
+  frs: string;
+  /**
+   * Tariff effective date, ISO `YYYY-MM-DDT00:00:00.000Z` (format of the
+   * historical `pieces_price.pri_date_from` text values), written on the
+   * committed row only.
+   */
+  date_from: string;
 }
 
 @Injectable()
@@ -119,6 +178,95 @@ export class PricingRepository extends SupabaseBaseService {
       .update({ status, ...extra })
       .eq('batch_id', batchId);
     if (error) throw error;
+  }
+
+  /**
+   * Garde-fou des prix (mandat EI) : toutes les lignes de price_import_batches,
+   * par pages sous le plafond de 1000 lignes. Une page en erreur rejette.
+   */
+  async listBatchesForGuardSignal(): Promise<GuardBatchRow[]> {
+    const out: GuardBatchRow[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await this.supabase
+        .from('price_import_batches')
+        .select(
+          'batch_id, supplier_id, operation, status, failed_rows, started_at, completed_at',
+        )
+        .order('started_at', { ascending: true })
+        .order('batch_id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as GuardBatchRow[];
+      out.push(...rows);
+      if (rows.length < PAGE) return out;
+    }
+  }
+
+  /**
+   * Garde-fou des prix (mandat EI) : lignes vendables dont la vente HT est
+   * inférieure à l'achat HT (ou absente), comptées par marque. Vendable = les
+   * colonnes de pieces_price de `estVendable` (DISPOS_VENDABLES, non gelée, vente
+   * TTC > 0) ; `pieces.piece_display` n'est pas lu, le compte est donc un
+   * sur-ensemble (jamais un vert de trop). PostgREST ne compare pas deux colonnes :
+   * parcours complet par pages, clé de pagination = clé primaire
+   * (pri_piece_id, pri_type), comparaison faite ici. Environ 426 pages au
+   * 2026-11-20 : à lancer une fois par jour, jamais à chaque requête.
+   */
+  async scanSellableAtLoss(): Promise<SellAtLossScan> {
+    const byBrand = new Map<string, number>();
+    let scanned = 0;
+    let cursor: { id: string; type: string } | null = null;
+    for (;;) {
+      let q = this.supabase
+        .from('pieces_price')
+        .select(
+          'pri_piece_id, pri_type, pri_pm_id, pri_achat_ht_n, pri_vente_ht_n, pri_vente_ttc_n, pricing_state',
+        )
+        .in('pri_dispo', [...DISPOS_VENDABLES])
+        .gt('pri_achat_ht_n', 0);
+      if (cursor) {
+        const id = keysetValue(cursor.id);
+        const type = keysetValue(cursor.type);
+        // gte = condition d'index (pieces_price_pkey) ; sans elle le OR seul est
+        // un filtre et chaque page reparcourt l'index depuis le début
+        // (EXPLAIN 2026-11-20 : ~285 ms par page au lieu de 1 à 5 ms).
+        q = q
+          // Valeur brute : keysetValue l'a validée, sans caractère réservé à
+          // PostgREST ; les guillemets ne servent qu'à l'intérieur du or().
+          .gte('pri_piece_id', cursor.id)
+          .or(
+            `pri_piece_id.gt.${id},and(pri_piece_id.eq.${id},pri_type.gt.${type})`,
+          );
+      }
+      const { data, error } = await q
+        .order('pri_piece_id', { ascending: true })
+        .order('pri_type', { ascending: true })
+        .limit(PAGE);
+      if (error) throw error;
+      const rows = (data ?? []) as Array<{
+        pri_piece_id: string;
+        pri_type: string;
+        pri_pm_id: string | null;
+        pri_achat_ht_n: number | string | null;
+        pri_vente_ht_n: number | string | null;
+        pri_vente_ttc_n: number | string | null;
+        pricing_state: string | null;
+      }>;
+      for (const r of rows) {
+        if (r.pricing_state === ETAT_TARIF_GELE) continue;
+        if (!(Number(r.pri_vente_ttc_n) > 0)) continue;
+        scanned++;
+        const achat = Number(r.pri_achat_ht_n);
+        const vente = r.pri_vente_ht_n == null ? NaN : Number(r.pri_vente_ht_n);
+        if (!(achat > 0)) continue;
+        if (Number.isFinite(vente) && vente >= achat) continue;
+        const pm = r.pri_pm_id ? String(r.pri_pm_id) : 'inconnue';
+        byBrand.set(pm, (byBrand.get(pm) ?? 0) + 1);
+      }
+      if (rows.length < PAGE) return { scanned, byBrand };
+      const last = rows[rows.length - 1];
+      cursor = { id: String(last.pri_piece_id), type: String(last.pri_type) };
+    }
   }
 
   async createChunk(
@@ -321,7 +469,7 @@ export class PricingRepository extends SupabaseBaseService {
       const { data, error } = await this.supabase
         .from('pieces_price')
         .select(
-          'pri_ref, pri_piece_id_i, pri_type, pri_dispo, pricing_state, pricing_state_reason',
+          'pri_ref, pri_piece_id_i, pri_type, pri_dispo, pricing_state, pricing_state_reason, pri_frs',
         )
         .eq('pri_pm_id', supplier)
         .in('pri_ref', chunk)
@@ -342,6 +490,7 @@ export class PricingRepository extends SupabaseBaseService {
           dispo: (r.pri_dispo as string | null) ?? null,
           state: String(r.pricing_state ?? ''),
           stateReason: (r.pricing_state_reason as string | null) ?? null,
+          supplierLabel: (r.pri_frs as string | null) ?? null,
         });
         out.set(ref, list);
       }
@@ -361,14 +510,19 @@ export class PricingRepository extends SupabaseBaseService {
   ): Promise<{
     rows: Map<number, SellabilityRow[]>;
     visibleBrand: Map<number, boolean>;
+    /** piece_display, any brand — the decision-51 « not masked » input. */
+    displayed: Map<number, boolean>;
   }> {
     const rows = new Map<number, SellabilityRow[]>();
     const visibleBrand = new Map<number, boolean>();
+    const displayed = new Map<number, boolean>();
     for (let i = 0; i < pieceIds.length; i += SCOPE_CHUNK) {
       const chunk = pieceIds.slice(i, i + SCOPE_CHUNK);
       const { data, error } = await this.supabase
         .from('pieces_price')
-        .select('pri_piece_id_i, pri_type, pri_dispo, pri_vente_ttc_n')
+        .select(
+          'pri_piece_id_i, pri_type, pri_dispo, pri_vente_ttc_n, pricing_state',
+        )
         .eq('pri_pm_id', supplier)
         .in('pri_piece_id_i', chunk)
         .limit(PAGE);
@@ -387,6 +541,7 @@ export class PricingRepository extends SupabaseBaseService {
           dispo: (r.pri_dispo as string | null) ?? null,
           venteTtc:
             r.pri_vente_ttc_n == null ? null : Number(r.pri_vente_ttc_n),
+          state: (r.pricing_state as string | null) ?? null,
         });
         rows.set(pieceId, list);
       }
@@ -397,13 +552,65 @@ export class PricingRepository extends SupabaseBaseService {
         .limit(PAGE);
       if (piecesError) throw piecesError;
       for (const p of (pieces ?? []) as Array<Record<string, unknown>>) {
+        displayed.set(Number(p.piece_id), p.piece_display === true);
         visibleBrand.set(
           Number(p.piece_id),
           p.piece_display === true && String(p.piece_pm_id) === supplier,
         );
       }
     }
-    return { rows, visibleBrand };
+    return { rows, visibleBrand, displayed };
+  }
+
+  /**
+   * Denominator of the 5 % guard (decision 51): sellable rows of a brand —
+   * pri_dispo '1', '2' or '3' (decision 118, same set as estVendable), not
+   * FROZEN, priced, piece displayed. Head count (no rows transferred). Counts
+   * ROWS: on 2026-11-17, 417 470 sellable pieces and 68 pieces with more than
+   * one sellable row, so the ratio is read as a share of pieces.
+   */
+  async countSellablePieces(supplier: string): Promise<number> {
+    const { count, error } = await this.supabase
+      .from('pieces_price')
+      .select(
+        'pri_piece_id_i, pieces!fk_pieces_price_piece_i!inner(piece_display)',
+        {
+          count: 'exact',
+          head: true,
+        },
+      )
+      .eq('pri_pm_id', supplier)
+      .in('pri_dispo', [...DISPOS_VENDABLES])
+      .or('pricing_state.is.null,pricing_state.neq.FROZEN')
+      .gt('pri_vente_ttc_n', 0)
+      .eq('pieces.piece_display', true)
+      // head request: no row is transferred; PostgREST's exact count ignores
+      // the limit, which only states the bounded intent (1000-row cap rule).
+      .limit(1);
+    if (error) throw error;
+    if (count == null) {
+      throw new Error(`countSellablePieces: no count returned for ${supplier}`);
+    }
+    return count;
+  }
+
+  /** One batch, for checking an owner acknowledgement of a guard halt. */
+  async getBatchSummary(batchId: string): Promise<BatchSummary | null> {
+    const { data, error } = await this.supabase
+      .from('price_import_batches')
+      .select('batch_id, status, supplier_id, operation, failed_rows')
+      .eq('batch_id', batchId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const r = data as Record<string, unknown>;
+    return {
+      batchId: String(r.batch_id),
+      status: String(r.status),
+      supplierId: (r.supplier_id as string | null) ?? null,
+      operation: (r.operation as string | null) ?? null,
+      failedRows: r.failed_rows == null ? null : Number(r.failed_rows),
+    };
   }
 
   /**
@@ -701,10 +908,14 @@ export class PricingRepository extends SupabaseBaseService {
   }
 
   async fetchProfiles(supplierId: string): Promise<SupplierPriceProfile[]> {
+    // Profils d'import seulement : une condition de remise de la fiche
+    // fournisseur (profile_kind 'condition', complément CH-3) n'est jamais
+    // un profil d'import.
     const { data, error } = await this.supabase
       .from('supplier_price_profiles')
       .select('*')
       .eq('supplier_id', supplierId)
+      .eq('profile_kind', 'import')
       .eq('active', true);
     if (error) throw error;
     return (data ?? []).map((r) => ({

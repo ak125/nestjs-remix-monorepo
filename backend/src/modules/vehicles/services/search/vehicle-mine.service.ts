@@ -5,6 +5,12 @@ import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
 import { VehicleEnrichmentService } from '../core/vehicle-enrichment.service';
 import { PaginationOptions, VehicleResponse } from '../../types/vehicle.types';
 import { ilikeContains } from '@common/utils/postgrest-filter.util';
+import {
+  emptyBelowCatalogFloor,
+  isBelowCatalogFloor,
+  isVehicleOffered,
+  readCatalogPage,
+} from '../../utils/production-period';
 
 /**
  * ⛏️ VEHICLE MINE SERVICE - Service dédié aux recherches par codes Mine
@@ -61,6 +67,8 @@ export class VehicleMineService extends SupabaseBaseService {
       };
     }
 
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `mine_code:${mineCode}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -70,51 +78,45 @@ export class VehicleMineService extends SupabaseBaseService {
         try {
           this.logger.debug(`⛏️ Recherche par code mine: ${mineCode}`);
 
-          const { page = 0, limit = 50, exactMatch = false } = options;
-          const offset = page * limit;
+          const { exactMatch = false, year } = options;
 
-          let query = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) => {
+              let query = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .range(from, to);
 
-          if (exactMatch) {
-            query = query.eq('type_mine_code', mineCode);
-          } else {
-            query = query.ilike('type_mine_code', `%${mineCode}%`);
-          }
+              if (exactMatch) {
+                query = query.eq('type_mine_code', mineCode);
+              } else {
+                query = query.ilike('type_mine_code', `%${mineCode}%`);
+              }
 
-          const { data, error, count } = await query.order('type_mine_code');
-
-          if (error) {
-            this.logger.error('Erreur recherche par code mine:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+              return query.order('type_mine_code').order('type_id');
+            },
+            (type) => isVehicleOffered(type, year),
+            options,
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur searchByMineCode ${mineCode}:`, error);
@@ -141,6 +143,8 @@ export class VehicleMineService extends SupabaseBaseService {
       };
     }
 
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `mine_type:${minePattern}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -150,48 +154,42 @@ export class VehicleMineService extends SupabaseBaseService {
         try {
           this.logger.debug(`⛏️ Recherche par type mine: ${minePattern}`);
 
-          const { page = 0, limit = 50, sortBy = 'code' } = options;
-          const offset = page * limit;
+          const { sortBy = 'code', year } = options;
 
-          const { data, error, count } = await this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) =>
+              this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .or(
-              `type_mine_code.ilike.${ilikeContains(minePattern)},` +
-                `type_name.ilike.${ilikeContains(minePattern)}`,
-            )
-            .limit(limit)
-            .range(offset, offset + limit - 1)
-            .order(this.getSortColumn(sortBy));
-
-          if (error) {
-            this.logger.error('Erreur recherche par type mine:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+                )
+                .eq('type_display', 1)
+                .or(
+                  `type_mine_code.ilike.${ilikeContains(minePattern)},` +
+                    `type_name.ilike.${ilikeContains(minePattern)}`,
+                )
+                .range(from, to)
+                .order(this.getSortColumn(sortBy))
+                .order('type_id'),
+            (type) => isVehicleOffered(type, year),
+            options,
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur searchByMineType ${minePattern}:`, error);
@@ -208,6 +206,8 @@ export class VehicleMineService extends SupabaseBaseService {
     modeleId: number,
     options: PaginationOptions = {},
   ): Promise<VehicleResponse<any>> {
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `mines_by_model:${modeleId}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -219,50 +219,44 @@ export class VehicleMineService extends SupabaseBaseService {
             `⛏️ Récupération des codes mine pour modèle: ${modeleId}`,
           );
 
-          const { page = 0, limit = 50 } = options;
-          const offset = page * limit;
-
-          const { data, error, count } = await this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) =>
+              this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               type_id,
               type_name,
               type_mine_code,
               type_cnit_code,
               type_engine_code,
+              type_year_from,
+              type_year_to,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('auto_modele.modele_id', modeleId)
-            .eq('type_display', 1)
-            .not('type_mine_code', 'is', null)
-            .limit(limit)
-            .range(offset, offset + limit - 1)
-            .order('type_mine_code');
-
-          if (error) {
-            this.logger.error('Erreur getMinesByModel:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+                )
+                .eq('auto_modele.modele_id', modeleId)
+                .eq('type_display', 1)
+                .not('type_mine_code', 'is', null)
+                .range(from, to)
+                .order('type_mine_code')
+                .order('type_id'),
+            (type) => isVehicleOffered(type, options.year),
+            options,
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur getMinesByModel ${modeleId}:`, error);
@@ -292,8 +286,12 @@ export class VehicleMineService extends SupabaseBaseService {
               type_mine_code,
               type_id,
               type_name,
+              type_year_from,
+              type_year_to,
               auto_modele!inner(
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_name
                 )
@@ -304,7 +302,7 @@ export class VehicleMineService extends SupabaseBaseService {
             .eq('type_display', 1)
             .single();
 
-          if (error || !data) {
+          if (error || !data || !isVehicleOffered(data)) {
             this.logger.debug(`Code mine non trouvé: ${mineCode}`);
             return null;
           }
@@ -335,6 +333,8 @@ export class VehicleMineService extends SupabaseBaseService {
     baseMineCode: string,
     options: PaginationOptions = {},
   ): Promise<VehicleResponse<any>> {
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `mine_variants:${baseMineCode}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -344,47 +344,41 @@ export class VehicleMineService extends SupabaseBaseService {
         try {
           this.logger.debug(`⛏️ Recherche des variantes pour: ${baseMineCode}`);
 
-          const { page = 0, limit = 20 } = options;
-          const offset = page * limit;
+          const { page = 0, limit = 20, year } = options;
 
           // Recherche des codes mine similaires (avec préfixe commun)
-          const { data, error, count } = await this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) =>
+              this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .ilike('type_mine_code', `${baseMineCode}%`)
-            .neq('type_mine_code', baseMineCode) // Exclure le code exact
-            .limit(limit)
-            .range(offset, offset + limit - 1)
-            .order('type_mine_code');
-
-          if (error) {
-            this.logger.error('Erreur getMineVariants:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+                )
+                .eq('type_display', 1)
+                .ilike('type_mine_code', `${baseMineCode}%`)
+                .neq('type_mine_code', baseMineCode) // Exclure le code exact
+                .range(from, to)
+                .order('type_mine_code')
+                .order('type_id'),
+            (type) => isVehicleOffered(type, year),
+            { page, limit, year },
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur getMineVariants ${baseMineCode}:`, error);

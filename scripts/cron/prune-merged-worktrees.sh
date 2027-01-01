@@ -9,6 +9,8 @@
 # sans PR. Écrit un manifeste de récupération (SHAs) avant toute suppression.
 # Retire enfin, dans les worktrees gérés restants, les caches d'outils marqués
 # CACHEDIR.TAG et inactifs (passe 3) : jamais le worktree, jamais un fichier suivi.
+# Retire aussi les node_modules autonomes (racine, dossiers de 1er niveau, packages/*) des worktrees
+# gérés inactifs depuis IDLE_NM_DAYS jours, propres, sans PR ouverte et à pointe préservée (passe 4).
 #
 # Périmètre : seuls les worktrees des sessions Claude ($PRUNE_ROOTS, mêmes préfixes que
 # dedup-worktree-node-modules.sh) sont candidats, y compris ceux créés dans le scratchpad d'une
@@ -16,6 +18,7 @@
 # worktrees Codex directs) gardent leur propre cycle de vie — ce script ne les retire jamais.
 #
 # Usage:
+#   prune-merged-worktrees.sh --inventory   # JSON local, sans journal, retrait ni GitHub
 #   prune-merged-worktrees.sh            # dry-run (par défaut) : n'écrit RIEN dans le dépôt
 #   prune-merged-worktrees.sh --apply    # exécute les suppressions
 #
@@ -26,23 +29,32 @@
 #   PRUNE_ROOTS     préfixes de chemin des worktrees gérés, séparés par « : »
 #                   (défaut: <dépôt>/.claude/worktrees/:$HOME/worktrees/claude-:${TMPDIR:-/tmp}/claude-<uid>/)
 #   CACHE_IDLE_MIN  minutes sans écriture exigées avant de retirer un cache (défaut: 1440)
+#   IDLE_NM_DAYS    jours sans usage (index git, node_modules/.package-lock.json) exigés avant de
+#                   retirer les node_modules d'un worktree (défaut: 7 ; entier ≥ 1)
+#   PR_LIMIT        nombre maximal de PR lues (défaut: 5000) ; plafond atteint = avertissement
 #   CRON_REPORT_MAX_AGE_S  silence au-delà duquel le hook SessionStart signale le cron arrêté
 #                   (défaut: 93600 = passage quotidien + 2 h de marge)
 #
 # Observabilité : chaque exécution --apply enregistre son issue via cron_report
 # (scripts/cron/lib-supabase-report.sh), lue par le hook SessionStart : error si le script
-# s'arrête (état des PR illisible, outil absent, arrêt imprévu) ; warn si une suppression a été
-# refusée (FAIL, CACHE-FAIL) ou si le fetch a échoué ; ok sinon. Un essai à blanc n'enregistre
+# s'arrête (état des PR illisible, outil absent, réglage invalide, arrêt imprévu) ; warn si une
+# suppression a été refusée (FAIL, CACHE-FAIL, NM-FAIL), si le fetch a échoué ou si le plafond
+# PR_LIMIT est atteint ; ok sinon. Un essai à blanc n'enregistre
 # rien : lancé à la main, il masquerait l'état du cron. Avant, l'issue n'allait que dans
 # /tmp/prune-merged-worktrees.log, sans lecteur (MAILTO sans MTA).
 #
-# Dépendances: git, gh (authentifié), jq.
+# Dépendances: git, jq, tmux et gh authentifié (sauf --inventory pour gh).
 set -euo pipefail
 # Un GIT_DIR / GIT_WORK_TREE hérité ferait agir chaque commande sur un autre dépôt.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 
 APPLY=0
-[[ "${1:-}" == "--apply" ]] && APPLY=1
+if (( $# > 1 )); then echo "Un seul mode autorisé" >&2; exit 2; fi
+case "${1:-}" in
+  --apply) APPLY=1 ;;
+  ""|--inventory) ;;
+  *) echo "Mode inconnu" >&2; exit 2 ;;
+esac
 
 LOG_TAG=prune-merged-worktrees
 START="$(date +%s)"
@@ -51,45 +63,65 @@ CRON_REPORT_MAX_AGE_S="${CRON_REPORT_MAX_AGE_S:-93600}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib-supabase-report.sh" 2>/dev/null || true
 LOG=""
 PRSTATE=""
+nm_bytes=0
 FAILURE=""
 count_log() { # count_log <regex> -> nombre de lignes du manifeste qui correspondent
   if [[ -n "$LOG" && -f "$LOG" ]]; then grep -cE "$1" "$LOG" || true; else echo 0; fi
 }
 report_outcome() {
-  local rc=$? status=ok summary removed branches caches cache_mb fails fetch_warn metrics
+  local rc=$? status=ok summary removed branches caches cache_mb nms nm_mb fails fetch_warn pr_cap metrics
   if [[ -n "$PRSTATE" ]]; then rm -f "$PRSTATE"; fi
   [[ $APPLY -eq 1 ]] || return 0
   removed="$(count_log '^REMOVED ')"
   branches="$(count_log '^BRANCH-DEL ')"
   caches="$(count_log '^CACHE-REMOVED ')"
-  cache_mb=0
+  nms="$(count_log '^NM-REMOVED ')"
+  cache_mb=0; nm_mb=$((nm_bytes / 1048576))
   if [[ -n "$LOG" && -f "$LOG" ]]; then
     cache_mb="$(awk '$1 == "CACHE-REMOVED" { s += $2 } END { print s + 0 }' "$LOG")"
   fi
-  fails="$(count_log '^(FAIL|CACHE-FAIL) ')"
+  fails="$(count_log '^(FAIL|CACHE-FAIL|NM-FAIL) ')"
   fetch_warn="$(count_log '^WARN +fetch ')"
-  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)"
+  pr_cap="$(count_log '^WARN +gh pr list ')"
+  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)  node_modules retirés=$nms (gain net estimé $nm_bytes octets)"
   if [[ "$rc" -ne 0 ]]; then
     status=error
     summary="arrêt en erreur (code $rc)${FAILURE:+ : $FAILURE} — $summary"
-  elif [[ "$fails" -gt 0 || "$fetch_warn" -gt 0 ]]; then
+  elif [[ "$fails" -gt 0 || "$fetch_warn" -gt 0 || "$pr_cap" -gt 0 ]]; then
     status=warn
-    summary="$fails suppression(s) refusée(s), fetch en échec=$fetch_warn — $summary — voir ${LOG:-le journal}"
+    summary="$fails suppression(s) refusée(s), fetch en échec=$fetch_warn, plafond PR atteint=$pr_cap — $summary — voir ${LOG:-le journal}"
   fi
-  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"fails":%d,"fetch_failed":%d}' \
-    "$removed" "$branches" "$caches" "$cache_mb" "$fails" "$fetch_warn")"
+  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"node_modules_removed":%d,"node_modules_mb":%d,"node_modules_net_bytes":%d,"fails":%d,"fetch_failed":%d,"pr_limit_reached":%d}' \
+    "$removed" "$branches" "$caches" "$cache_mb" "$nms" "$nm_mb" "$nm_bytes" "$fails" "$fetch_warn" "$pr_cap")"
   if command -v cron_report >/dev/null 2>&1; then
     cron_report "$LOG_TAG" "$status" "$(( $(date +%s) - START ))" "$metrics" "$summary"
   else
     echo "WARN    cron_report indisponible (lib-supabase-report.sh non chargée) — issue du run NON enregistrée" >&2
   fi
 }
+# Un refus hors du checkout principal doit laisser intact le dernier bilan du cron.
+# --show-toplevel désigne le worktree courant, pas nécessairement le principal.
+# Utiliser la racine commune uniquement pour observer le périmètre. Une exécution
+# de nettoyage depuis un worktree secondaire ne doit jamais élargir sa portée.
+common="$(git rev-parse --path-format=absolute --git-common-dir)"
+REPO_ROOT="${common%/.git}"
+if [[ "$common" != "$REPO_ROOT/.git" || ! -d "$common" ]]; then
+  FAILURE="racine principale non vérifiable"
+  echo "FATAL: $FAILURE" >&2
+  exit 2
+fi
+if [[ "${1:-}" != --inventory && "$(git rev-parse --show-toplevel)" != "$REPO_ROOT" ]]; then
+  FAILURE="nettoyage réservé au checkout principal"
+  echo "FATAL: $FAILURE" >&2
+  exit 2
+fi
 trap report_outcome EXIT
 
 REPO="${REPO:-ak125/nestjs-remix-monorepo}"
 LOG_DIR="${LOG_DIR:-/tmp}"
 RECENT_MIN="${RECENT_MIN:-180}"
 CACHE_IDLE_MIN="${CACHE_IDLE_MIN:-1440}"
+IDLE_NM_DAYS="${IDLE_NM_DAYS:-7}"
 # untracked jetables : ne bloquent pas la suppression d'un worktree par ailleurs propre
 ALLOW='^(\.playwright-mcp|node_modules|\.turbo|dist|build|coverage)(/|$)'
 # ignorés régénérables : `git worktree remove` supprime les fichiers ignorés sans --force et
@@ -104,15 +136,88 @@ ALLOW='^(\.playwright-mcp|node_modules|\.turbo|dist|build|coverage)(/|$)'
 ALLOW_IGNORED='(^|/)(node_modules|\.turbo|\.nyc_output|__pycache__|\.pytest_cache|\.ruff_cache|\.hypothesis|\.react-router)(/|$)|(^|/)(dist|build|coverage)/?$|(^|/)\.eslintcache$|\.tsbuildinfo$|^\.husky/_/|^audit/cache/|^\.claude/\.session-log-state/'
 MAIN_REF=refs/remotes/origin/main
 
-for bin in git gh jq; do
+bins=(git jq tmux)
+[[ "${1:-}" == --inventory ]] || bins+=(gh)
+for bin in "${bins[@]}"; do
   command -v "$bin" >/dev/null 2>&1 || { FAILURE="'$bin' requis mais absent"; echo "FATAL: $FAILURE" >&2; exit 2; }
 done
+# Réglage lu avant toute action : 0 ou une valeur non numérique retirerait tout node_modules.
+if ! [[ "$IDLE_NM_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  FAILURE="IDLE_NM_DAYS invalide (entier ≥ 1 attendu) — rien n'est fait"; echo "FATAL: $FAILURE" >&2; exit 2
+fi
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 IFS=: read -r -a ROOTS <<<"${PRUNE_ROOTS:-$REPO_ROOT/.claude/worktrees/:$HOME/worktrees/claude-:${TMPDIR:-/tmp}/claude-$(id -u)/}"
 # Une entrée vide couvrirait tous les chemins : elle est ignorée.
 managed() { local r; for r in "${ROOTS[@]}"; do [[ -n "$r" && "$1" == "$r"* ]] && return 0; done; return 1; }
+
+# Enregistrements `chemin NUL ref NUL détachée NUL verrouillée NUL` : le format -z garde
+# intacts les chemins contenant espaces ou tabulations.
+list_worktrees() {
+  local line p="" b="" d=0 l=0
+  git worktree list --porcelain -z | while IFS= read -r -d '' line; do
+    case "$line" in
+      "worktree "*)       p="${line#worktree }"; b=""; d=0; l=0;;
+      "branch "*)         b="${line#branch }";;
+      detached)           d=1;;
+      locked|"locked "*)  l=1;;
+      "") [[ -n "$p" ]] && printf '%s\0%s\0%s\0%s\0' "$p" "$b" "$d" "$l"; p="";;
+    esac
+  done
+}
+
+# Les sessions mandat-XX démarrent souvent à la racine du dépôt.
+# Une correspondance est un motif de conservation, jamais une preuve de fin de mandat.
+read_sessions() {
+  local names name
+  MANDATES=()
+  if ! names="$(tmux list-sessions -F '#{session_name}' 2>/dev/null)"; then
+    FAILURE="sessions tmux illisibles"
+    echo "FATAL: $FAILURE" >&2
+    return 1
+  fi
+  while IFS= read -r name; do
+    if [[ "$name" =~ ^mandat-([A-Za-z]{1,4}[0-9]*)$ ]]; then MANDATES+=("${BASH_REMATCH[1]^^}"); fi
+  done <<< "$names"
+}
+
+active_mandate() {
+  local value="${1^^}" key
+  # Un sigle en majuscules est prioritaire. En minuscules, exiger un préfixe
+  # explicite pour éviter de confondre le mot anglais « is » avec le mandat IS.
+  for key in "${MANDATES[@]}"; do
+    if [[ "$1" =~ (^|[^[:alnum:]])${key}[0-9]*([^[:alnum:]]|$) ]]; then
+      printf '%s' "$key"
+      return 0
+    fi
+  done
+  for key in "${MANDATES[@]}"; do
+    if [[ "$value" =~ (^|[^A-Z0-9])(MANDATS?|APP|CLAUDE|MONO)[/_-]${key}[0-9]*([^A-Z0-9]|$) ]]; then
+      printf '%s' "$key"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Inventaire indépendant du périmètre de retrait. La sortie est un tableau JSON.
+# Le séparateur NUL préserve espaces, tabulations et retours à la ligne des chemins.
+read_sessions
+if [[ "${1:-}" == --inventory ]]; then
+  list_worktrees | while IFS= read -r -d '' path && IFS= read -r -d '' ref &&
+      IFS= read -r -d '' det && IFS= read -r -d '' locked; do
+    scope=other
+    if [[ "$path" == "$REPO_ROOT" ]]; then scope=primary
+    elif managed "$path/"; then scope=managed; fi
+    key="$(active_mandate "$path ${ref#refs/heads/}" || true)"
+    printf '%s\0' "$path" "${ref#refs/heads/}" "$scope" "$det" "$locked" "$key" "$([[ -d "$path" ]] && echo 1 || echo 0)"
+  done | jq -Rs 'split("\u0000") | if last == "" then .[:-1] else . end |
+    if length == 0 or length % 7 != 0 then error("inventaire Git incomplet") else
+      [range(0; length; 7) as $i | {path:.[$i], branch:.[$i+1], scope:.[$i+2],
+        detached:(.[$i+3]=="1"), locked:(.[$i+4]=="1"), mandate:.[$i+5], present:(.[$i+6]=="1")}]
+    end'
+  exit 0
+fi
 
 TS="$(date +%Y%m%d-%H%M%S)"
 LOG="$LOG_DIR/worktree-cleanup-$TS.log"
@@ -141,15 +246,23 @@ else
 fi
 
 # --- État PR batché : 1 seul appel ; sans état PR lisible, rien n'est supprimé ---
-if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headRefOid --limit 1000 > "$PRSTATE" \
-   || ! jq -e 'type == "array"' "$PRSTATE" >/dev/null 2>&1; then
+# Plafond au-dessus du nombre total de PR du dépôt (1969 le 2026-11-17) : avec 1000, les PR
+# les plus anciennes sortaient de la fenêtre et leurs branches passaient « sans PR ».
+PR_LIMIT="${PR_LIMIT:-5000}"
+if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headRefOid,isCrossRepository --limit "$PR_LIMIT" > "$PRSTATE" \
+   || ! jq -e 'type == "array" and all(.[]; (.isCrossRepository | type) == "boolean")' "$PRSTATE" >/dev/null 2>&1; then
   FAILURE="état des PR illisible (gh pr list) — aucune suppression"
   echo "FATAL   $FAILURE" | tee -a "$LOG" >&2
   exit 1
 fi
+pr_count="$(jq 'length' "$PRSTATE")"
+if [[ "$pr_count" -ge "$PR_LIMIT" ]]; then
+  echo "WARN    gh pr list : plafond de $PR_LIMIT PR atteint — les PR plus anciennes sont lues comme « sans PR » (conservées)" | tee -a "$LOG"
+fi
 
-pr_info() { # $1=branch -> "STATE<TAB>headRefOid" (la PR la plus récente gagne ; NO-PR sinon)
-  jq -r --arg b "$1" '[.[]|select(.headRefName==$b)]|sort_by(.number)|last
+pr_info() { # $1=branch -> "STATE<TAB>headRefOid" (priorité aux PR ouvertes, puis à la plus récente)
+  jq -r --arg b "$1" '[.[]|select(.headRefName==$b)] | sort_by(.state=="OPEN",.number) | last
+    | if .isCrossRepository then .state="FORK" else . end
     | if . == null then "NO-PR\t" else "\(.state)\t\(.headRefOid // "")" end' "$PRSTATE"
 }
 
@@ -177,13 +290,44 @@ extra_commits() { # $1=sha $2=headRefOid -> nombre de commits au-delà de la tê
 # Un processus (lisible par cet utilisateur) dont le répertoire courant est dans le worktree
 # = session active. Les processus d'autres utilisateurs ne sont pas visibles : limite connue.
 in_use_pid() { # $1=path -> PID sur stdout si occupé
-  local cwd pid real
-  real="$(realpath -e "$1" 2>/dev/null || echo "$1")"
-  for pid in /proc/[0-9]*; do
-    cwd="$(readlink "$pid/cwd" 2>/dev/null)" || continue
-    if [[ "$cwd" == "$real" || "$cwd" == "$real"/* ]]; then echo "${pid#/proc/}"; return 0; fi
-  done
+  local link cwd pid real seen=0
+  real="$(realpath -e -- "$1" 2>/dev/null)" || { echo unknown; return 0; }
+  # Une lecture groupée par contrôle. Les NUL protègent les chemins multilignes.
+  # Un processus peut disparaître en cours de lecture. Les autres comptes
+  # peuvent être illisibles, comme avec readlink sur chaque PID.
+  while IFS= read -r -d '' link; do
+    if ! IFS= read -r -d '' cwd || [[ ! "$link" =~ ^/proc/([0-9]+)/cwd$ ]]; then
+      echo unknown; return 0
+    fi
+    pid="${BASH_REMATCH[1]}"
+    [[ -n "$cwd" ]] || continue
+    seen=1
+    if [[ "$cwd" == "$real" || "$cwd" == "$real"/* ]]; then echo "$pid"; return 0; fi
+  done < <(find /proc/[0-9]*/cwd -maxdepth 0 -type l -printf '%p\0%l\0' 2>/dev/null)
+  if [[ "$seen" == 0 ]]; then echo unknown; return 0; fi
   return 1
+}
+
+# Passe 4 : répertoire courant, fichier ouvert, exécutable ou bibliothèque chargée dans le worktree
+# (même contrôle que dedup-worktree-node-modules.sh). On lit la SORTIE, jamais le code retour : sous
+# pipefail, le awk qui s'arrête au premier résultat coupe find/cat (SIGPIPE) et find sort en 1 sur
+# les processus illisibles d'autres utilisateurs. Chemin illisible = occupé.
+busy() { # $1=path
+  local rp hit
+  rp="$(realpath -e -- "$1" 2>/dev/null)" || return 0
+  hit="$( { find /proc/[0-9]*/exe /proc/[0-9]*/cwd /proc/[0-9]*/fd/ -maxdepth 1 -printf '%l\n' 2>/dev/null
+            cat /proc/[0-9]*/maps 2>/dev/null | awk 'NF>=6{print $6}'; } \
+          | awk -v p="$rp" '$0==p || index($0, p"/")==1 {print "x"; exit}' || true)"
+  [[ -n "$hit" ]]
+}
+
+# Dossiers node_modules réels : racine, workspaces de premier niveau, packages/* ; jamais un lien.
+nm_dirs() { # $1=path
+  local p
+  for p in "$1/node_modules" "$1"/*/node_modules "$1"/packages/*/node_modules; do
+    [[ -d "$p" && ! -L "$p" ]] && printf '%s\n' "$p"
+  done
+  return 0
 }
 
 # Activité récente : dossier racine, index et reflog HEAD du worktree (un commit ou un
@@ -198,23 +342,10 @@ last_activity() { # $1=path -> epoch
   echo "$max"
 }
 
-# Enregistrements `chemin NUL ref NUL détachée NUL verrouillée NUL` : le format -z garde
-# intacts les chemins contenant espaces ou tabulations.
-list_worktrees() {
-  local line p="" b="" d=0 l=0
-  while IFS= read -r -d '' line; do
-    case "$line" in
-      "worktree "*)       p="${line#worktree }"; b=""; d=0; l=0;;
-      "branch "*)         b="${line#branch }";;
-      detached)           d=1;;
-      locked|"locked "*)  l=1;;
-      "") [[ -n "$p" ]] && printf '%s\0%s\0%s\0%s\0' "$p" "$b" "$d" "$l"; p="";;
-    esac
-  done < <(git worktree list --porcelain -z)
-}
-
 CUR="$(git symbolic-ref --short HEAD 2>/dev/null || echo '')"
 NOW="$(date +%s)"
+# Worktrees que la passe 1 retirerait (essai à blanc) : la passe 4 ne les compte pas une 2e fois.
+declare -A P1_WOULD=()
 
 # ============================================================
 # PASSE 1 — worktrees
@@ -223,6 +354,9 @@ echo "--- Passe 1 : worktrees ---" | tee -a "$LOG"
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" ]] && continue
   managed "$path/" || { echo "KEEP    other-manager    $path" | tee -a "$LOG"; continue; }
+  if key="$(active_mandate "$path ${ref#refs/heads/}")"; then
+    echo "KEEP    tmux-mandate=$key $path" | tee -a "$LOG"; continue
+  fi
   [[ "$det" == "1" || -z "$ref" ]] && { echo "KEEP    detached         $path" | tee -a "$LOG"; continue; }
   br="${ref#refs/heads/}"
   IFS=$'\t' read -r st oid < <(pr_info "$br")
@@ -286,6 +420,7 @@ while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' de
     fi
   else
     echo "WOULD-REMOVE $st ${jet:+(+untracked jetables)} $br @ $sha  $path" | tee -a "$LOG"
+    P1_WOULD["$path"]=1
   fi
 done < <(list_worktrees)
 
@@ -300,10 +435,14 @@ done < <(list_worktrees)
 echo "--- Passe 2 : branches locales ---" | tee -a "$LOG"
 INWT="$(git worktree list --porcelain | awk '/^branch /{sub("refs/heads/","",$2);print $2}')"
 del=0
+read_sessions
 while read -r br; do
   [[ "$br" == "$CUR" || "$br" == "main" ]] && continue
   printf '%s\n' "$INWT" | grep -qxF "$br" && continue
   IFS=$'\t' read -r st oid < <(pr_info "$br")
+  if key="$(active_mandate "$br")"; then
+    echo "REPORT-KEEP $br (tmux-mandate=$key)" >> "$LOG"; continue
+  fi
   sha="$(git rev-parse "$br")"
   ahead="$(git rev-list --count "$MAIN_REF..refs/heads/$br" 2>/dev/null || echo '?')"
   if [[ "$st" == "MERGED" || "$st" == "CLOSED" ]] && tip_published "$st" "$sha" "$oid"; then
@@ -334,9 +473,11 @@ done < <(git for-each-ref --format='%(refname:short)' refs/heads/)
 echo "--- Passe 3 : caches marqués CACHEDIR.TAG ---" | tee -a "$LOG"
 CACHE_SIG='Signature: 8a477f597d28d172789f06886806bc55'
 cache_n=0; cache_mb=0
+read_sessions
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" || ! -d "$path" ]] && continue
   managed "$path/" || continue
+  if active_mandate "$path ${ref#refs/heads/}" >/dev/null; then continue; fi
   label="${ref#refs/heads/}"; [[ -n "$label" ]] || label="(HEAD détachée)"
   # Dossiers triés : un parent précède ses descendants, qui partent avec lui.
   caches=()
@@ -385,8 +526,122 @@ while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' de
   done
 done < <(list_worktrees)
 
+# ============================================================
+# PASSE 4 — node_modules autonomes des worktrees inactifs
+# ============================================================
+# L'inactivité ne suffit pas. Refaire les contrôles sur les worktrees restants, y compris
+# ceux que la passe 1 a écartés avant de vérifier l'état Git (sans PR, par exemple).
+# Sans PR ou après fermeture, seule une pointe intégrée à origin/main est admise.
+nm_guard() { # chemin, ref attendue, gitdir ; motif de conservation sur stdout
+  local path=$1 ref=$2 gd=$3 st oid sha status flags
+  if [[ -z "$ref" ]]; then echo detached; return; fi
+  if [[ -e "$gd/locked" || -e "$gd/agent-claim.json" ]]; then echo locked-or-claimed; return; fi
+  if [[ -d "$gd/modules" ]]; then echo submodules; return; fi
+  if [[ "$(git -C "$path" symbolic-ref -q HEAD)" != "$ref" ]]; then echo ref-changed; return; fi
+  if ! IFS=$'\t' read -r st oid < <(pr_info "${ref#refs/heads/}"); then echo pr-error; return; fi
+  case "$st" in
+    OPEN|FORK) echo "PR-$st"; return ;;
+    NO-PR|MERGED|CLOSED) ;;
+    *) echo pr-error; return ;;
+  esac
+  if [[ "$pr_count" -ge "$PR_LIMIT" ]]; then echo pr-limit; return; fi
+  if ! status="$(git --no-optional-locks -C "$path" status --porcelain=v1 --untracked-files=normal --ignore-submodules=none)" ||
+     ! flags="$(git -C "$path" ls-files -v | awk '/^([a-z]|S) / {flag=1} END {if(flag) print "masked"}')"; then
+    echo status-error; return
+  fi
+  if [[ -n "$flags" ]]; then echo index-flags; return; fi
+  if [[ -n "$status" ]]; then echo local-changes; return; fi
+  if ! sha="$(git -C "$path" rev-parse --verify HEAD)" || ! tip_published "$st" "$sha" "$oid"; then
+    echo unpublished-tip
+  fi
+}
+
+# Blocs de 512 octets alloués. Un inode partagé ne compte qu'au dernier lien du lot.
+# Pour un répertoire, st_nlink inclut les entrées « .. » des enfants.
+# Simulation sur tout le lot. En application, les liens des dossiers déjà retirés
+# ne figurent plus dans st_nlink. Ne créditer que les retraits réussis.
+nm_net_bytes() {
+  if [[ $# -eq 0 ]]; then echo 0; return; fi
+  find "$@" -xdev -printf '%D:%i %n %b %y\n' |
+    awk '$4 == "d" || $2 == 1 || ++seen[$1] == $2 { blocks += $3 }
+         END { printf "%.0f\n", blocks * 512 }'
+}
+
+echo "--- Passe 4 : node_modules des worktrees inactifs depuis ${IDLE_NM_DAYS} j ---" | tee -a "$LOG"
+nm_n=0; nm_targets=()
+read_sessions
+while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
+  [[ "$path" == "$REPO_ROOT" || ! -d "$path" ]] && continue
+  mapfile -t nms < <(nm_dirs "$path")
+  [[ ${#nms[@]} -gt 0 ]] || continue
+  label="${ref#refs/heads/}"; [[ -n "$label" ]] || label="(HEAD détachée)"
+  if active_mandate "$path ${ref#refs/heads/}" >/dev/null; then continue; fi
+  if ! managed "$path/"; then echo "NM-KEEP other-manager(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
+  if [[ -n "${P1_WOULD[$path]:-}" ]]; then echo "NM-KEEP worktree-would-remove $label  $path" | tee -a "$LOG"; continue; fi
+  if [[ "$locked" == "1" ]]; then echo "NM-KEEP locked(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
+  gd="$(git -C "$path" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  if [[ -z "$gd" || -e "$gd/agent-claim.json" ]]; then echo "NM-KEEP claimed-or-unreadable(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
+  if busy "$path"; then echo "NM-KEEP in-use(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
+  # Dernier usage = la plus récente des dates ; une date illisible n'est jamais lue comme ancienne.
+  last=""
+  if t="$(stat -c %Y -- "$gd/index" 2>/dev/null)"; then
+    last=$t
+    for d in "${nms[@]}"; do
+      f="$d/.package-lock.json"; [[ -f "$f" && ! -L "$f" ]] || f="$d"
+      if ! t="$(stat -c %Y -- "$f" 2>/dev/null)"; then last=""; break; fi
+      (( t > last )) && last=$t
+    done
+  fi
+  if [[ -z "$last" ]]; then echo "NM-KEEP date-unreadable $label  $path" | tee -a "$LOG"; continue; fi
+  now="$(date +%s)"; idle_d=$(( (now - last) / 86400 ))
+  if (( now - last < IDLE_NM_DAYS * 86400 )); then echo "NM-KEEP recent(${idle_d}j) $label  $path" | tee -a "$LOG"; continue; fi
+  reason="$(nm_guard "$path" "$ref" "$gd")"
+  if [[ -n "$reason" ]]; then echo "NM-KEEP $reason $label  $path" | tee -a "$LOG"; continue; fi
+  rp_wt="$(realpath -e -- "$path" 2>/dev/null || true)"
+  for d in "${nms[@]}"; do
+    rel="${d#"$path"/}"
+    # Un parent lien (ex. backend -> checkout principal) ferait retirer le node_modules d'ailleurs.
+    if [[ -z "$rp_wt" || "$(realpath -e -- "$d" 2>/dev/null)" != "$rp_wt/$rel" ]]; then
+      echo "NM-KEEP symlinked-path $d" | tee -a "$LOG"; continue
+    fi
+    p="${d%/*}"; inner=0
+    while [[ "$p" != "$path" ]]; do [[ -e "$p/.git" ]] && inner=1; p="${p%/*}"; done
+    if [[ $inner -eq 1 ]]; then echo "NM-KEEP nested-repo $d" | tee -a "$LOG"; continue; fi
+    # Suivi ou non ignoré = conservé ; erreur de lecture = conservé. stderr non journalisé.
+    if ! nm_ls="$(git --no-optional-locks -C "$path" ls-files -- ":(literal)$rel" 2>/dev/null)" || [[ -n "$nm_ls" ]]; then
+      echo "NM-KEEP tracked-or-unreadable $d" | tee -a "$LOG"; continue
+    fi
+    if ! git --no-optional-locks -C "$path" check-ignore -q -- "$rel/" 2>/dev/null; then
+      echo "NM-KEEP not-ignored $d" | tee -a "$LOG"; continue
+    fi
+    if ! foreign="$(find "$d" ! -user "$(id -u)" -print -quit 2>/dev/null)" || [[ -n "$foreign" ]]; then
+      echo "NM-KEEP foreign-owner $d" | tee -a "$LOG"; continue
+    fi
+    if [[ $APPLY -eq 1 ]]; then
+      bytes="$(nm_net_bytes "$d")"
+      # La mesure peut durer. Ne pas se fier à un état antérieur à celle-ci.
+      read_sessions
+      if active_mandate "$path $label" >/dev/null; then echo "NM-KEEP tmux $d" | tee -a "$LOG"; break; fi
+      reason="$(nm_guard "$path" "$ref" "$gd")"
+      if [[ -n "$reason" ]]; then echo "NM-KEEP $reason $d" | tee -a "$LOG"; break; fi
+      if [[ "$(realpath -e -- "$d")" != "$rp_wt/$rel" ]] || busy "$path"; then
+        echo "NM-KEEP changed-or-in-use $d" | tee -a "$LOG"; break
+      fi
+      rm -rf --one-file-system -- "$d" 2>/dev/null || true
+      if [[ -e "$d" ]]; then echo "NM-FAIL $d (retrait incomplet — npm ci le réinstalle)" | tee -a "$LOG"; continue; fi
+      nm_bytes=$((nm_bytes + bytes))
+      echo "NM-REMOVED $bytes octets $d ($label, inactif $idle_d j)" | tee -a "$LOG"
+    else
+      nm_targets+=("$d")
+      echo "WOULD-REMOVE-NM $d ($label, inactif $idle_d j)" | tee -a "$LOG"
+    fi
+    nm_n=$((nm_n+1))
+  done
+done < <(list_worktrees)
+
+if [[ $APPLY -eq 0 ]]; then nm_bytes="$(nm_net_bytes "${nm_targets[@]}")"; fi
 # --- Bilan ---
 wt_removed="$(grep -cE '^(REMOVED|WOULD-REMOVE) ' "$LOG" || true)"
-echo "=== Bilan : worktrees ciblés=$wt_removed  branches ciblées=$del  caches ciblés=$cache_n (${cache_mb} Mo)  manifeste=$LOG ==="| tee -a "$LOG"
+echo "=== Bilan : worktrees ciblés=$wt_removed  branches ciblées=$del  caches ciblés=$cache_n (${cache_mb} Mo)  node_modules ciblés=$nm_n (gain net estimé $nm_bytes octets)  manifeste=$LOG ==="| tee -a "$LOG"
 [[ $APPLY -eq 0 ]] && echo "(dry-run — relancer avec --apply pour exécuter)"
 exit 0

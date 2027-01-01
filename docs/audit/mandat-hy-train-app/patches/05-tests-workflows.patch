@@ -1,0 +1,217 @@
+diff --git a/scripts/ci/merge-circuit.test.mjs b/scripts/ci/merge-circuit.test.mjs
+index 3d7496437b8d65f6975e8a9539cef711f5089b1e..d4bfda40912b9fd2a8c9d3649db6c4c8e6bbd66f 100644
+--- a/scripts/ci/merge-circuit.test.mjs
++++ b/scripts/ci/merge-circuit.test.mjs
+@@ -1,6 +1,6 @@
+ import assert from "node:assert/strict";
+ import { spawnSync } from "node:child_process";
+-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { createRequire } from "node:module";
+ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+@@ -90,13 +90,14 @@ case "$1 $2" in
+ esac
+ `;
+ 
+-function runStep(step, env, dir) {
++function runStep(step, env, dir, cwd = undefined) {
+   const out = join(dir, `out-${step.id}`);
+   writeFileSync(out, "");
+   // Même interpréteur que le runner : bash -e -o pipefail.
+   const r = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run], {
+     env: { ...env, GITHUB_OUTPUT: out },
+     encoding: "utf8",
++    cwd,
+   });
+   const outputs = Object.fromEntries(
+     readFileSync(out, "utf8").split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+@@ -104,11 +105,18 @@ function runStep(step, env, dir) {
+   return { rc: r.status, outputs, log: `${r.stdout}${r.stderr}` };
+ }
+ 
++// Accord reporté : valeur posée par le test, ou vraie étape `accord` lancée dans un dépôt Git local.
++function accordDe(job, c, env, dir) {
++  if (!c.depot) return c.accord;
++  const r = runStep(stepOf(job, "accord"), env, dir, c.depot);
++  return r.rc === 0 ? r.outputs.accord ?? "" : ""; // continue-on-error : une panne laisse la sortie vide
++}
++
+ // Rejoue le job « 🚦 Circuit de fusion », puis le job « 🔐 Armement » si sa condition est vraie.
+ function runCircuit(options = {}) {
+   const c = {
+     classify: "success", circuit: "faible", verdict: "", draft: "false", event: "pull_request_target",
+-    app: "true", reviews: [], armed: false, disable: "ok", view: "ok", appDisable: "ok", ...options,
++    app: "true", reviews: [], armed: false, disable: "ok", view: "ok", appDisable: "ok", accord: "", head: HEAD, depot: null, ...options,
+   };
+   const dir = mkdtempSync(join(tmpdir(), "merge-circuit-"));
+   try {
+@@ -119,12 +127,13 @@ function runCircuit(options = {}) {
+     writeFileSync(f("reviews.json"), JSON.stringify(c.reviews));
+     writeFileSync(f("gh.log"), "");
+     const env = {
+-      PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: "x", GH_REPO: "o/r", PR: "7", HEAD_SHA: HEAD,
++      PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: "x", GH_REPO: "o/r", PR: "7", HEAD_SHA: c.head,
+       IS_DRAFT: c.draft, OWNER_LOGIN: OWNER, CIRCUIT: c.circuit, CLAUDE_VERDICT: c.verdict,
+       HAS_ACTIONS_APP: c.app, CLASSIFY_RESULT: c.classify, EVENT_NAME: c.event,
+       GH_ARMED: f("armed"), GH_REVIEWS: f("reviews.json"), GH_LOG: f("gh.log"), GH_DISABLE: c.disable, GH_VIEW: c.view,
+     };
+-    const approval = runStep(stepOf(circuitJob, "approval"), env, dir);
++    const ACCORD = accordDe(circuitJob, c, env, dir);
++    const approval = runStep(stepOf(circuitJob, "approval"), { ...env, ACCORD }, dir);
+     const ok = approval.outputs.ok ?? "";
+     const arm = runStep(stepOf(circuitJob, "arm"), { ...env, OK: ok }, dir); // if: !cancelled()
+     const stepsOk = approval.rc === 0 && arm.rc === 0;
+@@ -298,7 +307,7 @@ const pull = (over = {}) => ({
+ 
+ // Rejoue les étapes `pr` et `decide` du job de décision, puis le job d'action si sa condition est vraie.
+ function runRelais(options = {}) {
+-  const c = { sha: HEAD, pulls: [pull()], pr: pull(), circuit: "eleve", reviews: [], app: "true", appDisable: "ok", ...options };
++  const c = { sha: HEAD, pulls: [pull()], pr: pull(), circuit: "eleve", reviews: [], app: "true", appDisable: "ok", accord: "", depot: null, ...options };
+   // Ce dossier sert aussi de RUNNER_TEMP : les fichiers donnés au gh factice (fixture-*) ne portent
+   // pas le nom de ceux qu'écrivent les étapes.
+   const dir = mkdtempSync(join(tmpdir(), "merge-circuit-relais-"));
+@@ -321,7 +330,8 @@ function runRelais(options = {}) {
+     assert.equal(found.rc, 0, found.log);
+     let action = "";
+     if (found.outputs.number) {
+-      const decide = runStep(stepOf(relais.jobs.decide, "decide"), { ...env, PR: found.outputs.number, CIRCUIT: c.circuit }, dir);
++      const ACCORD = accordDe(relais.jobs.decide, c, { ...env, PR: found.outputs.number }, dir);
++      const decide = runStep(stepOf(relais.jobs.decide, "decide"), { ...env, PR: found.outputs.number, CIRCUIT: c.circuit, ACCORD }, dir);
+       assert.equal(decide.rc, 0, decide.log);
+       action = decide.outputs.action;
+     }
+@@ -347,7 +357,7 @@ test("relais : part à la fin d'un run de revue, sur main, et garde la clé dans
+   assert.equal(decide.env.RUN_HEAD_SHA, "${{ github.event.workflow_run.head_sha }}");
+   // Le code exécuté est celui de main : checkout par défaut, sans référence ni dépôt choisis.
+   const checkouts = decide.steps.filter((s) => (s.uses ?? "").startsWith("actions/checkout@"));
+-  assert.deepEqual(checkouts.map((s) => s.with), [{ "persist-credentials": false }]);
++  assert.deepEqual(checkouts.map((s) => s.with), [{ "fetch-depth": 0, filter: "blob:none", "persist-credentials": false }]);
+   assert.equal(act.environment, "app-actions");
+   assert.deepEqual(act.permissions, {});
+   assert.equal(act.if, "${{ needs.decide.outputs.action == 'armer' || needs.decide.outputs.action == 'desarmer' }}");
+@@ -829,3 +839,124 @@ test("exécution : mise à jour refusée par GitHub → commentaire, PR suivante
+     assert.deepEqual([s.updated, appels], [null, []], JSON.stringify(change));
+   }
+ });
++
++// ─── Train de fusion dans les workflows : accord reporté, puis merge-train.yml ───
++
++test("accord reporté : calculé par le code de la base, avant l'étape d'approbation, une panne vaut refus", () => {
++  const ids = circuitJob.steps.map((s) => s.id);
++  assert.deepEqual(ids.slice(-5), ["base", "accord", "approval", "arm", "verdict"]);
++  const base = stepOf(circuitJob, "base");
++  assert.equal(base.if, "needs.classify.outputs.circuit == 'eleve' && github.event.pull_request.base.ref == 'main'");
++  assert.deepEqual(base.with, {
++    ref: "${{ github.event.pull_request.base.sha }}", "fetch-depth": 0, filter: "blob:none", "persist-credentials": false,
++  });
++  const accord = stepOf(circuitJob, "accord");
++  assert.equal(accord.if, "steps.base.outcome == 'success'");
++  assert.equal(accord.run, 'node scripts/ci/merge-train.mjs --accord --pr "$PR" --head "$HEAD_SHA"');
++  const relu = stepOf(relais.jobs.decide, "accord");
++  assert.equal(relu.if, "steps.circuit.outputs.circuit == 'eleve'");
++  assert.equal(relu.run, 'node scripts/ci/merge-train.mjs --accord --pr "$PR" --head "$RUN_HEAD_SHA"');
++  for (const s of [base, accord, relu]) assert.equal(s["continue-on-error"], true, s.name);
++  for (const s of [stepOf(circuitJob, "approval"), stepOf(relais.jobs.decide, "decide")]) {
++    assert.equal(s.env.ACCORD, "${{ steps.accord.outputs.accord }}");
++  }
++  const relaisIds = relais.jobs.decide.steps.map((s) => s.id).filter(Boolean);
++  assert.deepEqual(relaisIds, ["pr", "circuit", "accord", "decide"]);
++});
++
++test("accord reporté : seul « true » admet, et seulement en circuit élevé", () => {
++  const ancienne = [review("APPROVED", "b".repeat(40))];
++  const admis = runCircuit({ circuit: "eleve", reviews: ancienne, accord: "true" });
++  assert.deepEqual([admis.result, admis.app, admis.armed], ["success", "success", true]);
++  assert.equal(runRelais({ reviews: ancienne, accord: "true" }).action, "armer");
++  for (const accord of ["", "false", "True", "1"]) {
++    const r = runCircuit({ circuit: "eleve", reviews: ancienne, accord, armed: true });
++    assert.deepEqual([r.result, r.armed], ["failure", false], accord);
++    assert.equal(runRelais({ reviews: ancienne, accord, pr: pull({ auto_merge: {} }) }).action, "desarmer", accord);
++  }
++  // Circuit moyen, brouillon ou circuit non calculé : l'accord reporté n'y change rien.
++  assert.equal(runCircuit({ circuit: "moyen", verdict: "HOLD", accord: "true" }).result, "failure");
++  assert.equal(runCircuit({ classify: "failure", circuit: "eleve", accord: "true" }).result, "failure");
++  assert.equal(runCircuit({ circuit: "eleve", accord: "true", draft: "true" }).armed, false);
++  assert.equal(runRelais({ accord: "true", circuit: "moyen" }).action, "rien");
++  assert.equal(runRelais({ accord: "true", pr: pull({ draft: true }) }).action, "rien");
++});
++
++test("de bout en bout : étapes réelles des deux workflows, module réel, dépôt Git réel", (t) => {
++  const d = depot(t);
++  d.g("remote", "add", "origin", d.dir);
++  const juger = (reviews, head) => {
++    mkdirSync(join(d.dir, "scripts/ci"), { recursive: true });
++    copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "merge-train.mjs"), join(d.dir, "scripts/ci/merge-train.mjs"));
++    const tete = pull({ head: { sha: head, repo: { full_name: "o/r" } } });
++    const c = runCircuit({ circuit: "eleve", reviews, head, depot: d.dir });
++    const r = runRelais({ sha: head, pulls: [tete], pr: tete, reviews, depot: d.dir });
++    rmSync(join(d.dir, "scripts"), { recursive: true }); // le module ne doit pas entrer dans un commit de la PR
++    return [c.result, c.armed, r.action];
++  };
++  const accord = review("APPROVED", d.A);
++  d.surMain({ "autre.txt": "y\n" });
++  const B = d.fusionnerMain();
++  assert.deepEqual(juger([accord], B), ["success", true, "armer"], "mise à jour seule");
++  // L'owner retire son accord, ou demande des changements, après la mise à jour.
++  assert.deepEqual(juger([accord, review("CHANGES_REQUESTED", B)], B), ["failure", false, "rien"], "changements demandés");
++  assert.deepEqual(juger([review("DISMISSED", d.A)], B), ["failure", false, "rien"], "accord retiré");
++  assert.deepEqual(juger([review("APPROVED", d.A, "quelqu-un-d-autre")], B), ["failure", false, "rien"], "autre compte");
++  // Un commit de plus après la mise à jour : nouvel accord nécessaire, et il suffit.
++  const C = d.commit({ "b.txt": "ajout\n" });
++  assert.deepEqual(juger([accord], C), ["failure", false, "rien"], "commit ajouté");
++  assert.deepEqual(juger([accord, review("APPROVED", C)], C), ["success", true, "armer"], "nouvel accord");
++});
++
++const train = yaml.load(readFileSync(join(ROOT, ".github/workflows/merge-train.yml"), "utf8"));
++
++test("merge-train.yml : déclencheurs, un passage à la fois, clé dans le seul job d'action", () => {
++  assert.deepEqual(train.on, {
++    push: { branches: ["main"] },
++    workflow_run: { workflows: [workflow.name], types: ["completed"] },
++    schedule: [{ cron: "*/15 * * * *" }],
++  });
++  assert.deepEqual(train.concurrency, { group: "merge-train", "cancel-in-progress": false });
++  assert.deepEqual(train.permissions, { contents: "read" });
++  const { plan, act } = train.jobs;
++  assert.deepEqual(Object.keys(train.jobs), ["plan", "act"]);
++  assert.equal(plan.if, undefined); // un run vide prendrait la place d'un passage utile
++  assert.equal(plan.environment, undefined);
++  assert.deepEqual(plan.permissions, { contents: "read", "pull-requests": "read", checks: "read" });
++  assert.equal(act.needs, "plan");
++  assert.equal(act.if, "${{ needs.plan.outputs.agir == 'true' && vars.ACTIONS_APP_ID != '' }}");
++  assert.equal(act.environment, "app-actions");
++  assert.deepEqual(act.permissions, { contents: "read" });
++  for (const job of [plan, act]) {
++    const [checkout] = job.steps;
++    assert.equal(checkout.with.ref, "main");
++    assert.equal(checkout.with["persist-credentials"], false);
++    assert.notEqual(job.name, circuitJob.name);
++  }
++  assert.equal(plan.env.OWNER_LOGIN, OWNER);
++  assert.equal(stepOf(act, "execute").env.OWNER_LOGIN, OWNER);
++  assert.ok(!JSON.stringify(plan).includes("secrets."));
++  // Ni approbation, ni armement, ni fusion ; rien du run déclencheur n'est repris.
++  const texte = JSON.stringify(train);
++  for (const interdit of ["pr merge", "--auto", "gh api", "pr review", "/reviews", "github.event"]) assert.ok(!texte.includes(interdit), interdit);
++});
++
++test("merge-train.yml : le plan passe du premier job au second sans être interprété par le shell", (t) => {
++  const dir = mkdtempSync(join(tmpdir(), "merge-train-act-"));
++  t.after(() => rmSync(dir, { recursive: true, force: true }));
++  writeFileSync(join(dir, "node"), '#!/usr/bin/env bash\necho "$*" > "$RUNNER_TEMP/appel"\n');
++  chmodSync(join(dir, "node"), 0o755);
++  const PLAN = JSON.stringify({ messages: [{ texte: "$(touch intrus) `id` \"x\" 'y' %s\\n" }], file: [] });
++  const r = runStep(stepOf(train.jobs.act, "execute"), { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, PLAN }, dir, dir);
++  assert.equal(r.rc, 0, r.log);
++  assert.equal(readFileSync(join(dir, "plan.json"), "utf8"), PLAN);
++  assert.equal(readFileSync(join(dir, "appel"), "utf8").trim(), `scripts/ci/merge-train.mjs --execute --plan-file ${join(dir, "plan.json")}`);
++});
++
++test("CODEOWNERS : le module qui porte la règle d'accord est une zone de l'owner", () => {
++  const zones = parseCodeowners(readFileSync(join(ROOT, ".github/CODEOWNERS"), "utf8"));
++  const moyen = [{ glob: "scripts/ci/**", domain: "D12", owner: "x", sourceConfidence: "high", risk: "medium" }];
++  for (const f of ["merge-train.mjs", "merge-circuit.mjs"]) {
++    assert.equal(classifyCircuit([`scripts/ci/${f}`], moyen, zones).circuit, "eleve", f);
++  }
++});

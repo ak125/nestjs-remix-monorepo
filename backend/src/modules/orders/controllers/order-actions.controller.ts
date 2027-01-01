@@ -3,6 +3,7 @@ import {
   Controller,
   Post,
   Patch,
+  Get,
   Param,
   Body,
   ParseIntPipe,
@@ -10,6 +11,7 @@ import {
   BadRequestException,
   UseGuards,
   Req,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
@@ -20,7 +22,98 @@ import {
   OrdersService,
   type CreateSupplementOrderInput,
 } from '../services/orders.service';
-import { MailService } from '../../../services/mail.service';
+import {
+  MailService,
+  isMailProvenUnsent,
+  type MailDelivery,
+} from '../../../services/mail.service';
+import { customerMailOutcome } from '../events/order.events';
+import { z } from 'zod';
+import { OrderBillingService } from '../services/order-billing.service';
+import { OrderLineSupplierService } from '../services/order-line-supplier.service';
+import { SupplierOrderPreparationService } from '../services/supplier-order-preparation.service';
+
+/** `orl_id` / `ord_id` sont du texte en base : numérique, « <ord>-L001 », « ORD-… ». */
+const IDENTIFIANT_TEXTE = /^[A-Za-z0-9_-]{1,64}$/;
+const ConfirmSupplierSchema = z
+  .object({
+    splId: z.string().regex(/^[0-9]{1,9}$/),
+    prixAchatUnitHt: z.number().positive(),
+  })
+  .strict();
+/**
+ * Numéro de suivi Colissimo saisi à la main : espaces retirés, majuscules.
+ * Borne large (8 à 30 lettres ou chiffres) : le numéro est recopié tel quel,
+ * aucun format de transporteur n'est inventé.
+ */
+const ShipOrderSchema = z
+  .object({
+    trackingNumber: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+      .pipe(
+        z
+          .string()
+          .regex(
+            /^[A-Z0-9]{8,30}$/,
+            'Numéro de suivi : 8 à 30 lettres ou chiffres',
+          ),
+      ),
+  })
+  .strict();
+const MarkRuptureSchema = z
+  .object({ comment: z.string().max(500).optional() })
+  .strict();
+/**
+ * Mandat BK : aucun champ quantité, fournisseur ni prix — ils viennent de la
+ * ligne et de la relecture live, jamais du client (contrôle 5).
+ */
+const PrepareSupplierOrderSchema = z
+  .object({
+    compatibiliteVerifiee: z.boolean(),
+    confirmationPlafond: z.boolean().optional(),
+  })
+  .strict();
+
+export function identifiant(valeur: string, nom: string): string {
+  if (!IDENTIFIANT_TEXTE.test(valeur)) {
+    throw new BadRequestException(`${nom} invalide`);
+  }
+  return valeur;
+}
+
+const CancelOriginSchema = z.object({
+  origin: z.enum(['customer', 'shop']).optional(),
+});
+
+/**
+ * Mail envoyé après une écriture déjà faite : « client notifié » seulement si le
+ * transport l'a pris. En échec, l'erreur dit aussi que l'action est faite.
+ */
+async function apresMail(
+  done: string,
+  sending: Promise<MailDelivery>,
+): Promise<string> {
+  try {
+    return (await sending) === 'sent'
+      ? `${done} et client notifié`
+      : `${done}. ${customerMailOutcome('not-sent').text}`;
+  } catch (e) {
+    const { text } = customerMailOutcome(
+      isMailProvenUnsent(e) ? 'not-sent' : 'unconfirmed',
+    );
+    const cause = e instanceof Error ? e.message : String(e);
+    throw new ServiceUnavailableException(`${done}. ${text} (${cause})`);
+  }
+}
+
+export function valider<T>(schema: z.ZodType<T>, body: unknown): T {
+  const r = schema.safeParse(body ?? {});
+  if (!r.success) {
+    throw new BadRequestException(r.error.issues);
+  }
+  return r.data;
+}
 
 /**
  * 🎮 Controller Actions Commandes
@@ -38,7 +131,113 @@ export class OrderActionsController {
     private readonly orderActionsService: OrderActionsService,
     private readonly mailService: MailService,
     private readonly ordersService: OrdersService,
+    private readonly lineSupplierService: OrderLineSupplierService,
+    private readonly supplierOrderPreparation: SupplierOrderPreparationService,
+    private readonly billing: OrderBillingService,
   ) {}
+
+  /**
+   * GET /api/admin/orders/:orderId/lines/:lineId/supplier-proposal
+   * Décision 50 : fournisseur proposé (pièce vendable au meilleur prix d'achat),
+   * ou RUPTURE, ou A_COMPLETER avec les motifs. Lecture seule.
+   */
+  @Get(':orderId/lines/:lineId/supplier-proposal')
+  @RequirePermission('canValidate')
+  async getSupplierProposal(
+    @Param('orderId') orderId: string,
+    @Param('lineId') lineId: string,
+  ) {
+    return this.lineSupplierService.getProposal(
+      identifiant(orderId, 'orderId'),
+      identifiant(lineId, 'lineId'),
+    );
+  }
+
+  /**
+   * POST /api/admin/orders/:orderId/lines/:lineId/confirm-supplier
+   * Décision 50 : confirmation en un geste. Le corps reprend le fournisseur et le
+   * prix affichés ; s'ils ne correspondent plus à la proposition recalculée → 409.
+   */
+  @Post(':orderId/lines/:lineId/confirm-supplier')
+  @RequirePermission('canValidate')
+  async confirmSupplier(
+    @Param('orderId') orderId: string,
+    @Param('lineId') lineId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    const attendu = valider(ConfirmSupplierSchema, body);
+    const userId = (req.user as { id?: unknown } | undefined)?.id;
+    return this.orderActionsService.confirmLineSupplier(
+      identifiant(orderId, 'orderId'),
+      identifiant(lineId, 'lineId'),
+      attendu,
+      userId != null ? String(userId) : undefined,
+    );
+  }
+
+  /**
+   * POST /api/admin/orders/:orderId/lines/:lineId/mark-rupture
+   * Décision 50 : statut de ligne 4 « Pièce non disponible ». La suite suit le
+   * skill order-rupture-equivalence (rien n'est envoyé ni annulé ici).
+   */
+  @Post(':orderId/lines/:lineId/mark-rupture')
+  @RequirePermission('canValidate')
+  async markRupture(
+    @Param('orderId') orderId: string,
+    @Param('lineId') lineId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    const { comment } = valider(MarkRuptureSchema, body);
+    const userId = (req.user as { id?: unknown } | undefined)?.id;
+    return this.orderActionsService.markLineRupture(
+      identifiant(orderId, 'orderId'),
+      identifiant(lineId, 'lineId'),
+      userId != null ? String(userId) : undefined,
+      comment,
+    );
+  }
+
+  /**
+   * POST /api/admin/orders/:orderId/lines/:lineId/prepare-supplier-order
+   * Mandat BK, mode essai : relecture live du portail, 8 contrôles, trace sur la
+   * ligne. La commande fournisseur est PRÉPARÉE, jamais envoyée.
+   */
+  @Post(':orderId/lines/:lineId/prepare-supplier-order')
+  @RequirePermission('canValidate')
+  async prepareSupplierOrder(
+    @Param('orderId') orderId: string,
+    @Param('lineId') lineId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    const demande = valider(PrepareSupplierOrderSchema, body);
+    const userId = (req.user as { id?: unknown } | undefined)?.id;
+    return this.supplierOrderPreparation.prepare(
+      identifiant(orderId, 'orderId'),
+      identifiant(lineId, 'lineId'),
+      demande,
+      userId != null ? String(userId) : null,
+    );
+  }
+
+  /**
+   * GET /api/admin/orders/:orderId/lines/:lineId/prepared-supplier-order
+   * Mandat BK : commande fournisseur préparée, dernier refus et comparaison avec
+   * la commande passée à la main. Lecture seule.
+   */
+  @Get(':orderId/lines/:lineId/prepared-supplier-order')
+  @RequirePermission('canValidate')
+  async getPreparedSupplierOrder(
+    @Param('orderId') orderId: string,
+    @Param('lineId') lineId: string,
+  ) {
+    return this.supplierOrderPreparation.getPrepared(
+      identifiant(orderId, 'orderId'),
+      identifiant(lineId, 'lineId'),
+    );
+  }
 
   /**
    * PATCH /api/admin/orders/:orderId/lines/:lineId/status/:newStatus
@@ -144,13 +343,16 @@ export class OrderActionsController {
       );
 
       // 3. Envoyer email confirmation
-      await this.mailService.sendOrderConfirmation(order, customer);
+      const message = await apresMail(
+        'Commande validée',
+        this.mailService.sendOrderConfirmation(order, customer),
+      );
 
       this.logger.log(`✅ Commande ${orderId} validée avec succès`);
 
       return {
         success: true,
-        message: 'Commande validée et client notifié',
+        message,
         order: { ...order, ord_ords_id: '3' },
       };
     } catch (error: unknown) {
@@ -162,13 +364,49 @@ export class OrderActionsController {
 
   /**
    * POST /api/admin/orders/:orderId/ship
-   * Expédier commande (statut 3 → 4)
+   * Mandat BM : l'admin ne saisit que le numéro de suivi. Le service pose le
+   * statut, la date, le lien de suivi et l'historique ; le mail client part
+   * une seule fois, du listener `ORDER_EVENTS.SHIPPED` (plus d'envoi ici, il
+   * doublait le mail). Facturation éteinte : `shipOrderBillingOff`.
    */
   @Post(':orderId/ship')
   @RequirePermission('canShip')
   async shipOrder(
     @Param('orderId') orderId: string,
-    @Body() body: { trackingNumber: string },
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    if (!this.billing.isEnabled())
+      return this.shipOrderBillingOff(
+        orderId,
+        body as { trackingNumber: string },
+      );
+    const { trackingNumber } = valider(ShipOrderSchema, body);
+    const userId = (req.user as { id?: unknown } | undefined)?.id;
+    const result = await this.orderActionsService.shipOrder(
+      identifiant(orderId, 'orderId'),
+      trackingNumber,
+      userId != null ? String(userId) : undefined,
+    );
+    const mail = result.customerMail ?? customerMailOutcome('unconfirmed');
+    this.logger.log(
+      `✅ Commande ${orderId} expédiée (suivi ${trackingNumber})`,
+    );
+    return {
+      success: true,
+      message:
+        mail.status === 'sent'
+          ? 'Commande expédiée et client notifié'
+          : `Commande expédiée. ${mail.text}`,
+      trackingNumber: result.trackingNumber,
+      trackingUrl: result.trackingUrl,
+    };
+  }
+
+  /** Expédier, facturation éteinte : comme avant le mandat BM, mail compris. */
+  private async shipOrderBillingOff(
+    orderId: string,
+    body: { trackingNumber: string },
   ) {
     try {
       if (!body.trackingNumber) {
@@ -189,17 +427,20 @@ export class OrderActionsController {
       );
 
       // 3. Envoyer email avec suivi
-      await this.mailService.sendShippingNotification(
-        order,
-        customer,
-        body.trackingNumber,
+      const message = await apresMail(
+        'Commande expédiée',
+        this.mailService.sendShippingNotification(
+          order,
+          customer,
+          body.trackingNumber,
+        ),
       );
 
       this.logger.log(`✅ Commande ${orderId} expédiée avec succès`);
 
       return {
         success: true,
-        message: 'Commande expédiée et client notifié',
+        message,
         trackingNumber: body.trackingNumber,
       };
     } catch (error: unknown) {
@@ -242,26 +483,35 @@ export class OrderActionsController {
   @RequirePermission('canCancel')
   async cancelOrder(
     @Param('orderId') orderId: string,
-    @Body() body: { reason: string },
+    @Body() body: { reason: string; origin?: unknown },
   ) {
     try {
       if (!body.reason) {
         throw new BadRequestException("Raison d'annulation requise");
       }
+      const { origin } = valider(CancelOriginSchema, {
+        origin: body.origin || undefined,
+      });
 
       this.logger.log(
         `❌ Annulation commande ${orderId} - Raison: ${body.reason}`,
       );
 
-      // Le mail d'annulation part de l'écouteur de ORDER_EVENTS.CANCELLED
-      // (OrderEmailListener), émis par le service : un seul mail.
-      await this.orderActionsService.cancelOrder(orderId, body.reason);
+      // Le mail part de l'abonné à ORDER_EVENTS.CANCELLED, facturation allumée
+      // seulement ; sinon le client est prévenu depuis « Écrire au client ».
+      const { customerMail } = await this.orderActionsService.cancelOrder(
+        orderId,
+        body.reason,
+        undefined,
+        origin,
+      );
 
       this.logger.log(`✅ Commande ${orderId} annulée avec succès`);
 
       return {
         success: true,
-        message: 'Commande annulée et client notifié',
+        message: `Commande annulée. ${customerMail.text}`,
+        customerMail,
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);

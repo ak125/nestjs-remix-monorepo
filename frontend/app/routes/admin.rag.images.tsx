@@ -88,9 +88,15 @@ const TYPE_COLORS: Record<string, string> = {
 
 const SLOT_LABELS: Record<string, string> = {
   HERO_IMAGE: "Hero (bandeau)",
+  S1_ROLE_IMAGE: "S1 Rôle de la pièce",
   S2_SYMPTOM_IMAGE: "S2 Symptomes",
-  S3_SCHEMA_IMAGE: "S3 Schema",
-  S4D_SCHEMA_IMAGE: "S4D Schema detail",
+  S3_SCHEMA_IMAGE: "S3 Comparaison",
+  S4D_SCHEMA_IMAGE: "S4D Pièce déposée",
+  S4D_SCHEMA_IMAGE_2: "S4D Pièce déposée, 2e photo",
+  S4R_FITTING_IMAGE: "S4R Pose",
+  S4R_FITTING_IMAGE_2: "S4R Pose, 2e photo",
+  S4R_FITTING_IMAGE_3: "S4R Pose, 3e photo",
+  OG_IMAGE: "Image de partage",
 };
 
 export default function AdminRagImages() {
@@ -227,7 +233,7 @@ export default function AdminRagImages() {
       } else {
         setUploadedUrl(data.url);
       }
-    } catch (err) {
+    } catch {
       setUploadError("Erreur reseau");
     } finally {
       setUploading(false);

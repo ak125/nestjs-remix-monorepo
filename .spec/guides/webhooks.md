@@ -692,7 +692,7 @@ async notifySlackOnWebhookFailure(error: Error, webhook: string) {
 
 - [AsyncAPI Specification](../../.spec/asyncapi.yaml)
 - [API Reference (Swagger)](../api-reference)
-- [Guide Authentication](./authentication)
+- [Guide Authentication](./authentication.md)
 - **Guide Error Handling** *(à venir)*
 
 ---

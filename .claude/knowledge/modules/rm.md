@@ -2,16 +2,16 @@
 module: rm
 sources:
 - backend/src/modules/rm
-last_scan: '2026-09-17'
+last_scan: '2026-12-15'
 primary_files:
 - backend/src/modules/rm/controllers/rm-health.controller.test.ts
+- backend/src/modules/rm/controllers/rm-prices.controller.test.ts
 - backend/src/modules/rm/controllers/rm.controller.ts
 - backend/src/modules/rm/dto/alternatives-v2.dto.ts
 - backend/src/modules/rm/rm.module.ts
 - backend/src/modules/rm/rm.types.ts
 - backend/src/modules/rm/services/__tests__/rm-alternatives.service.test.ts
 - backend/src/modules/rm/services/__tests__/rm-builder-page-v2-cache.test.ts
-- backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts
 depends_on:
 - DatabaseModule
 - CatalogModule
@@ -38,13 +38,13 @@ _Section à rédiger._
 
 ### Fichiers primaires
 - [backend/src/modules/rm/controllers/rm-health.controller.test.ts](../../../backend/src/modules/rm/controllers/rm-health.controller.test.ts)
+- [backend/src/modules/rm/controllers/rm-prices.controller.test.ts](../../../backend/src/modules/rm/controllers/rm-prices.controller.test.ts)
 - [backend/src/modules/rm/controllers/rm.controller.ts](../../../backend/src/modules/rm/controllers/rm.controller.ts)
 - [backend/src/modules/rm/dto/alternatives-v2.dto.ts](../../../backend/src/modules/rm/dto/alternatives-v2.dto.ts)
 - [backend/src/modules/rm/rm.module.ts](../../../backend/src/modules/rm/rm.module.ts)
 - [backend/src/modules/rm/rm.types.ts](../../../backend/src/modules/rm/rm.types.ts)
 - [backend/src/modules/rm/services/__tests__/rm-alternatives.service.test.ts](../../../backend/src/modules/rm/services/__tests__/rm-alternatives.service.test.ts)
 - [backend/src/modules/rm/services/__tests__/rm-builder-page-v2-cache.test.ts](../../../backend/src/modules/rm/services/__tests__/rm-builder-page-v2-cache.test.ts)
-- [backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts](../../../backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts)
 
 <!-- END AUTO-GENERATED -->
 

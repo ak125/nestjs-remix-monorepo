@@ -1,0 +1,887 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { remise, review } from "./verifier-medias.mjs";
+
+const a = {
+  pg_id: 7,
+  role: "R1",
+  section: "critère",
+  intention: "identifier le montage",
+  application: "Clio III 2010",
+  question: "Vissé ou cartouche ?",
+  motif: "Reconnaître la forme",
+  vigilance: "La photo ne valide pas la référence",
+  action: "Conserver la sélection en cas de doute",
+  test: "Distinguer les deux formes",
+  sources: [{ id: "fixture", version: "a" }],
+  choix: "image",
+  statut: "approuve",
+  droits: "verifies",
+  lecteur: true,
+  disponible: true,
+  actif: "source",
+  original: "a".repeat(64),
+  fichier: "b".repeat(64),
+  alt: "Formes",
+  legende: "Vue comparative",
+  detail: "Enveloppe",
+  erreur: "Confondre les montages",
+  annotations: "interface",
+  comparaison: true,
+  variantes: ["vissé", "cartouche"],
+};
+const b = {
+  ...a,
+  role: "R3",
+  section: "contrôle",
+  intention: "Identifier le montage !",
+  question: "Que contrôler ?",
+  motif: "Repérer le joint",
+  fichier: "c".repeat(64),
+  actif: "recadrage",
+};
+test("même besoin, deux usages justifiés, un original, une seule preuve changée", () => {
+  const state = [a, b],
+    before = structuredClone(state);
+  const first = review(7, state, state);
+  assert.deepEqual(first, review(7, state, structuredClone(state)));
+  assert.equal(new Set(first.map((v) => v.original)).size, 1);
+  assert.equal(new Set(first.map((v) => v.besoin)).size, 1);
+  assert.equal(new Set(first.map((v) => v.usage)).size, 2);
+  assert.deepEqual(
+    first.map((v) => v.decision),
+    ["réutiliser", "réutiliser"],
+  );
+  const changed = review(7, state, [
+    { ...a, sources: [{ id: "fixture", version: "b" }] },
+    b,
+  ]);
+  assert.equal(changed[0].decision, "revoir");
+  assert.equal(changed[0].conserver, "approuve");
+  assert.deepEqual(first[1], changed[1]);
+  assert.deepEqual(state, before);
+});
+for (const [motif, changes] of Object.entries({
+  périmé: { stale: true },
+  droits: { droits: "inconnus" },
+  attente: { statut: "attente" },
+  refus: { statut: "refuse" },
+  lecteur: { lecteur: false },
+  actif: { disponible: false },
+  variante: { variantes: ["vissé"] },
+  montage: { localisation: true, application: "inconnue" },
+  video: { choix: "video" },
+  annotations: { annotations: "texte incrusté" },
+  texte: { choix: "texte", sources: [], manque: "historique" },
+})) {
+  test("texte maintenu : " + motif, () => {
+    const d = { ...a, ...changes };
+    const [r] = review(7, [d], [d]);
+    assert.equal(r.decision, "texte");
+    assert.equal(r.motif, motif);
+  });
+}
+// Champs de medias.md §7, exigés des seules propositions nouvelles.
+const bloc = {
+  ...a,
+  type: "Pièce",
+  vehiculeVisible: false,
+  provenance: "prise",
+  preuvePiece: "Référence lisible sur la pièce",
+  referencesReelles: ["fabricant 1", "fabricant 2", "tutoriel 1"],
+  largeur: 1200,
+  affichee: 800,
+  enLigne: "aucune",
+};
+const DEPART = "0123456789abcdef".repeat(4);
+const PAIRE = `source ${DEPART.slice(0, 8)}, rendu ${bloc.fichier.slice(0, 8)}`;
+const CONFORME = `conforme, Claude 11, 31 décembre 2026, ${PAIRE}`;
+const GESTE = "geste ou panne sans photo de départ relue par le 11";
+const fabriquee = {
+  provenance: "générée",
+  description: "Plaquette neuve, trois quarts, fond blanc",
+  photoDepart: "https://x.example/originaux/plaquette.jpg",
+  droitsDepart: "à nous",
+  empreinteDepart: DEPART,
+  ecartsDepart: "fond blanc, lumière",
+  neuveSansGeste: true,
+  articleVendu: false,
+  auteur: "Codex",
+  relecteur: "Claude",
+  signalementIA: "« Visuel généré par IA » affiché sous l'image",
+};
+for (const role of ["R1", "R3"]) {
+  for (const [nom, motif, changes] of [
+    ["véhicule visible", "véhicule", { vehiculeVisible: true }],
+    ["véhicule non déclaré", "véhicule", { vehiculeVisible: undefined }],
+    ["type manquant", "type", { type: undefined }],
+    ["type hors liste", "type", { type: "ambiance" }],
+    ["provenance manquante", "provenance", { provenance: "" }],
+    ["provenance hors liste", "provenance", { provenance: "internet" }],
+    ["image du catalogue", "catalogue", { provenance: "catalogue" }],
+    ["preuve de la pièce absente", "preuve", { preuvePiece: undefined }],
+    ["preuve de la pièce vide", "preuve", { preuvePiece: "  " }],
+    ["références absentes", "références", { referencesReelles: undefined }],
+    [
+      "une référence notée trois fois",
+      "références",
+      { referencesReelles: ["fabricant 1", "Fabricant 1", "fabricant 1 "] },
+    ],
+    ...["pièce", "contenu livré", "voyant"].map((type) => [
+      "image fabriquée sans autre relecteur pour " + type,
+      "relecteur",
+      { ...fabriquee, type, relecteur: "codex" },
+    ]),
+    ...Object.entries({
+      "sans description": { description: "" },
+      "adresse à ouvrir dans la description": {
+        description: "Comme sur https://x.example/plaquette",
+      },
+      "sans auteur": { auteur: "" },
+      "photo d'un article vendu": { articleVendu: true },
+      "article vendu non déclaré": { articleVendu: undefined },
+    }).map(([nom, champs]) => [
+      "image fabriquée, " + nom,
+      "image fabriquée",
+      { ...fabriquee, ...champs },
+    ]),
+    ...[
+      "démontage",
+      "remontage",
+      "panne",
+      "usure",
+      "diagnostic",
+      "erreur à éviter",
+    ].map((type) => [
+      "image refaite sans relecture du 11 pour " + type,
+      GESTE,
+      { ...fabriquee, type },
+    ]),
+    [
+      "usure fabriquée sans photo de départ",
+      GESTE,
+      {
+        ...fabriquee,
+        type: "panne",
+        photoDepart: "aucune",
+        relecture11: CONFORME,
+      },
+    ],
+    ...[
+      "non faite",
+      "conforme, Codex 11",
+      "refus",
+      "conforme, Claude 11, 31 décembre 2026",
+      CONFORME.replace("conforme", "non conforme"),
+      CONFORME.replace("Claude 11", "Codex"),
+      CONFORME.replace("Claude 11", " "),
+      CONFORME.replace("31 décembre", "31 février"),
+      CONFORME.replace("31 décembre 2026", "2026-02-31"),
+      CONFORME.replace("décembre", "brumaire"),
+      CONFORME.replace("source 0", "source 1"),
+      CONFORME.replace("rendu b", "rendu d"),
+      "conforme, 2026",
+      "à faire",
+      "codex",
+      "conforme",
+      "pas conforme, 11, 31 déc. 2026",
+    ].map((relecture11) => [
+      "geste, relecture « " + relecture11 + " »",
+      GESTE,
+      { ...fabriquee, type: "remontage", relecture11 },
+    ]),
+    ...["pièce", "contenu livré"].map((type) => [
+      type + " fabriquée, neuve et sans geste non confirmé",
+      "pièce neuve, sans défaut ni geste : à confirmer",
+      { ...fabriquee, type, neuveSansGeste: undefined },
+    ]),
+    [
+      "pièce sans photo de départ, avis du 11 resté là",
+      "pièce neuve, sans défaut ni geste : à confirmer",
+      {
+        ...fabriquee,
+        photoDepart: "aucune",
+        droitsDepart: undefined,
+        neuveSansGeste: false,
+        relecture11: CONFORME,
+      },
+    ],
+    [
+      "geste sans liste des détails changés",
+      GESTE,
+      {
+        ...fabriquee,
+        type: "remontage",
+        relecture11: CONFORME,
+        ecartsDepart: "",
+      },
+    ],
+    ...[
+      "Plaquette abîmée",
+      "Plaquette cassée",
+      "Garniture absente",
+      "Main qui repousse le piston",
+      "Garniture écaillée",
+      "Sans fissure, mais usée",
+      "Main qui règle le frein à main",
+    ].map((detail) => [
+      "défaut classé « pièce » : " + detail,
+      GESTE,
+      { ...fabriquee, detail },
+    ]),
+    ...["alt", "legende", "detail", "description"].map((champ) => [
+      "usure classée « pièce », dite dans " + champ,
+      GESTE,
+      { ...fabriquee, [champ]: "Usure de la garniture" },
+    ]),
+    ...Object.entries({
+      "non notée": { photoDepart: undefined },
+      "sans droits": { droitsDepart: undefined },
+      "sans empreinte": { empreinteDepart: undefined },
+      "droits à voir": { droitsDepart: "à voir" },
+      "prise chez un concurrent": { droitsDepart: "site concurrent" },
+      "CC BY sans auteur": { droitsDepart: "CC BY 4.0" },
+      "CC BY d'un inconnu": {
+        droitsDepart: "CC BY 4.0",
+        creditDepart: "inconnu",
+      },
+      ...Object.fromEntries(
+        ["non renseigné", "Non précisé", "à compléter", "sans auteur", "?"].map(
+          (creditDepart) => [
+            "CC BY, auteur « " + creditDepart + " »",
+            { droitsDepart: "CC BY 4.0", creditDepart },
+          ],
+        ),
+      ),
+      "CC0 sans auteur": { droitsDepart: "CC0" },
+      "aucune photo": { photoDepart: "aucune photo" },
+      néant: { photoDepart: "néant" },
+      "article vendu": {
+        photoDepart: "https://x.example/rack-images/13/402.jpg",
+      },
+      ...Object.fromEntries(
+        [
+          "CC BY-SA 4.0",
+          "CC BY-ND 4.0",
+          "CC BY-NC 4.0",
+          "CC BY",
+          "CC BY NonCommercial",
+          "CC BY ShareAlike",
+          "pas CC0",
+          "à nous ?",
+          "à nous, non vérifié",
+        ].map((l) => [l, { droitsDepart: l, creditDepart: "X" }]),
+      ),
+    }).map(([nom, champs]) => [
+      "photo de départ, " + nom,
+      "photo de départ",
+      { ...fabriquee, ...champs },
+    ]),
+    [
+      "image fabriquée, mention niée",
+      "signalement IA",
+      { ...fabriquee, signalementIA: "pas de Visuel généré par IA" },
+    ],
+    ...Object.entries({
+      "image d'avant non notée": { enLigne: undefined },
+      "image d'avant remplacée sans raison": {
+        enLigne: "https://x.example/ancienne.webp",
+        planche: "planche-1.png",
+      },
+      "image d'avant remplacée sans comparaison": {
+        enLigne: "https://x.example/ancienne.webp",
+        remplacement: "trop petite",
+      },
+      "image d'avant sans adresse": {
+        enLigne: "l'ancienne",
+        remplacement: "trop petite",
+        planche: "planche-1.png",
+      },
+    }).map(([nom, champs]) => [nom, "image en ligne", champs]),
+    [
+      "image fabriquée sans signalement décidé",
+      "signalement IA",
+      { ...fabriquee, signalementIA: undefined },
+    ],
+    [
+      "image fabriquée, signalement à voir",
+      "signalement IA",
+      { ...fabriquee, signalementIA: "à voir" },
+    ],
+    ["fichier agrandi", "netteté", { largeur: 640 }],
+    ["largeur inconnue", "netteté", { largeur: undefined }],
+    [
+      "tailles écrites en texte",
+      "netteté",
+      { largeur: "900", affichee: "1200" },
+    ],
+    ["taille infinie", "netteté", { largeur: Infinity }],
+    ["taille nulle", "netteté", { affichee: 0 }],
+    ["libre sans auteur", "licence", { provenance: "libre", licence: "CC0" }],
+    ["libre sans licence", "licence", { provenance: "libre", auteur: "X" }],
+  ]) {
+    test(role + " refusé : " + nom, () => {
+      const [r] = review(7, [], [{ ...bloc, role, ...changes }]);
+      assert.equal(r.decision, "texte");
+      assert.equal(r.motif, motif);
+      assert.deepEqual(r.bloc, [motif]);
+    });
+  }
+  test(role + " accepté pour examen : champs du bloc complets", () => {
+    for (const changes of [
+      {},
+      { provenance: "libre", auteur: "X", licence: "CC BY 4.0" },
+      fabriquee,
+      { ...bloc, type: "panne" },
+      {
+        enLigne: "https://x.example/ancienne.webp",
+        remplacement: "225 px pour 364 affichés",
+        planche: "planche-1.png, regardée par Claude neuf",
+      },
+      { ...fabriquee, type: "voyant" },
+      { ...fabriquee, photoDepart: "aucune", droitsDepart: undefined },
+      { ...fabriquee, droitsDepart: "CC BY 4.0", creditDepart: "X" },
+      { ...fabriquee, type: "panne", relecture11: CONFORME },
+      {
+        ...fabriquee,
+        detail: "Garniture usée",
+        relecture11: `conforme, Claude 11, 2026-12-31, ${PAIRE}`,
+      },
+      { ...fabriquee, droitsDepart: "CC0", creditDepart: "inconnu" },
+      { ...fabriquee, detail: "Plaquette neuve, sans usure, aucune fissure" },
+      { ...fabriquee, detail: "Câble de frein à main neuf" },
+      { ...fabriquee, neuveSansGeste: false, relecture11: CONFORME },
+      { ...fabriquee, photoDepart: "originaux/plaquette été.jpg" },
+    ]) {
+      const [r] = review(7, [], [{ ...bloc, role, ...changes }]);
+      assert.equal(r.decision, "revoir");
+      assert.equal(r.motif, "nouvel usage");
+      assert.equal(r.bloc, undefined);
+    }
+  });
+}
+test("un contrôle actuel garde son motif, les manques du bloc s’ajoutent", () => {
+  const [r] = review(
+    7,
+    [],
+    [{ ...bloc, statut: "attente", vehiculeVisible: true, type: "" }],
+  );
+  assert.equal(r.motif, "attente");
+  assert.deepEqual(r.bloc, ["véhicule", "type"]);
+});
+test("une décision antérieure sans ces champs reste lisible et réutilisable", () => {
+  const [same, other] = review(7, [a, b], [a, { ...b, legende: "Autre" }]);
+  assert.equal(same.decision, "réutiliser");
+  assert.equal(same.bloc, undefined);
+  // Modifiée, elle devient une proposition nouvelle ; l’approbation reste notée.
+  assert.equal(other.decision, "revoir");
+  assert.equal(other.conserver, "approuve");
+  assert.deepEqual(other.bloc, [
+    "véhicule",
+    "type",
+    "provenance",
+    "preuve",
+    "références",
+    "netteté",
+    "image en ligne",
+  ]);
+});
+test("une décision antérieure tirée du catalogue reste lisible et réutilisable", () => {
+  const d = { ...bloc, provenance: "catalogue" };
+  const [same] = review(7, [d], [d]);
+  assert.equal(same.decision, "réutiliser");
+  assert.equal(same.bloc, undefined);
+});
+test("ni un texte ni un refus n’exigent les champs du bloc", () => {
+  for (const changes of [{ choix: "texte" }, { statut: "refuse" }])
+    assert.equal(review(7, [], [{ ...a, ...changes }])[0].bloc, undefined);
+});
+test("un doublon ou une filiation ambiguë ne passe pas", () => {
+  assert.throws(() => review(7, [a], [a, a]), /dupliqué/);
+  assert.throws(
+    () => review(7, [a], [{ ...a, original: "f".repeat(64) }]),
+    /Filiation/,
+  );
+  assert.throws(
+    () => review(1516, [{ ...a, pg_id: 8 }], [{ ...a, pg_id: 1516 }]),
+    /Identité/,
+  );
+});
+test("pas de statut hérité pour un nouvel usage", () => {
+  for (const pg_id of [50, 298, 82, 15, 99999991]) {
+    const d = { ...bloc, pg_id };
+    assert.equal(review(pg_id, [], [d])[0].decision, "revoir");
+  }
+});
+
+test("un recadrage ne contourne pas le refus de l’original", () => {
+  const [out] = review(7, [{ ...a, statut: "refuse" }, b], [b]);
+  assert.equal(out.decision, "revoir");
+  assert.equal(out.motif, "original refusé");
+  assert.equal(out.conserver, "approuve");
+});
+test("une vidéo documentée reste soumise au lecteur et au consentement de lecture", () => {
+  const v = {
+    ...b,
+    choix: "video",
+    gainTemporel: "Voir le changement de position",
+    scenes: [
+      {
+        duree: 6,
+        vue: "large",
+        texte: "Position",
+        preuve: "fixture",
+        droits: "verifies",
+      },
+    ],
+    transcription: "fixture",
+    affiche: "fixture",
+    commandes: true,
+    lectureVolontaire: true,
+    sansSon: true,
+    mobile: true,
+    paroles: false,
+  };
+  assert.equal(review(7, [v], [v])[0].decision, "réutiliser");
+  for (const change of [
+    { lectureVolontaire: false },
+    { paroles: true },
+    { transcription: "" },
+    { gainTemporel: "" },
+    { disponible: false },
+  ]) {
+    const bad = { ...v, ...change };
+    assert.equal(review(7, [bad], [bad])[0].decision, "texte");
+  }
+});
+
+test("un refus dans la même proposition bloque aussi l’original déjà approuvé, dans les deux ordres", () => {
+  const denied = { ...a, statut: "refuse" };
+  for (const batch of [
+    [denied, b],
+    [b, denied],
+  ]) {
+    const out = review(7, [b], batch);
+    const other = out[batch.indexOf(b)];
+    assert.equal(other.motif, "original refusé");
+    assert.equal(other.decision, "revoir");
+    assert.equal(other.conserver, "approuve");
+  }
+});
+
+// Ligne « Images et Google » de la remise.
+const maintenant = Date.parse("2026-12-31T12:00:00Z");
+const EMPL = ["HERO", "S1", "S2", "S3", "S4_DEPOSE", "S4_REPOSE"];
+const photo = (section) => ({
+  ...a,
+  role: "R3",
+  section,
+  original: String(EMPL.indexOf(section) + 1).repeat(64),
+  fichier: "abcdef"[EMPL.indexOf(section)].repeat(64),
+  type: "pièce",
+  provenance: "libre",
+  auteur: "x",
+  licence: "CC BY 4.0",
+  vehiculeVisible: false,
+  preuvePiece: "titre",
+  referencesReelles: ["1", "2", "3"],
+  largeur: 800,
+  affichee: 800,
+  enLigne: "aucune",
+});
+const seul = (section) => ({ ...a, role: "R3", section, choix: "texte" });
+const releve = (recherche) => ({
+  roles: ["R3"],
+  recherche,
+  lu_le: "2026-12-31T05:53:00Z",
+  pays: "FR",
+  en_tete: ["https://a.example/1", "https://b.example/", "https://c.example/"],
+  ouvertes: ["https://a.example/1", "https://b.example/", "https://d.example/"],
+  bloquees: ["https://c.example/"],
+  images_vues: "pièce déposée, gros plan",
+  manque_chez_nous: "le jeu du joint",
+});
+const trois = ["un", "deux", "trois"].map(releve);
+const page = [
+  photo("HERO"),
+  photo("S2"),
+  seul("S3"),
+  photo("S4_DEPOSE"),
+  photo("S1"),
+  photo("S4_REPOSE"),
+];
+const avec = (d) => page.map((p, i) => (i === 2 ? d : p));
+const rendre = (inventaire, releves = trois, options = {}) =>
+  remise("R3", 7, inventaire, releves, { maintenant, ...options });
+
+test("remise complète : rien ne manque, une raison écrite suffit et reste visible", () => {
+  const r = rendre(page);
+  assert.deepEqual(r.manques, []);
+  assert.match(r.ligne, /texte seul, raison écrite : S3/);
+  assert.match(r.ligne, /manque : rien/);
+});
+test("remise : page sans images ni relevé, tout est nommé", () => {
+  const { manques } = rendre([], null);
+  assert.equal(manques.length, 9);
+  assert.ok(manques.includes("aucune image sur la page"));
+  assert.ok(manques.includes("relevé google.fr 0 sur 3"));
+});
+for (const [nom, champs] of Object.entries({
+  "statut inconnu": { statut: "autre" },
+  refusée: { statut: "refuse" },
+  "droits inconnus": { droits: "inconnus" },
+  "véhicule visible": { vehiculeVisible: true },
+  "autre rôle": { role: "R1" },
+  "autre gamme": { pg_id: 8 },
+  indisponible: { disponible: false },
+  périmée: { stale: true },
+  "CC BY-SA": { licence: "CC BY-SA 4.0" },
+  "CC BY-NC-SA": { licence: "cc-by-nc-sa" },
+  "CC BY-SA en français": {
+    licence: "Attribution, Partage dans les Mêmes Conditions 4.0",
+  },
+  "original déjà posé": { original: photo("HERO").original },
+  "original recadré": {
+    original: photo("HERO").original,
+    recadrage: "détail du joint",
+  },
+  "fichier déjà posé": { fichier: photo("HERO").fichier },
+}))
+  test(`remise : image non comptée, ${nom}`, () => {
+    const { manques } = rendre(avec({ ...photo("S3"), ...champs }));
+    assert.equal(manques.length, 1);
+    assert.match(manques[0], /^image S3( \(.+\))?$/);
+  });
+test("remise : texte seul sans motif ne compte pas", () => {
+  const d = { ...seul("S3"), motif: "" };
+  assert.deepEqual(rendre(avec(d)).manques, ["image S3"]);
+});
+test("remise : un original refusé ailleurs, même en R1, ne compte pas", () => {
+  const refus = { ...photo("S2"), role: "R1", statut: "refuse" };
+  assert.deepEqual(rendre([...page, refus]).manques, [
+    "image S2 (original refusé)",
+  ]);
+});
+test("remise : attente et ancienne approbation sont comptés et dits", () => {
+  const ancienne = photo("S4_DEPOSE");
+  for (const c of [
+    "type",
+    "provenance",
+    "preuvePiece",
+    "referencesReelles",
+    "vehiculeVisible",
+    "auteur",
+    "licence",
+  ])
+    delete ancienne[c];
+  const r = rendre([
+    { ...photo("HERO"), statut: "attente" },
+    photo("S2"),
+    photo("S3"),
+    ancienne,
+    photo("S1"),
+    photo("S4_REPOSE"),
+  ]);
+  assert.deepEqual(r.manques, []);
+  assert.match(
+    r.ligne,
+    /HERO \(en attente\), S1, S2, S3, S4_DEPOSE \(champs à compléter\)/,
+  );
+  assert.deepEqual(
+    rendre(
+      page.map((p, i) => (i === 3 ? { ...ancienne, statut: "attente" } : p)),
+    ).manques,
+    ["image S4_DEPOSE (véhicule, type, provenance, preuve, références)"],
+  );
+});
+test("remise : une image en R1 et en R3 garde un seul usage, et la cause est dite", () => {
+  const r1 = {
+    ...photo("S2"),
+    role: "R1",
+    section: "HERO",
+    fichier: "9".repeat(64),
+  };
+  const cote = (role, inventaire) =>
+    remise(
+      role,
+      7,
+      inventaire,
+      trois.map((r) => ({ ...r, roles: ["R1", "R3"] })),
+      { maintenant },
+    ).manques;
+  const types = { ...seul("TYPES"), role: "R1" };
+  // À égalité, R1 garde l'image, quel que soit l'ordre d'écriture.
+  for (const tout of [
+    [...page, r1, types],
+    [types, r1, ...page],
+  ]) {
+    assert.deepEqual(cote("R1", tout), []);
+    assert.deepEqual(cote("R3", tout), ["image S2 (déjà utilisée en R1 HERO)"]);
+  }
+  // L'usage approuvé passe avant celui en attente.
+  const attente = [...page, { ...r1, statut: "attente" }, types];
+  assert.deepEqual(cote("R3", attente), []);
+  assert.deepEqual(cote("R1", attente), [
+    "image HERO (déjà utilisée en R3 S2)",
+    "aucune image sur la page",
+  ]);
+  // Un usage refusé pour un autre motif ne réserve pas l'image.
+  const floue = [...page, { ...r1, largeur: 100 }, types];
+  assert.deepEqual(cote("R3", floue), []);
+  assert.deepEqual(cote("R1", floue), [
+    "image HERO (netteté, déjà utilisée en R3 S2)",
+    "aucune image sur la page",
+  ]);
+});
+test("remise : l'image d'origine gardée compte, une seule fois pour R1 et R3", () => {
+  const enLigne = "https://x.example/plaquette.webp";
+  const garder = (role, section) => ({
+    ...a,
+    original: undefined,
+    role,
+    section,
+    choix: "garder",
+    enLigne,
+  });
+  const r = rendre(avec(garder("R3", "S3")));
+  assert.deepEqual(r.manques, []);
+  assert.match(r.ligne, /S3 \(image d'origine gardée\)/);
+  assert.deepEqual(
+    rendre([...avec(garder("R3", "S3")), garder("R1", "HERO")]).manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  assert.deepEqual(
+    rendre(avec({ ...garder("R3", "S3"), enLigne: "" })).manques,
+    ["image S3 (adresse de l'image en ligne)"],
+  );
+  assert.equal(review(7, [], [garder("R1", "HERO")])[0].decision, "garder");
+  for (const [champs, attendu] of [
+    [{ statut: "refuse" }, "image S3"],
+    [{ motif: "" }, "image S3 (motif de la garder)"],
+  ])
+    assert.deepEqual(
+      rendre(avec({ ...garder("R3", "S3"), ...champs })).manques,
+      [attendu],
+    );
+});
+test("remise : deux images refaites d'après la même photo comptent pour une seule", () => {
+  const depart = "https://x.example/originaux/plaquette.jpg";
+  const refaite = (role, section, n, x = {}) => ({
+    ...photo("S3"),
+    ...fabriquee,
+    role,
+    section,
+    original: n.repeat(64),
+    fichier: `${n}a`.repeat(32),
+    photoDepart: depart,
+    ...x,
+  });
+  const r3 = refaite("R3", "S3", "7");
+  assert.deepEqual(rendre(avec(r3)).manques, []);
+  // R1 et R3 refaites de la même photo, réglages d'adresse différents compris.
+  for (const x of [{}, { photoDepart: `${depart}?width=1200` }])
+    assert.deepEqual(
+      rendre([...avec(r3), refaite("R1", "HERO", "8", x)]).manques,
+      ["image S3 (déjà utilisée en R1 HERO)"],
+    );
+  // Photo gardée en R1, refaite en R3, et l'inverse.
+  const garder = (role, section) => ({
+    ...a,
+    original: undefined,
+    role,
+    section,
+    choix: "garder",
+    enLigne: depart,
+  });
+  assert.deepEqual(rendre([...avec(r3), garder("R1", "HERO")]).manques, [
+    "image S3 (déjà utilisée en R1 HERO)",
+  ]);
+  assert.deepEqual(
+    rendre([...avec(garder("R3", "S3")), refaite("R1", "HERO", "8")]).manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  // Photo posée telle quelle en R1, refaite en R3 ; adresse redimensionnée du stockage.
+  const stock = (vue) => `https://x.example/storage/v1/${vue}/public/a/b.jpg`;
+  const posee = {
+    ...photo("HERO"),
+    role: "R1",
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    photoDepart: stock("object"),
+  };
+  assert.deepEqual(
+    rendre([
+      ...avec(refaite("R3", "S3", "7", { photoDepart: stock("render/image") })),
+      posee,
+    ]).manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  // Adresse oubliée sur la photo posée : son fichier d'origine suffit à la reconnaître.
+  assert.deepEqual(
+    rendre([
+      ...avec(r3),
+      { ...posee, photoDepart: undefined, original: DEPART },
+    ]).manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  // Gardée en R1, refaite en R3 depuis un fichier local : l'original noté la fait reconnaître.
+  const local = refaite("R3", "S3", "7", { photoDepart: "originaux/p.jpg" });
+  assert.deepEqual(
+    rendre([...avec(local), { ...garder("R1", "HERO"), original: DEPART }])
+      .manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  // Autre adresse servie, même photo de départ notée sur l'image gardée.
+  const servie = {
+    ...garder("R1", "HERO"),
+    enLigne: "https://x.example/b.jpg",
+  };
+  assert.deepEqual(
+    rendre([...avec(r3), { ...servie, photoDepart: depart }]).manques,
+    ["image S3 (déjà utilisée en R1 HERO)"],
+  );
+  assert.deepEqual(rendre([...avec(r3), servie]).manques, []);
+  // Deux descriptions sans photo de départ ne sont pas la même image.
+  const sans = { photoDepart: "aucune", droitsDepart: undefined };
+  assert.deepEqual(
+    rendre([
+      ...avec(refaite("R3", "S3", "7", sans)),
+      refaite("R1", "HERO", "8", sans),
+    ]).manques,
+    [],
+  );
+});
+test("une image remplacée puis approuvée, avec sa planche, est réutilisable", () => {
+  const d = {
+    ...bloc,
+    enLigne: "https://x.example/ancienne.webp",
+    remplacement: "225 px pour 364 affichés",
+    planche: "planche-1.png, regardée par Claude neuf",
+  };
+  assert.equal(review(7, [d], [d])[0].decision, "réutiliser");
+});
+test("remise : une image approuvée avant de noter celle d'avant est gardée et signalée", () => {
+  const r = rendre(avec({ ...photo("S3"), enLigne: undefined }));
+  assert.deepEqual(r.manques, []);
+  assert.match(r.ligne, /S3 \(image d'avant à noter\)/);
+});
+test("remise : une image approuvée avant les tailles est gardée et signalée", () => {
+  const sans = { ...photo("S3"), largeur: undefined, affichee: undefined };
+  const r = rendre(avec(sans));
+  assert.deepEqual(r.manques, []);
+  assert.match(r.ligne, /S3 \(largeur à compléter\)/);
+  assert.deepEqual(rendre(avec({ ...sans, statut: "attente" })).manques, [
+    "image S3 (netteté)",
+  ]);
+  assert.deepEqual(rendre(avec({ ...photo("S3"), largeur: 100 })).manques, [
+    "image S3 (netteté)",
+  ]);
+});
+test("remise : chaque image d'un bloc est contrôlée, pas seulement la première", () => {
+  const seconde = {
+    ...photo("S4_REPOSE"),
+    original: "7".repeat(64),
+    fichier: "8".repeat(64),
+  };
+  assert.deepEqual(rendre([...page, seconde]).manques, []);
+  for (const [champs, cause] of [
+    [{ largeur: 100, affichee: 1440 }, "netteté"],
+    [{ original: photo("HERO").original }, "déjà utilisée en R3 HERO"],
+  ])
+    assert.deepEqual(rendre([...page, { ...seconde, ...champs }]).manques, [
+      `image S4_REPOSE n° 2 (${cause})`,
+    ]);
+  const retiree = { ...seconde, largeur: 100, affichee: 1440, stale: true };
+  assert.deepEqual(rendre([...page, retiree]).manques, []);
+});
+test("remise : l'image de partage reprend une image de la page sans être comptée", () => {
+  const og = { ...photo("HERO"), section: "OG", fichier: "9".repeat(64) };
+  for (const role of ["R1", "R3"]) {
+    const r = rendre([...page, { ...og, role }]);
+    assert.deepEqual(r.manques, []);
+    assert.doesNotMatch(r.ligne, /OG/);
+  }
+  // Hors du compte, mais pas hors du contrôle.
+  for (const [champs, cause] of [
+    [{ provenance: "catalogue" }, "catalogue"],
+    [{ vehiculeVisible: true }, "véhicule"],
+    [{ largeur: 10 }, "netteté"],
+  ])
+    assert.deepEqual(rendre([...page, { ...og, ...champs }]).manques, [
+      `image OG (${cause})`,
+    ]);
+});
+test("remise : que des raisons écrites reste un manque, à trancher par Marwane", () => {
+  assert.deepEqual(rendre(EMPL.map(seul)).manques, [
+    "aucune image sur la page",
+  ]);
+});
+for (const [nom, champs] of Object.entries({
+  "recherche répétée": { recherche: "un" },
+  "de plus de 90 jours": { lu_le: "2026-10-01T00:00:00Z" },
+  "daté du futur": { lu_le: "2027-01-02T00:00:00Z" },
+  "sans date": { lu_le: undefined },
+  "en tête sans adresse": { en_tete: ["a", "b", "c"] },
+  "même page trois fois": { en_tete: Array(3).fill("https://a.example/") },
+  "pays inconnu": { pays: "inconnu" },
+  "autre rôle": { roles: ["R1"] },
+  "images non décrites": { images_vues: "" },
+}))
+  test(`remise : relevé non compté, ${nom}`, () => {
+    assert.deepEqual(
+      rendre(page, [trois[0], trois[1], { ...trois[2], ...champs }]).manques,
+      ["relevé google.fr 2 sur 3"],
+    );
+  });
+test("remise : les pages ouvertes se comptent sur tout le relevé, sans les bloquées", () => {
+  assert.match(
+    rendre(page).ligne,
+    /3 recherches, 3 pages ouvertes, 1 bloquées/,
+  );
+  const peu = trois.map((r) => ({ ...r, ouvertes: ["https://a.example/1"] }));
+  assert.deepEqual(rendre(page, peu).manques, ["pages ouvertes 1 sur 3"]);
+});
+test("remise : une image hors emplacement est dite, sans remplacer celle qui manque", () => {
+  const r = rendre([
+    ...page.slice(0, 5),
+    { ...photo("S4_REPOSE"), section: "S6" },
+  ]);
+  assert.deepEqual(r.manques, ["image S4_REPOSE"]);
+  assert.match(r.ligne, /à signaler au 07 : S6/);
+});
+test("remise : une image hors emplacement suit les mêmes critères", () => {
+  const bonne = {
+    ...photo("HERO"),
+    section: "S6",
+    original: "7".repeat(64),
+    fichier: "8".repeat(64),
+  };
+  assert.deepEqual(rendre([...page, bonne]).manques, []);
+  for (const [champs, cause] of [
+    [{ droits: "inconnus" }, "droits"],
+    [{ fichier: photo("HERO").fichier }, "déjà utilisée en R3 HERO"],
+  ])
+    assert.deepEqual(rendre([...page, { ...bonne, ...champs }]).manques, [
+      `image S6 (${cause})`,
+    ]);
+});
+test("remise : une page ouverte et bloquée ne compte pas comme ouverte", () => {
+  const r = trois.map((x) => ({ ...x, bloquees: ["https://d.example/"] }));
+  assert.deepEqual(rendre(page, r).manques, ["pages ouvertes 2 sur 3"]);
+});
+test("remise : l'erreur nomme le champ absent", () => {
+  assert.throws(() => remise("R3", undefined, page, trois), /pg_id/);
+  assert.throws(() => remise("R3", 7, {}, trois), /json medias/);
+});
+test("remise : un titre seul demande le relevé, pas les images", () => {
+  assert.deepEqual(rendre([], trois, { titre: true }).manques, []);
+  assert.deepEqual(rendre([], [], { titre: true }).manques, [
+    "relevé google.fr 0 sur 3",
+    "pages ouvertes 0 sur 3",
+  ]);
+  assert.throws(() => remise("R7", 7, page, trois));
+});
+test("R3 refusé : libre en CC BY-SA", () => {
+  const [r] = review(7, [], [{ ...photo("S2"), licence: "CC BY-SA 3.0" }]);
+  assert.deepEqual(r.bloc, ["licence"]);
+});

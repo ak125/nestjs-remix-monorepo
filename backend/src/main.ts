@@ -41,6 +41,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { SITE_ORIGIN } from './config/app.config';
+import { serveStaticAssets } from './config/static-assets';
 import { SitemapStaticMiddleware } from './modules/seo/middleware/sitemap-static.middleware';
 
 import passport from 'passport';
@@ -76,6 +77,12 @@ async function bootstrap() {
 
     // Démarrage du serveur Remix uniquement en dev
     if (!isProd) {
+      // Vite répond avant le middleware de compression des pages et de l'API.
+      // Limiter cette compression aux modules de développement, sources incluses.
+      app.use(
+        ['/node_modules/.vite', '/app', '/@vite', '/@id', '/@react-refresh'],
+        compression({ level: 1, threshold: 1024 }),
+      );
       await startDevServer(expressApp, app.getHttpServer());
       logger.log('Serveur de développement démarré');
     }
@@ -114,11 +121,7 @@ async function bootstrap() {
     );
     logger.log('Compression middleware enabled (level=6, threshold=1024)');
 
-    expressApp.useStaticAssets(getPublicDir(), {
-      immutable: true,
-      maxAge: '1y',
-      index: false,
-    });
+    serveStaticAssets(expressApp, getPublicDir());
     logger.log('Assets statiques configurés');
 
     // Sitemaps statiques racine (/sitemap.xml, /sitemap-*.xml) servis depuis

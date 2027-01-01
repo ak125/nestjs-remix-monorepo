@@ -7,6 +7,9 @@
 
 import { memo, useMemo } from "react";
 import { type PieceData } from "../../types/pieces-route.types";
+import { formatPrice } from "../../utils/format";
+import { calculatePriceStats } from "../../utils/pieces-route.utils";
+import { isSellable } from "../../utils/stock.utils";
 
 interface PiecesStatisticsProps {
   pieces: PieceData[];
@@ -26,10 +29,12 @@ export const PiecesStatistics = memo(function PiecesStatistics({
   const stats = useMemo(() => {
     if (pieces.length === 0) return null;
 
-    const prices = pieces.map((p) => p.price);
-    const minPrice = Math.min(...prices);
-    const maxPrice = Math.max(...prices);
-    const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+    // Une pièce sans prix reste comptée dans le total, jamais dans les prix.
+    const { pricedCount, minPrice, maxPrice, avgPrice } =
+      calculatePriceStats(pieces);
+    const pricedPieces = pieces.filter((p) =>
+      isSellable(p.price, p.stockStatus),
+    );
 
     const hasStockCount = pieces.filter(
       (p) => p.stock === "En stock" || p.stock === "available",
@@ -41,14 +46,15 @@ export const PiecesStatistics = memo(function PiecesStatistics({
     const oesPercentage = (oesPieces / pieces.length) * 100;
 
     // Distribution par gamme de prix
-    const lowPrice = pieces.filter((p) => p.price < 50).length;
-    const midPrice = pieces.filter(
+    const lowPrice = pricedPieces.filter((p) => p.price < 50).length;
+    const midPrice = pricedPieces.filter(
       (p) => p.price >= 50 && p.price <= 150,
     ).length;
-    const highPrice = pieces.filter((p) => p.price > 150).length;
+    const highPrice = pricedPieces.filter((p) => p.price > 150).length;
 
     return {
       total: pieces.length,
+      pricedCount,
       minPrice,
       maxPrice,
       avgPrice,
@@ -128,107 +134,115 @@ export const PiecesStatistics = memo(function PiecesStatistics({
           </div>
         </div>
 
-        {/* Analyse des prix */}
-        <div className="bg-gradient-to-br to-blue-50 rounded-xl p-5 border border-indigo-200">
-          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
-              />
-            </svg>
-            Analyse des prix
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div className="bg-white rounded-lg p-4 shadow-sm">
-              <div className="text-sm text-gray-600 mb-1">Prix minimum</div>
-              <div className="text-2xl font-bold text-green-600">
-                {stats.minPrice.toFixed(2)}€
-              </div>
-            </div>
-            <div className="bg-white rounded-lg p-4 shadow-sm">
-              <div className="text-sm text-gray-600 mb-1">Prix moyen</div>
-              <div className="text-2xl font-bold text-blue-600">
-                {stats.avgPrice.toFixed(2)}€
-              </div>
-            </div>
-            <div className="bg-white rounded-lg p-4 shadow-sm">
-              <div className="text-sm text-gray-600 mb-1">Prix maximum</div>
-              <div className="text-2xl font-bold text-foreground">
-                {stats.maxPrice.toFixed(2)}€
-              </div>
-            </div>
-          </div>
-
-          {/* Distribution visuelle */}
-          <div className="bg-white rounded-lg p-4 shadow-sm">
-            <div className="text-sm text-gray-700 mb-3 font-medium">
-              Répartition par gamme de prix
-            </div>
-            <div className="space-y-2">
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-gray-600">
-                    Moins de 50€ (économique)
-                  </span>
-                  <span className="font-medium text-green-700">
-                    {stats.priceDistribution.lowPrice} pièces
-                  </span>
-                </div>
-                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-green-400 to-green-600"
-                    style={{
-                      width: `${(stats.priceDistribution.lowPrice / stats.total) * 100}%`,
-                    }}
+        {/* Analyse des prix : absente si aucune pièce n'a de prix */}
+        {stats.minPrice !== null &&
+          stats.avgPrice !== null &&
+          stats.maxPrice !== null && (
+            <div className="bg-gradient-to-br to-blue-50 rounded-xl p-5 border border-indigo-200">
+              <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
                   />
+                </svg>
+                Analyse des prix
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-sm text-gray-600 mb-1">Prix minimum</div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {formatPrice(stats.minPrice)}
+                  </div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-sm text-gray-600 mb-1">Prix moyen</div>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {formatPrice(stats.avgPrice)}
+                  </div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-sm text-gray-600 mb-1">Prix maximum</div>
+                  <div className="text-2xl font-bold text-foreground">
+                    {formatPrice(stats.maxPrice)}
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-gray-600">50€ - 150€ (standard)</span>
-                  <span className="font-medium text-blue-700">
-                    {stats.priceDistribution.midPrice} pièces
-                  </span>
+              {/* Distribution visuelle */}
+              <div className="bg-white rounded-lg p-4 shadow-sm">
+                <div className="text-sm text-gray-700 mb-3 font-medium">
+                  Répartition par gamme de prix
                 </div>
-                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-blue-400 to-blue-600"
-                    style={{
-                      width: `${(stats.priceDistribution.midPrice / stats.total) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
+                <div className="space-y-2">
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="text-gray-600">
+                        Moins de 50€ (économique)
+                      </span>
+                      <span className="font-medium text-green-700">
+                        {stats.priceDistribution.lowPrice} pièces
+                      </span>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-green-400 to-green-600"
+                        style={{
+                          width: `${(stats.priceDistribution.lowPrice / stats.pricedCount) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
 
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-gray-600">Plus de 150€ (premium)</span>
-                  <span className="font-medium text-foreground">
-                    {stats.priceDistribution.highPrice} pièces
-                  </span>
-                </div>
-                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r"
-                    style={{
-                      width: `${(stats.priceDistribution.highPrice / stats.total) * 100}%`,
-                    }}
-                  />
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="text-gray-600">
+                        50€ - 150€ (standard)
+                      </span>
+                      <span className="font-medium text-blue-700">
+                        {stats.priceDistribution.midPrice} pièces
+                      </span>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-400 to-blue-600"
+                        style={{
+                          width: `${(stats.priceDistribution.midPrice / stats.pricedCount) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="text-gray-600">
+                        Plus de 150€ (premium)
+                      </span>
+                      <span className="font-medium text-foreground">
+                        {stats.priceDistribution.highPrice} pièces
+                      </span>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r"
+                        style={{
+                          width: `${(stats.priceDistribution.highPrice / stats.pricedCount) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          )}
 
         {/* Insights */}
         <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-lg p-5 border border-orange-200">

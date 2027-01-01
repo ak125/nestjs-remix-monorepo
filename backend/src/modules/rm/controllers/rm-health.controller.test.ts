@@ -32,6 +32,7 @@ function controllerReturning(health: Health): RmController {
     { getHealth: async () => health } as never,
     {} as never,
     {} as never,
+    {} as never,
   );
 }
 

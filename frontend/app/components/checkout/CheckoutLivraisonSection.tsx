@@ -1,10 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
+  DEFAULT_COUNTRY,
+  DELIVERY_COUNTRIES,
+  OTHER_COUNTRY,
+  hasFiveDigitZipCode,
+  isUsableZipCode,
+  toCountryChoice,
   validateShippingAddress,
   type CheckoutFieldErrors,
 } from "~/schemas/checkout.schemas";
+import { scrollBehavior } from "~/utils/scroll-behavior";
+import { DeliveryRefusal } from "./DeliveryRefusal";
 
 export interface ShippingAddress {
   civility: string;
@@ -17,7 +25,14 @@ export interface ShippingAddress {
   country: string;
 }
 
+/** Étape de livraison, avancée depuis la barre du bas (téléphone). */
+export interface CheckoutLivraisonHandle {
+  /** Même effet que le bouton visible de l'étape : email, mot de passe ou adresse. */
+  advance: () => void;
+}
+
 interface Props {
+  ref?: React.Ref<CheckoutLivraisonHandle>;
   user: {
     id: string;
     email: string;
@@ -35,33 +50,47 @@ interface Props {
   } | null;
   shippingAddress: ShippingAddress;
   onShippingAddressChange: (addr: ShippingAddress) => void;
+  /** Code postal proposé par le site (zéro remis), pas encore accepté par le client. */
+  isZipCodeUnconfirmed?: boolean;
   guestEmail: string;
   onGuestEmailChange: (email: string) => void;
   onValidated: () => void;
   fieldErrors?: Partial<Record<string, string[]>>;
   emailConflict?: boolean;
+  /** Motif du serveur quand l'adresse saisie n'est pas livrée. */
+  deliveryRefusal?: string | null;
 }
 
 export function CheckoutLivraisonSection({
+  ref,
   user,
   userProfile,
   shippingAddress,
   onShippingAddressChange,
+  isZipCodeUnconfirmed = false,
   guestEmail,
   onGuestEmailChange,
   onValidated,
   fieldErrors,
   emailConflict,
+  deliveryRefusal,
 }: Props) {
+  const fiveDigitZipCode = hasFiveDigitZipCode(shippingAddress.country);
   const [emailChecked, setEmailChecked] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
+  const passwordRef = useRef<HTMLInputElement>(null);
+  // Change avec l'adresse email : une réponse demandée pour une autre est ignorée.
+  const identityRef = useRef(0);
+  // Champ que la reconnaissance de l'email fait apparaître : il reçoit le curseur.
+  const focusRevealedField = useRef(false);
   const [loginError, setLoginError] = useState("");
 
   // When server returns EMAIL_CONFLICT after form submit, activate inline login
   useEffect(() => {
     if (emailConflict) {
+      focusRevealedField.current = true;
       setEmailChecked(true);
       setEmailExists(true);
     }
@@ -74,26 +103,53 @@ export function CheckoutLivraisonSection({
     userProfile.address?.trim() &&
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
-    userProfile.country?.trim()
+    userProfile.country?.trim() &&
+    isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const [isEditingAddress, setIsEditingAddress] = useState(!hasCompleteAddress);
+  // Adresse refusée : les champs s'ouvrent avec le motif, et le restent quand la
+  // saisie d'une autre adresse lève le refus.
+  const isFormOpen = isEditingAddress || !!deliveryRefusal;
+  useEffect(() => {
+    if (deliveryRefusal) setIsEditingAddress(true);
+  }, [deliveryRefusal]);
+  // Refus de l'adresse enregistrée : motif en tête, visible dès l'arrivée.
+  // Refus d'une adresse saisie : motif sous les champs, près du bouton.
+  const isSavedAddressRefused =
+    !!deliveryRefusal &&
+    shippingAddress.zipCode === userProfile?.zipCode &&
+    shippingAddress.country === toCountryChoice(userProfile?.country);
+
+  /** Autre adresse email : rien de ce qui valait pour la précédente n'est gardé. */
+  const changeGuestEmail = (email: string) => {
+    identityRef.current += 1;
+    setIsCheckingEmail(false);
+    setEmailChecked(false);
+    setEmailExists(false);
+    setLoginPassword("");
+    setLoginError("");
+    onGuestEmailChange(email);
+  };
 
   const handleEmailCheck = async () => {
-    if (!guestEmail || !guestEmail.includes("@")) return;
+    if (isCheckingEmail || !guestEmail.includes("@")) return;
+    const identity = identityRef.current;
     setIsCheckingEmail(true);
+    let exists = false;
     try {
       const res = await fetch("/auth/check-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: guestEmail }),
       });
-      const data = await res.json();
-      setEmailExists(data.exists);
-      setEmailChecked(true);
+      exists = (await res.json()).exists;
     } catch {
-      setEmailChecked(true);
-      setEmailExists(false);
+      /* vérification indisponible : le client continue en invité */
     }
+    if (identity !== identityRef.current) return;
+    focusRevealedField.current = true;
+    setEmailExists(exists);
+    setEmailChecked(true);
     setIsCheckingEmail(false);
   };
 
@@ -102,6 +158,14 @@ export function CheckoutLivraisonSection({
   const handleInlineLogin = async (e?: React.SyntheticEvent) => {
     e?.preventDefault();
     if (isLoggingIn) return;
+    if (!loginPassword) {
+      focusField(passwordRef.current);
+      return;
+    }
+    const identity = identityRef.current;
+    const showError = (message: string) => {
+      if (identity === identityRef.current) setLoginError(message);
+    };
     setIsLoggingIn(true);
     setLoginError("");
     try {
@@ -116,16 +180,16 @@ export function CheckoutLivraisonSection({
           window.location.href = "/checkout";
           return; // Keep isLoggingIn=true during redirect
         } else {
-          setLoginError(data.error || "Email ou mot de passe incorrect");
+          showError(data.error || "Email ou mot de passe incorrect");
         }
       } else {
         const data = await res.json().catch(() => ({}));
-        setLoginError(
+        showError(
           data.message || data.error || "Email ou mot de passe incorrect",
         );
       }
     } catch {
-      setLoginError("Erreur de connexion. Veuillez réessayer.");
+      showError("Erreur de connexion. Veuillez réessayer.");
     }
     setIsLoggingIn(false);
   };
@@ -134,7 +198,13 @@ export function CheckoutLivraisonSection({
   const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
   useEffect(() => {
     const zip = shippingAddress.zipCode?.trim();
-    if (!zip || zip.length !== 5 || !/^\d{5}$/.test(zip)) {
+    // Code proposé par le site : sa commune n'est peut-être pas celle du client.
+    if (
+      isZipCodeUnconfirmed ||
+      !fiveDigitZipCode ||
+      !zip ||
+      !/^\d{5}$/.test(zip)
+    ) {
       setCitySuggestions([]);
       return;
     }
@@ -159,9 +229,27 @@ export function CheckoutLivraisonSection({
       })
       .catch(() => setCitySuggestions([]));
     return () => controller.abort();
-  }, [shippingAddress.zipCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shippingAddress.zipCode, fiveDigitZipCode, isZipCodeUnconfirmed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showAddressForm = user || (emailChecked && !emailExists);
+
+  const focusField = (field: HTMLElement | null) => {
+    field?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    field?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!emailChecked || !focusRevealedField.current) return;
+    focusRevealedField.current = false;
+    focusField(
+      emailExists
+        ? passwordRef.current
+        : document.querySelector<HTMLElement>('[name="firstName"]'),
+    );
+  }, [emailChecked, emailExists]);
+  // Connexion refusée : retour au mot de passe, l'erreur lui est associée.
+  useEffect(() => {
+    if (loginError) focusField(passwordRef.current);
+  }, [loginError]);
 
   const [localErrors, setLocalErrors] = useState<CheckoutFieldErrors | null>(
     null,
@@ -194,7 +282,7 @@ export function CheckoutLivraisonSection({
       if (firstField) {
         setTimeout(() => {
           const el = document.querySelector(`[name="${firstField}"]`);
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+          el?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
           (el as HTMLInputElement)?.focus();
         }, 350);
       }
@@ -204,11 +292,29 @@ export function CheckoutLivraisonSection({
     onValidated();
   };
 
+  useImperativeHandle(ref, () => ({
+    advance: () => {
+      if (showAddressForm) handleContinue();
+      else if (!emailExists) handleEmailCheck();
+      else handleInlineLogin();
+    },
+  }));
+
+  // Un pays enregistré absent de la liste reste visible, et modifiable.
+  const countryChoices = [
+    ...new Set<string>([
+      ...DELIVERY_COUNTRIES,
+      OTHER_COUNTRY,
+      shippingAddress.country,
+    ]),
+  ];
+
   // Merge: parent fieldErrors (from server) + localErrors (from client)
   const mergedErrors = localErrors ?? fieldErrors ?? undefined;
 
   return (
     <div className="space-y-6 pt-2">
+      {isSavedAddressRefused && <DeliveryRefusal message={deliveryRefusal} />}
       {/* Utilisateur connecte */}
       {user && (
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
@@ -228,7 +334,7 @@ export function CheckoutLivraisonSection({
             </svg>
             <div>
               <p className="text-sm font-medium text-emerald-900">
-                Connecte en tant que{" "}
+                Connecté en tant que{" "}
                 <strong>
                   {user.firstName} {user.lastName}
                 </strong>
@@ -256,14 +362,7 @@ export function CheckoutLivraisonSection({
                 name="guestEmail"
                 required
                 value={guestEmail}
-                onChange={(e) => {
-                  onGuestEmailChange(e.target.value);
-                  if (emailChecked) {
-                    setEmailChecked(false);
-                    setEmailExists(false);
-                    setLoginError("");
-                  }
-                }}
+                onChange={(e) => changeGuestEmail(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !emailChecked) {
                     e.preventDefault();
@@ -271,7 +370,7 @@ export function CheckoutLivraisonSection({
                   }
                 }}
                 autoComplete="email"
-                className={`flex-1 px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.guestEmail ? "border-red-400" : "border-slate-300"}`}
+                className={`min-w-0 flex-1 px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.guestEmail ? "border-red-400" : "border-slate-300"}`}
                 placeholder="votre.email@exemple.com"
               />
               {mergedErrors?.guestEmail && (
@@ -302,8 +401,21 @@ export function CheckoutLivraisonSection({
                 Connectez-vous pour passer commande directement.
               </p>
               <div className="space-y-3">
+                <label
+                  htmlFor="loginPassword"
+                  className="block text-sm font-medium text-orange-900"
+                >
+                  Mot de passe
+                </label>
                 <input
+                  ref={passwordRef}
+                  id="loginPassword"
                   type="password"
+                  autoComplete="current-password"
+                  aria-invalid={!!loginError}
+                  aria-describedby={
+                    loginError ? "loginPassword-error" : undefined
+                  }
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   onKeyDown={(e) => {
@@ -314,10 +426,15 @@ export function CheckoutLivraisonSection({
                   }}
                   disabled={isLoggingIn}
                   className="w-full px-4 py-3 rounded-xl border border-orange-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent disabled:opacity-50"
-                  placeholder="Mot de passe"
                 />
                 {loginError && (
-                  <p className="text-sm text-red-600">{loginError}</p>
+                  <p
+                    id="loginPassword-error"
+                    role="alert"
+                    className="text-sm text-red-600"
+                  >
+                    {loginError}
+                  </p>
                 )}
                 <div className="flex items-center gap-3">
                   <button
@@ -332,17 +449,13 @@ export function CheckoutLivraisonSection({
                     to={`/login?redirectTo=/checkout&email=${encodeURIComponent(guestEmail)}`}
                     className="text-sm text-orange-700 hover:underline"
                   >
-                    Mot de passe oublie ?
+                    Mot de passe oublié ?
                   </Link>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setEmailChecked(false);
-                  setEmailExists(false);
-                  onGuestEmailChange("");
-                }}
+                onClick={() => changeGuestEmail("")}
                 className="mt-3 text-sm text-slate-500 hover:underline"
               >
                 Utiliser un autre email
@@ -372,10 +485,7 @@ export function CheckoutLivraisonSection({
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEmailChecked(false);
-                    onGuestEmailChange("");
-                  }}
+                  onClick={() => changeGuestEmail("")}
                   className="ml-auto text-sm text-emerald-700 hover:underline"
                 >
                   Modifier
@@ -391,7 +501,7 @@ export function CheckoutLivraisonSection({
         <div className="space-y-4">
           <h3 className="font-semibold text-slate-900 flex items-center justify-between">
             Adresse de livraison
-            {user && hasCompleteAddress && !isEditingAddress && (
+            {user && hasCompleteAddress && !isFormOpen && (
               <button
                 type="button"
                 onClick={() => setIsEditingAddress(true)}
@@ -403,7 +513,7 @@ export function CheckoutLivraisonSection({
           </h3>
 
           {/* Mode recap */}
-          {user && hasCompleteAddress && !isEditingAddress ? (
+          {user && hasCompleteAddress && !isFormOpen ? (
             <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
               <p className="font-medium text-slate-900">
                 {shippingAddress.firstName} {shippingAddress.lastName}
@@ -416,7 +526,7 @@ export function CheckoutLivraisonSection({
                 {shippingAddress.country}
               </p>
               <p className="text-sm text-slate-500 mt-1">
-                Tel : {shippingAddress.phone || "—"}
+                Tél : {shippingAddress.phone || "—"}
               </p>
             </div>
           ) : (
@@ -427,7 +537,7 @@ export function CheckoutLivraisonSection({
                     htmlFor="firstName"
                     className="block text-sm font-medium text-slate-700 mb-1"
                   >
-                    Prenom *
+                    Prénom *
                   </label>
                   <input
                     type="text"
@@ -443,7 +553,7 @@ export function CheckoutLivraisonSection({
                       })
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.firstName ? "border-red-400" : "border-slate-300"}`}
-                    placeholder="Prenom"
+                    placeholder="Prénom"
                   />
                   {mergedErrors?.firstName && (
                     <p className="text-xs text-red-600 mt-1">
@@ -502,7 +612,7 @@ export function CheckoutLivraisonSection({
                     })
                   }
                   className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.address ? "border-red-400" : "border-slate-300"}`}
-                  placeholder="Numero et nom de rue"
+                  placeholder="Numéro et nom de rue"
                 />
                 {mergedErrors?.address && (
                   <p className="text-xs text-red-600 mt-1">
@@ -515,7 +625,7 @@ export function CheckoutLivraisonSection({
                   htmlFor="phone"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Telephone <span className="text-red-400">*</span>
+                  Téléphone <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="tel"
@@ -541,6 +651,42 @@ export function CheckoutLivraisonSection({
                 )}
               </div>
 
+              <div>
+                <label
+                  htmlFor="country"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  Pays ou territoire *
+                </label>
+                <select
+                  id="country"
+                  name="country"
+                  required
+                  autoComplete="country-name"
+                  value={shippingAddress.country}
+                  onChange={(e) =>
+                    handleFieldChange({
+                      ...shippingAddress,
+                      country: e.target.value,
+                    })
+                  }
+                  className={`w-full min-h-11 px-4 py-3 rounded-xl border bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.country ? "border-red-400" : "border-slate-300"}`}
+                >
+                  {countryChoices.map((country) => (
+                    <option key={country} value={country}>
+                      {country === DEFAULT_COUNTRY
+                        ? "France métropolitaine"
+                        : country}
+                    </option>
+                  ))}
+                </select>
+                {mergedErrors?.country && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {mergedErrors.country[0]}
+                  </p>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
@@ -555,8 +701,8 @@ export function CheckoutLivraisonSection({
                     name="zipCode"
                     required
                     autoComplete="postal-code"
-                    pattern="[0-9]{5}"
-                    maxLength={5}
+                    pattern={fiveDigitZipCode ? "[0-9]{5}" : undefined}
+                    maxLength={fiveDigitZipCode ? 5 : 10}
                     value={shippingAddress.zipCode}
                     onChange={(e) =>
                       handleFieldChange({
@@ -565,8 +711,20 @@ export function CheckoutLivraisonSection({
                       })
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.zipCode ? "border-red-400" : "border-slate-300"}`}
-                    placeholder="75000"
+                    placeholder={fiveDigitZipCode ? "75000" : ""}
+                    aria-describedby={
+                      isZipCodeUnconfirmed ? "zipCode-hint" : undefined
+                    }
                   />
+                  {isZipCodeUnconfirmed && !mergedErrors?.zipCode && (
+                    <p
+                      id="zipCode-hint"
+                      className="text-xs text-slate-600 mt-1"
+                    >
+                      Zéro ajouté au code enregistré ({userProfile?.zipCode}).
+                      Vérifiez votre code postal.
+                    </p>
+                  )}
                   {mergedErrors?.zipCode && (
                     <p className="text-xs text-red-600 mt-1">
                       {mergedErrors.zipCode[0]}
@@ -626,36 +784,44 @@ export function CheckoutLivraisonSection({
                   )}
                 </div>
               </div>
-              {user && hasCompleteAddress && isEditingAddress && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onShippingAddressChange({
-                      civility: "M.",
-                      firstName:
-                        userProfile?.firstName || user?.firstName || "",
-                      lastName: userProfile?.lastName || user?.lastName || "",
-                      address: userProfile?.address || "",
-                      phone: userProfile?.phone || "",
-                      zipCode: userProfile?.zipCode || "",
-                      city: userProfile?.city || "",
-                      country: userProfile?.country || "France",
-                    });
-                    setIsEditingAddress(false);
-                  }}
-                  className="text-sm text-slate-500 hover:underline"
-                >
-                  Annuler et utiliser l&apos;adresse enregistree
-                </button>
-              )}
+              {user &&
+                hasCompleteAddress &&
+                isFormOpen &&
+                !isSavedAddressRefused && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onShippingAddressChange({
+                        civility: "M.",
+                        firstName:
+                          userProfile?.firstName || user?.firstName || "",
+                        lastName: userProfile?.lastName || user?.lastName || "",
+                        address: userProfile?.address || "",
+                        phone: userProfile?.phone || "",
+                        zipCode: userProfile?.zipCode || "",
+                        city: userProfile?.city || "",
+                        country: toCountryChoice(userProfile?.country),
+                      });
+                      setIsEditingAddress(false);
+                    }}
+                    className="text-sm text-slate-500 hover:underline"
+                  >
+                    Annuler et utiliser l&apos;adresse enregistrée
+                  </button>
+                )}
             </div>
+          )}
+
+          {deliveryRefusal && !isSavedAddressRefused && (
+            <DeliveryRefusal message={deliveryRefusal} />
           )}
 
           {/* Bouton continuer vers paiement */}
           <button
             type="button"
             onClick={handleContinue}
-            className="w-full py-3 bg-cta hover:bg-cta-hover text-black rounded-xl font-semibold transition-all flex items-center justify-center gap-2"
+            disabled={!!deliveryRefusal}
+            className="w-full py-3 bg-cta hover:bg-cta-hover text-black rounded-xl font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>Continuer vers le paiement</span>
             <svg

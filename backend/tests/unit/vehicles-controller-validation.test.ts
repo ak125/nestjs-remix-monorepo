@@ -17,6 +17,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { VehiclesController } from '../../src/modules/vehicles/vehicles.controller';
+import { VehiclesFormsController } from '../../src/modules/vehicles/vehicles-forms-simple.controller';
 import { VehiclesService } from '../../src/modules/vehicles/vehicles.service';
 import { VehicleBrandsService } from '../../src/modules/vehicles/services/data/vehicle-brands.service';
 import { VehicleModelsService } from '../../src/modules/vehicles/services/data/vehicle-models.service';
@@ -42,7 +43,10 @@ describe('VehiclesController param validation (anti NaN smallint)', () => {
     getTypeById: jest.fn().mockResolvedValue({ ok: true }),
     getMinesByModel: jest.fn().mockResolvedValue([]),
     getMetaTagsByTypeId: jest.fn().mockResolvedValue({ meta: {} }),
+    searchByMineCode: jest.fn().mockResolvedValue([]),
   };
+  const searchAdvanced = jest.fn().mockResolvedValue({});
+  const searchByCnit = jest.fn().mockResolvedValue({});
 
   beforeAll(async () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
@@ -51,14 +55,14 @@ describe('VehiclesController param validation (anti NaN smallint)', () => {
         PositiveIntParamPipe,
         {
           provide: VehiclesService,
-          useValue: { searchAdvanced: jest.fn(), getVehicleStats: jest.fn() },
+          useValue: { searchAdvanced, getVehicleStats: jest.fn() },
         },
         { provide: VehicleBrandsService, useValue: stub },
         { provide: VehicleModelsService, useValue: stub },
         { provide: VehicleTypesService, useValue: stub },
         {
           provide: VehicleSearchService,
-          useValue: { searchByCnit: jest.fn() },
+          useValue: { searchByCnit },
         },
         { provide: VehicleMineService, useValue: stub },
         { provide: VehicleMetaService, useValue: stub },
@@ -150,6 +154,95 @@ describe('VehiclesController param validation (anti NaN smallint)', () => {
       );
       expect(res.status).toBe(200);
       expect(stub.getTypesByModel.mock.calls[0][0]).toBe(667022);
+    });
+  });
+
+  // Une année explicite ne doit jamais être perdue en route : 1999 perdue
+  // deviendrait une recherche sans année (plancher du catalogue, décision 324).
+  describe('Année demandée transmise aux recherches', () => {
+    it.each([
+      ['search/advanced?q=x&year=1999', searchAdvanced, ['x', 20, 1999]],
+      ['search/mine/X?year=1999', stub.searchByMineCode, ['X', { year: 1999 }]],
+      ['search/cnit/X?year=1999', searchByCnit, ['X', { year: 1999 }]],
+      ['mines/model/1?year=1999', stub.getMinesByModel, [1, { year: 1999 }]],
+    ])('GET %s', async (path, service, args) => {
+      const res = await request(app.getHttpServer()).get(
+        `/api/vehicles/${path}`,
+      );
+      expect(res.status).toBe(200);
+      expect(service).toHaveBeenLastCalledWith(...args);
+    });
+
+    it('année illisible : 400, pas une recherche sans année', async () => {
+      const res = await request(app.getHttpServer()).get(
+        '/api/vehicles/search/mine/X?year=99',
+      );
+      expect(res.status).toBe(400);
+      expect(stub.searchByMineCode).not.toHaveBeenCalled();
+    });
+
+    it('includeHistorical atteint les listes de modèles et de motorisations', async () => {
+      for (const [path, service] of [
+        ['brands/42/models', stub.getModelsByBrand],
+        ['models/42/types', stub.getTypesByModel],
+      ] as const) {
+        await request(app.getHttpServer()).get(
+          `/api/vehicles/${path}?includeHistorical=true`,
+        );
+        expect(service).toHaveBeenLastCalledWith(
+          42,
+          expect.objectContaining({ includeHistorical: true }),
+        );
+      }
+    });
+  });
+
+  describe('Formulaires : plancher du catalogue', () => {
+    const forms = new VehiclesFormsController(
+      { searchAdvanced } as unknown as VehiclesService,
+      {} as VehicleSearchService,
+      stub as unknown as VehicleTypesService,
+    );
+    const years = async (query: Record<string, string>) =>
+      (await forms.getAllYears(query)).years.map(({ year }) => year);
+
+    it('années : 1998–2003 rend 2003 à 2000, 1995–1998 rend un vide qualifié', async () => {
+      stub.getTypeById.mockResolvedValueOnce({
+        type_year_from: '1998',
+        type_year_to: '2003',
+      });
+      expect(await years({ typeId: '13181' })).toEqual([
+        2003, 2002, 2001, 2000,
+      ]);
+      stub.getTypeById.mockResolvedValueOnce({
+        type_year_from: '1995',
+        type_year_to: '1998',
+      });
+      expect(await forms.getAllYears({ typeId: '5554' })).toMatchObject({
+        years: [],
+        totalYears: 0,
+        code: 'YEAR_BELOW_CATALOG_FLOOR',
+      });
+    });
+
+    it('plage générique : commence en 2000', async () => {
+      expect((await years({})).at(-1)).toBe(2000);
+    });
+
+    it('1999 demandé : vide qualifié sans lecture', async () => {
+      searchAdvanced.mockClear();
+      for (const res of [
+        await forms.getAllModels({}, { year: 1999 }),
+        await forms.getAllTypes({ modelId: '1' }, { year: 1999 }),
+        await forms.getAllYears({ typeId: '1' }, { year: 1999 }),
+      ])
+        expect(res).toMatchObject({
+          code: 'YEAR_BELOW_CATALOG_FLOOR',
+          message: "Catalogue à partir de l'année 2000",
+        });
+      expect(searchAdvanced).not.toHaveBeenCalled();
+      expect(stub.getTypesByModel).not.toHaveBeenCalled();
+      expect(stub.getTypeById).not.toHaveBeenCalled();
     });
   });
 });

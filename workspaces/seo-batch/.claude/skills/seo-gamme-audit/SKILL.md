@@ -1,7 +1,7 @@
 ---
 name: seo-gamme-audit
 description: "Audit SEO gamme ou véhicule en lecture seule : admission WIKI → export → projection → rendu, catalogue et relations par identifiants réels, liens et blocs réellement servis, anti-duplicate existant. Mesure et recommande, n'écrit rien. Use when user wants gamme audit, vehicle SEO audit. CLI: /seo-gamme-audit <pg_alias|pg_id|type:type_id>"
-argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low] [--history]"
+argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low|liens-r3:<pg_id,...>] [--history]"
 ---
 
 # SEO Audit — Skill v5.0 (gamme + véhicule, lecture seule)
@@ -13,12 +13,13 @@ argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low] [--hi
 - `/seo-gamme-audit filtre-a-huile --history` — lecture de l'historique legacy (aucune écriture)
 - `/seo-gamme-audit --batch gaps` — 20 gammes éligibles aux chaînes les plus incomplètes
 - `/seo-gamme-audit --batch qps-low` — 20 gammes aux plus faibles scores QPS existants
+- `/seo-gamme-audit --batch liens-r3:<pg_id,...>` — liens R1 vers R3 de 1 à 10 gammes nommées (G8 seul)
 
 ## Invariants de la méthode
 
 1. **Lecture seule.** Aucun `INSERT`/`UPDATE`/`DELETE`/DDL, aucun appel API qui écrit, aucun
    flag basculé, aucun trigger sitemap. Le rapport recommande ; la production passe par la
-   boucle `seo-content-loop` et ses validations.
+   skill `automecanik-digital-intelligence` et ses validations.
 2. **RAG n'est pas une autorité éditoriale** (ADR-031/046/119). Il ne détecte pas le mode, ne
    source aucun rôle, n'entre dans aucun score ni statut. La chaîne évaluée est
    **admission WIKI → export → projection → rendu**.
@@ -52,6 +53,7 @@ argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low] [--hi
 | alias gamme | `^[a-z0-9-]{2,80}$` | `select id from __pg_gammes where pg_alias = '<alias>'` |
 | pg_id | `^[0-9]{1,6}$` | `select id, pg_alias from __pg_gammes where id = <n>` |
 | véhicule | `^type:[0-9]{1,6}$` | `select ... from auto_type where type_id_i = <n>` |
+| lot de liens | `^liens-r3:[0-9]{1,6}(,[0-9]{1,6}){0,9}$` | chaque `pg_id` comme ci-dessus, doublons retirés |
 
 Toute autre forme (slug modèle, URL, texte libre) est refusée avec ce tableau. Après
 résolution, **seul l'entier** (`pg_id` ou `type_id`) est réutilisé dans le SQL, comme
@@ -154,7 +156,7 @@ select length(sg_content) as content_chars, length(sg_title) as title_len,
 from __seo_gamme where sg_pg_id = <pg_id>::text;
 ```
 Puis le rendu R1 (§Rendu servi) : statut, robots, canonical, `<h1>` unique, JSON-LD, liens
-par rôle. Les liens de `sg_content` ne sont pas le maillage servi : signaler l'écart
+par rôle (vers R3 : G8). Les liens de `sg_content` ne sont pas le maillage servi : signaler l'écart
 contenu/rendu, sans conclure lequel corriger.
 
 ### G3 — R2 (pages gamme × véhicule)
@@ -251,6 +253,125 @@ from __quality_page_scores where pg_id = <pg_id> order by page_type;
 Reporter les scores QPS **tels quels avec `computed_at`** ; aucun recalcul de repli, aucune
 moyenne pondérée. Fraîcheur par rôle = date de mise à jour de la source servie (G2/G4).
 
+### G8 — Liens R1 vers R3
+
+Relevé par paire (`pg_id` de la R1 source, guide R3 cible), pour toute gamme. La décision suit
+[la méthode de maillage](../../../../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md#lien-dune-r1-vers-un-guide-r3) ;
+G8 fournit les preuves de rendu et ne modifie rien.
+
+**Paires à examiner.** Le guide propre de la gamme, les guides R3 déjà liés sur la R1 rendue, et
+un autre guide seulement s'il est nommé par le mandat ou par une question client attestée. Au plus
+3 cibles par R1 ; nommer celles qui sont écartées par cette borne. Ne jamais croiser toutes les
+gammes entre elles.
+
+**Collecte.** Sans accès en ligne autorisé par le mandat, rejouer les captures datées du dossier ;
+ce qu'elles ne montrent pas reste `non vérifié`. Sans accès à la base, reprendre le `pg_id` d'une
+preuve datée, sinon `non vérifié`. Avec accès en ligne : GET sans suivi automatique, chaque saut
+consigné. Noter environnement, SHA servi, date UTC, agent et appareil.
+
+**1. Relever les liens de la R1**
+
+- HTML initial : ne compter que les éléments `<a href>`. Une URL dans `<script>`, `<template>`,
+  `<noscript>`, un commentaire, du JSON-LD ou les données d'hydratation n'est pas un lien.
+- `frontend/app/entry.server.tsx` attend le rendu complet pour un robot et diffuse en flux pour un
+  navigateur : citer l'agent. Un lien livré dans un conteneur `hidden` de flux se juge ensuite dans
+  le DOM final ; le HTML seul ne le dit ni visible ni absent.
+- DOM final à 390 px puis à 1440 px : visible, visible après une action (accordéon, menu) ou caché
+  (`display: none`, `visibility: hidden`, taille nulle). Un lien visible sous `aria-hidden` est un
+  défaut d'accessibilité. Sans navigateur, écrire `visibilité non vérifiée`, sans la déduire des
+  classes CSS.
+- Pour chaque occurrence : ancre, titre du bloc, phrase voisine, `rel`, et producteur (gabarit R1,
+  bloc lié, texte éditorial, navigation).
+
+**2. Compter sans doublon**
+
+- Identité d'une cible = URL finale. Résoudre l'adresse relative, l'hôte, la barre finale, la
+  requête et le fragment, puis les redirections (une ancienne fiche R4 ou un guide d'achat peut
+  mener au même conseil). Garder l'adresse brute à côté.
+- Deux occurrences dont une seule est visible par largeur = un lien pour le client.
+- Le gabarit R1 peut servir deux accès au guide propre (« Conseils entretien » et l'encart
+  « Conseils sur la pièce »). Les relever à part : ils suffisent, et leur paire n'est pas un défaut.
+- Doublon = deux liens contextuels visibles à la même largeur vers la même URL finale, ou un lien
+  contextuel en plus du gabarit.
+
+**3. Contrôler les deux côtés**
+
+- **HTTP, source et cible.** Attendu : 200 sans saut. 404 ou 410 = lien invalide ; 5xx ou délai
+  dépassé = `indisponible` ; 3xx = adresse à corriger, juger la page finale.
+- **Robots de la source** (meta et `X-Robots-Tag`). Comparer à la règle de cette R1. Un
+  `noindex, follow` décidé est conforme et n'interdit aucun lien. Un `nofollow` de page se signale :
+  il porte sur tous ses liens.
+- **Robots de la cible.** Un `noindex` ne donne aucun verdict seul. Relever le rôle de la page et la
+  règle ou la décision qui justifie la directive, puis qualifier, sans proposer de changer les
+  robots :
+  - justifié : robots conformes. Un lien déjà servi n'est pas un défaut pour ce motif. Un nouveau
+    lien exige une utilité client démontrée, et la proposition signale le `noindex` ;
+  - contraire à la règle établie pour cette page : défaut de la page cible, pas du lien. Remonter
+    au 07 et suspendre toute nouvelle proposition ;
+  - justification non trouvée ou non lue : `non vérifié`, paire `incertain`.
+- **Canonique de la cible.** Attendu : elle-même, égale à l'URL finale. Sinon, juger la page
+  canonique ou signaler l'écart.
+- **Suivi du lien.** Attendu : aucun `nofollow`, `ugc` ou `sponsored`. Sinon, défaut.
+- **Ancre.** Elle nomme le sujet du guide et se comprend avec sa phrase. « En savoir plus » ou
+  « ici » = défaut.
+- **Passage après clic.** Une section traite la pièce source ; citer son titre et un court extrait.
+  Un fragment éventuel existe une seule fois. Pas de passage = cible non pertinente.
+
+Un lien du guide vers la R1 se note à part : il ne prouve jamais le lien R1 vers R3.
+
+**4. États et résultat.** Chaque contrôle vaut `conforme`, `défaut`, `absent` (page lue, élément
+inexistant), `non vérifié` (non lu ou non établi, avec la raison) ou `indisponible` (lecture en
+échec). Un état `non vérifié` ou `indisponible` sur un contrôle nécessaire donne `incertain`, sauf
+si un autre fait établi suffit à écarter la paire. La GSC reste à part (`mesuré` avec période, ou
+`non mesuré`) : zéro impression ne prouve pas l'absence du lien, des clics ne prouvent pas sa
+pertinence.
+
+**5. Rapport, une entrée par paire**
+
+- **Paire** : `pg_id`, URL de la R1, URL finale du guide, guide propre ou autre.
+- **Contexte** : environnement, SHA servi, date UTC, agent, chemin de la capture.
+- **Liens** : nombre par producteur, ancre, titre du bloc, visibilité à 390 et 1440 px, doublons.
+- **Contrôles** : état de chaque contrôle ci-dessus, des deux côtés ; pour un `noindex`, rôle de la
+  page et justification citée.
+- **Pertinence** : motif (bascule « comment remplacer » ou autre), catalogue, WIKI (commit lu),
+  passage cité, cannibalisation.
+- **GSC** : période et mesure, ou `non mesuré`.
+- **Résultat** : guide propre, autre guide pertinent, lien déjà suffisant, aucun lien ou incertain.
+- **Action** : aucune, preuve à obtenir, ou proposition à valider par Marwane. Le rapport n'autorise
+  aucune écriture.
+
+**Cas de contrôle.** À rejouer hors ligne quand la méthode change. Exemples datés du 2026-12-30, pas
+des règles : aucun `pg_id` ci-dessous ne doit entrer dans un critère. Les autres preuves de la paire
+sont supposées réunies, sauf mention contraire.
+
+- **Guide propre déjà lié.** Entrée : R1 Amortisseur 854 vers `/blog-pieces-auto/conseils/amortisseur`,
+  lien du gabarit présent. Attendu : lien déjà suffisant, rien à doubler. Si le lien est absent du
+  rendu : guide propre à proposer.
+- **Autre guide, avant ajout.** Entrée : R1 Ressort de suspension 188, sans guide propre ; le guide
+  854 a la section « Ressort de suspension ou amortisseur, que faut-il contrôler ? ». Attendu :
+  autre guide pertinent, motif « confusion et contrôle », distinct de la bascule « comment
+  remplacer ».
+- **Autre guide, bloc dédié.** Entrée : même R1 depuis #2501 (`8f074165`), bloc « Ressort de
+  suspension ou amortisseur ? », ancre « Consulter le guide de l’amortisseur ». Attendu : un seul
+  lien contextuel, lien déjà suffisant. Ce bloc est codé pour cette seule R1 ; le guide 854 ne
+  devient pas le guide propre de la 188, et aucune autre gamme n'hérite du bloc.
+- **Source `noindex` décidée.** Entrée : R1 Butée élastique d'amortisseur 1182, `noindex, follow`
+  (`r1-noindex.config.ts`) ; section « À quoi sert la butée élastique d’amortisseur ? » dans le
+  guide 854 ; lien sortant non lu. Attendu : robots conformes, lien ni interdit ni présumé,
+  résultat `incertain` jusqu'à sa lecture.
+- **Sans pertinence.** Entrée : R1 Filtre à huile 7 vers le guide Amortisseur ; forte demande ; guide
+  lu, sans section sur le filtre à huile. Attendu : aucun lien.
+- **Cible invalide.** Entrée : guide en 404 ou 410. Attendu : aucun lien ; lien déjà servi = défaut.
+- **Cible `noindex` justifiée, déjà liée.** Entrée : décision citée, passage utile présent. Attendu :
+  robots conformes, pas de défaut de lien, lien déjà suffisant.
+- **Cible `noindex` sans justification trouvée.** Attendu : incertain, à remonter au 07 ; ni retrait
+  ni ajout proposé.
+- **Cible en panne.** Entrée : guide en 5xx ou délai dépassé. Attendu : incertain, à relire.
+- **Faux positif.** Entrée : URL du guide présente seulement dans un script, ou lien caché aux deux
+  largeurs. Attendu : lien utile absent.
+- **Doublon par redirection.** Entrée : lien contextuel vers le guide et ancienne fiche R4 redirigée
+  vers lui, tous deux contextuels et visibles. Attendu : une cible, doublon signalé.
+
 ## Mode véhicule (`type:<type_id>`)
 ```sql
 set transaction read only;
@@ -285,10 +406,10 @@ Pas de donnée GSC inventée : sans accès, l'axe performance est `non mesuré`.
 2. Tableau rôle × axes (Factuel / Éditorial / Technique / Performance).
 3. Chaîne G1 rôle par rôle (état de la chaîne, flags de lecture lus).
 4. Catalogue et compatibilité (G0, G3) avec `computed_at`.
-5. Liens rendus par rôle (R1 → R3/R4/R5/R6/R2/R8) et liens invalides.
+5. Liens rendus par rôle (R1 → R3/R4/R5/R6/R2/R8) et liens invalides ; relevé G8 par paire R1 vers R3.
 6. Anti-duplicate (G6) : verdict de l'outil existant ou `non mesuré`.
 7. Incohérences à signaler (ex. doublons R8) — sans décision.
-8. Recommandations : chacune nomme l'axe, la preuve et le circuit (boucle `seo-content-loop`
+8. Recommandations : chacune nomme l'axe, la preuve et le circuit (skill `automecanik-digital-intelligence`
    pour le contenu ; owner pour URL/meta/H1/robots/canonical ou décision catalogue).
 9. Couverture : étapes mesurées / `non mesuré` avec la raison.
 
@@ -312,6 +433,12 @@ limit 20;
 `--batch qps-low` : même population, tri sur `min(quality_score)` de `__quality_page_scores`
 avec `computed_at`, `limit 20`. Le batch liste des candidats ; il ne lit pas le rendu de
 chaque gamme (lancer le mode single sur la gamme retenue).
+
+`--batch liens-r3:<pg_id,...>` : G8 seul, sur les R1 nommées, 10 au plus ; au-delà, nouveau lot. Il
+n'exécute pas la requête ci-dessus et ne choisit aucune gamme. Un guide commun se lit une fois par
+lot. Après trois lectures `indisponible` de suite, arrêter et classer le reste `non vérifié`. Rendre
+une entrée par paire et le compte de gammes demandées, examinées et non vérifiées : aucune gamme ne
+disparaît du rapport. Un résultat ne se déduit jamais de celui d'une autre gamme.
 
 ## Mode --history
 

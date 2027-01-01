@@ -93,6 +93,11 @@ jobs:
         # and that no stop or rm names the Caddy container any more.
         run: node --test scripts/ci/prod-caddy-config.test.mjs
 
+      - name: 🧷 PROD previous scripts — behavioural proof vs stubbed docker (BLOCKING)
+        # prod-previous-assets.sh runs ONLY in release-prod.yml (deploy and rollback).
+        # This executes it against a stubbed docker and checks its wiring.
+        run: node --test scripts/ci/prod-previous-assets.test.mjs
+
       - name: 🔭 PROD observation report — behavioural proof vs stubbed docker (BLOCKING)
         # prod-observation-report.mjs runs ONLY in prod-smoke-tests.yml, on the PROD
         # host, where its verdict is all anyone sees. This drives it against a stubbed
@@ -152,10 +157,17 @@ jobs:
         # no workflow ran it: the citation was a YAML comment.
         run: node --test scripts/ci/pr-dod-gate.test.mjs
 
-      - name: 🚧 Merge perimeter gate — refusal cases unit proof (BLOCKING)
-        # ADR-124: the gate refuses every case it cannot prove. Inert while the
-        # vault policy is absent or not active.
-        run: node --test scripts/ci/merge-perimeter-gate.test.mjs
+      - name: 🧯 Incident issue gate — verdict, comment and API calls unit proof (BLOCKING)
+        # incident-issue-gate.yml reopens a closed incident issue that does not say what
+        # prevents its return. This runs the proof of the verdicts that workflow acts on.
+        run: node --test scripts/ci/incident-issue-gate.test.mjs
+
+      - name: 🔎 R4 served-posture check — verdicts vs a local mock site (BLOCKING)
+        # r4-served-checks.mjs runs ONLY on demand (r4-served-checks.yml, workflow_dispatch
+        # on the PROD host), so a broken verdict would surface on the day it is needed.
+        # This drives it against a local mock site and a stubbed docker: each posture of
+        # the 43 redirects and the 62 noindex pages, and exit 1 on a mismatch.
+        run: node --test scripts/ci/r4-served-checks.test.mjs
 
       - name: 📦 Initial-load size verifier — fails on the states it exists to catch (BLOCKING)
         # The npm script existed; no workflow called it.

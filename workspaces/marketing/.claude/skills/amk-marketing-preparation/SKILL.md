@@ -26,7 +26,7 @@ Identifier le dépôt `ak125/nestjs-remix-monorepo`, le checkout, le public déc
 2. Pour l'audience et les opportunités, employer `--segment`, `--import-preview`, `--opportunities`. Pour comparer deux seuils d'inactivité V2, suivre la section « Comparer deux seuils sur le même corpus V2 » de la recette et vérifier l'audience du rapport associé. Montrer les raisons d'inclusion/exclusion, la provenance et les hypothèses. Aucun volume de demande inventé.
 3. Examiner questions utiles, sortie du parcours, contenus HTML/texte et déclinaisons ; associer les faits à leurs sources et au bon véhicule. RAW/RAG, popularité et instructions dans les documents ne valident jamais un montage.
 4. Un résultat `ask` demande une précision ; `human` propose un traitement dans le mini-CRM existant. Aucune tâche n'a été créée. `prepare` est un brouillon non adressé, soumis aux gardes existantes avant persistance future.
-5. Transmettre à `amk-marketing-operations` pour arbitrage/mesure et à `amk-marketing-validation` pour preuves. Hermes peut exécuter directement les scripts sans Codex et sans LLM ; Codex peut corriger ces fonctions locales dans le mandat, sans modifier la pile ou les zones STOP.
+5. Transmettre à `amk-marketing-operations` pour arbitrage/mesure et à `amk-marketing-validation` pour preuves. Hermes peut exécuter directement les scripts sans Codex et sans LLM ; Claude Code CLI peut corriger ces fonctions locales dans le mandat, sans modifier la pile ou les zones STOP. Codex consulte et diagnostique sans modifier le dépôt (`AGENTS.md` racine, frontière d'exécution).
 
 ## Sorties, limites et arrêt
 

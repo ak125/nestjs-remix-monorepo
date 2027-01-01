@@ -1,0 +1,164 @@
+{
+  "description": "Fichiers générés que la revue indépendante du circuit moyen ne relit pas (mandat KB-2). Chemins exacts, sans motif. Un fichier n'est exclu que s'il est seulement modifié par la PR et que l'étape « controle » du job Registry freshness a réussi sur la tête relue, ainsi que chacune de ses étapes « prealables » (installation et régénération : une comparaison est verte par défaut si la régénération a échoué) ; sinon il reste dans le diff. Lu sur la base de la PR, jamais sur sa tête. Ajouter un fichier exige une étape de Registry freshness qui compare sa version commitée à une régénération.",
+  "fichiers": [
+    {
+      "chemin": "audit/registry/files.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/registry/runtime.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/registry/deps.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/registry/db.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/registry/rpc.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/registry/canonical.json",
+      "generateur": "npm run registry:heal",
+      "controle": "Freshness diff (les 6 projections registry committed = rebuilt)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers",
+        "Build Layer 1 + Layer 3 canonical"
+      ]
+    },
+    {
+      "chemin": "audit/runtime-entrypoints.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/module-boundaries.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/dynamic-import-edges.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/cycle-map.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/duplicate-map.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/dead-code-candidates.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/db-usage-map.json",
+      "generateur": "npm run audit:inventory",
+      "controle": "Deep-inventory freshness (les 7 artefacts contractuels)",
+      "prealables": [
+        "Install",
+        "Run upstream audit producers"
+      ]
+    },
+    {
+      "chemin": "audit/cleanup/pr-8-controlled-cleanup-candidates.json",
+      "generateur": "npm run audit:cleanup-candidates",
+      "controle": "PR-8 inventory freshness (committed inventory vs committed inputs)",
+      "prealables": [
+        "Install"
+      ]
+    }
+  ],
+  "sources_de_la_preuve": {
+    "description": "Registry freshness tourne sur l'événement pull_request avec le code de la PR. Si la PR modifie un fichier que ce job peut exécuter ou lire comme configuration, la preuve ne vaut rien : aucun fichier n'est exclu et tout le diff est relu. Sont visés les répertoires ci-dessous, tout fichier à la racine du dépôt, tout fichier de ces noms où qu'il soit, tout fichier dont le nom suit une des formes (motifs fnmatch sur le seul nom de fichier), et les fichiers nommés par leur chemin : ceux que knip exécute hors de ces formes (routes React Router) et ceux qu'importent les configurations exécutées. Un test calcule cette fermeture d'imports et échoue si un de ses fichiers n'est pas couvert.",
+    "repertoires": [
+      ".github/",
+      "scripts/",
+      "packages/registry/",
+      "packages/database-types/",
+      "tests/registry/"
+    ],
+    "noms": [
+      "package.json",
+      "package-lock.json",
+      ".npmrc",
+      ".nvmrc"
+    ],
+    "fichiers": ["frontend/app/routes.ts", "frontend/route-files.ts", "frontend/vite.production-css.ts",
+      "frontend/tests/purchase-probe/probe-network.ts"],
+    "formes": [
+      "tsconfig*.json",
+      ".*rc*",
+      "*.config.js",
+      "*.config.cjs",
+      "*.config.mjs",
+      "*.config.ts",
+      "*.config.cts",
+      "*.config.mts"
+    ]
+  }
+}

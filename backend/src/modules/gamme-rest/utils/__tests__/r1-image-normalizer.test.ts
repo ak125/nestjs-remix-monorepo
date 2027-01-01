@@ -1,4 +1,9 @@
-import { normalizeR1Images, type RawR1ImageRow } from '../r1-image-normalizer';
+import { imageChange } from '@common/utils/image-credit.util';
+import {
+  normalizeR1Images,
+  r1CatalogueImage,
+  type RawR1ImageRow,
+} from '../r1-image-normalizer';
 
 function makeRow(
   overrides: Partial<RawR1ImageRow> & { rip_slot_id: string },
@@ -9,6 +14,7 @@ function makeRow(
     rip_alt_text: 'alt text',
     rip_caption: null,
     rip_aspect_ratio: '4:3',
+    rip_credit: [],
     rip_selected: false,
     rip_updated_at: '2026-03-23T10:00:00Z',
     ...overrides,
@@ -16,6 +22,109 @@ function makeRow(
 }
 
 describe('normalizeR1Images', () => {
+  it('ne sert pas une photo au crédit incomplet et prend la suivante', () => {
+    const warn = jest.fn();
+    const result = normalizeR1Images(
+      [
+        makeRow({
+          rip_slot_id: 'TYPES',
+          rip_selected: true,
+          rip_alt_text: 'incomplet',
+          rip_credit: [{ auteur: 'Auteur' }],
+        }),
+        makeRow({
+          rip_slot_id: 'TYPES',
+          rip_alt_text: 'suivante',
+          rip_credit: [],
+        }),
+      ],
+      { pgId: 1, logger: { warn } },
+    );
+    expect(result.images.TYPES?.alt).toBe('suivante');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('photo non servie'),
+    );
+  });
+
+  it("signale une photo à créditer sans transmettre le nom de l'auteur", () => {
+    const { images } = normalizeR1Images(
+      [
+        makeRow({
+          rip_slot_id: 'HERO',
+          rip_credit: [
+            {
+              auteur: 'Auteur',
+              source: 'https://exemple.test/photo',
+              licence: 'CC BY',
+              lien_licence: 'https://exemple.test/licence',
+              retouchee: true,
+            },
+          ],
+        }),
+        makeRow({ rip_slot_id: 'TYPES' }),
+      ],
+      { pgId: 1 },
+    );
+    expect(images.HERO?.credited).toBe(true);
+    expect(images.TYPES?.credited).toBe(false);
+    expect(JSON.stringify(images)).not.toContain('Auteur');
+  });
+
+  it("image à mention d'IA : affichée en haut, jamais donnée au partage", () => {
+    const { images, heroImagePath } = normalizeR1Images([
+      makeRow({ rip_slot_id: 'HERO', rip_ai_mention: 'generee' }),
+    ]);
+    expect(images.HERO).toMatchObject({
+      path: 'articles/test.webp',
+      aiMention: 'generee',
+    });
+    expect(heroImagePath).toBeNull();
+  });
+
+  it("fichier à mention d'IA revenu par OG ou par le catalogue : jamais partagé", () => {
+    const rows = [
+      makeRow({ rip_slot_id: 'HERO', rip_ai_mention: 'generee' }),
+      makeRow({ rip_slot_id: 'OG' }),
+    ];
+    const { images, heroImagePath } = normalizeR1Images(rows);
+    expect(heroImagePath).toBeNull();
+    expect(images.OG?.aiMention).toBe('generee');
+    expect(
+      r1CatalogueImage('/img/uploads/articles/test.webp', rows),
+    ).toBeUndefined();
+    expect(r1CatalogueImage('/img/uploads/articles/autre.webp', rows)).toBe(
+      '/img/uploads/articles/autre.webp',
+    );
+  });
+
+  it.each(['generee', 'modifiee'] as const)(
+    'image %s reposée avec un paramètre : toujours hors du partage ; une vraie photo y revient',
+    (rip_ai_mention) => {
+      const vue = makeRow({ rip_slot_id: 'HERO', rip_ai_mention });
+      const poser = (url: string) =>
+        normalizeR1Images([
+          { ...vue, ...imageChange({ ...vue, rip_credit: [] }, url, []) },
+        ]);
+      const proxy = `/imgproxy/rs:fit:800/plain/${vue.rip_image_url}@webp`;
+      for (const url of [
+        `${vue.rip_image_url}?v=2`,
+        `${proxy}?v=2`,
+        `${proxy}#x`,
+      ]) {
+        expect(poser(url)).toMatchObject({
+          heroImagePath: null,
+          images: { HERO: { aiMention: rip_ai_mention } },
+        });
+      }
+      expect(
+        poser(vue.rip_image_url.replace('test.webp', 'vraie.webp')),
+      ).toMatchObject({
+        heroImagePath: 'articles/vraie.webp',
+        images: { HERO: { aiMention: null } },
+      });
+    },
+  );
+
   it('1. selected+approved+url wins over non-selected on same slot', () => {
     const rows = [
       makeRow({

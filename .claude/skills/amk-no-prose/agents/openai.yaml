@@ -1,0 +1,4 @@
+# Codex : skill d'audit à la demande (lancement d'essais claude -p payants) — jamais chargé
+# de lui-même, seulement sur invocation explicite ($amk-no-prose). Pendant Claude Code : `disable-model-invocation: true`.
+policy:
+  allow_implicit_invocation: false

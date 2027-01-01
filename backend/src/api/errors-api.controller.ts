@@ -250,6 +250,7 @@ export class RedirectsApiController {
 
       return { success: true };
     } catch (error) {
+      if (error instanceof DomainValidationException) throw error;
       this.logger.error(`Erreur lors de l'ajout de redirection: ${error}`);
       throw new OperationFailedException({
         message: 'Redirect creation failed',

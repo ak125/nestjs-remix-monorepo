@@ -289,3 +289,12 @@ describe('R8VehicleEnricherService.computeMetrics — effect on the stored 19053
     );
   });
 });
+
+describe('R8VehicleEnricherService.composeBlocks — VIN sur la carte grise', () => {
+  it('sans code moteur ni CNIT : renvoie au champ E, jamais à D.2', () => {
+    const block = composeFor(TYPE_19053).get('S_COMPAT_SCOPE');
+    expect(block!.renderedText).toBe(
+      'Vérifiez la compatibilité avec votre numéro VIN (champ E de la carte grise).',
+    );
+  });
+});

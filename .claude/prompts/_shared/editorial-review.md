@@ -270,6 +270,11 @@ construites pour montrer le défaut.
 - « Toutes les pièces sont garanties et expédiées sous 24-48h. » : condition commerciale
   protégée. Elle part en F-4 (promesse non vérifiée par la relecture, livraison hors rôle R8).
 
+Pour un article de gamme R1 ou R3, vérifier aussi la décision du dossier selon
+[la méthode médias §6](../../skills/automecanik-digital-intelligence/references/medias.md).
+Préserver les faits protégés et le format ci-dessous. Signaler séparément au 06
+tout média non justifié et maintenir le texte utilisable sans lui.
+
 ## 10. Sortie attendue
 
 Pour chaque brouillon :

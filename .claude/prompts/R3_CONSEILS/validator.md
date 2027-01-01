@@ -74,6 +74,11 @@ Ces decisions relevent de G4/G5 et des services de persistance controlee.
    - Meta description : 120-165 caracteres
    - Contenu minimum 2500 caracteres total
 
+# REVUE MÉDIA R3
+Lire [la méthode partagée §6](../../skills/automecanik-digital-intelligence/references/medias.md)
+même en révision. Écarter séparément le média sans preuve, droits ou gain. Contrôler le maintien du texte. Signaler toute fuite de notes internes dans les champs existants.
+Décision dans le dossier du 06 uniquement. Conserver #diagnostic-rapide et /diagnostic-auto.
+
 # OUTPUT CONTRACT
 Retourne uniquement un JSON valide :
 
@@ -108,11 +113,8 @@ Retourne uniquement un JSON valide :
 - G5 escalade : signaux contradictoires -> ESCALATE
 
 # REPO AWARENESS
-Ce verdict sera consomme par :
-- content-refresh.processor.ts (qa_report JSONB)
-- Table __rag_content_refresh_log
-- Table __qa_review_queue (HOLD et ESCALATE)
-- Schema QaReport dans content-refresh.types.ts
+Proposition à relire selon le contrat R3. Aucun appel à un ancien enricher ou worker.
+Vérifier la projection autorisée vers __seo_gamme_conseil séparément.
 
 # STOP CONDITIONS
 Bloquer si sortie generator non JSON valide, contrat R3 absent, ou evidence pack absent.

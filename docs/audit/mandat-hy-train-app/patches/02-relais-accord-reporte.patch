@@ -1,0 +1,56 @@
+diff --git a/.github/workflows/merge-circuits-relais.yml b/.github/workflows/merge-circuits-relais.yml
+index a27749e42aae86e06a48f1870691d0c9c5f9cd18..a542387634540128afd7d48571c6a47c808ba953 100644
+--- a/.github/workflows/merge-circuits-relais.yml
++++ b/.github/workflows/merge-circuits-relais.yml
+@@ -10,7 +10,8 @@ name: 🚦 Circuit de fusion — relais
+ #
+ # Il ne reprend rien du run qui le déclenche, sauf le SHA de tête, qui sert de clé de recherche.
+ # Tout est relu ou recalculé ici : la PR (ouverte, base `main`, branche du dépôt, tête égale au
+-# SHA), le circuit (classeur de `main`) et la dernière revue de l'owner sur cette tête exacte.
++# SHA), le circuit (classeur de `main`) et la dernière revue de l'owner sur cette tête exacte, ou
++# son accord reporté par empreinte (merge-train.mjs --accord, même règle que merge-circuits.yml).
+ # Il n'agit que pour le circuit élevé :
+ #   approuvée sur la tête, non brouillon  → l'App arme (squash, tête épinglée) ;
+ #   plus approuvée et encore armée        → l'App désarme, puis relit l'état ;
+@@ -55,6 +56,8 @@ jobs:
+       - name: Checkout de main (jamais la tête de PR)
+         uses: actions/checkout@v7
+         with:
++          fetch-depth: 0
++          filter: blob:none
+           persist-credentials: false
+ 
+       - name: Setup Node
+@@ -96,12 +99,23 @@ jobs:
+           node scripts/ci/merge-circuit.mjs --pr "$PR" > "$RUNNER_TEMP/verdict.json"
+           echo "circuit=$(jq -r .circuit "$RUNNER_TEMP/verdict.json")" >> "$GITHUB_OUTPUT"
+ 
++      # Panne de cette étape : accord non reporté, la règle de la tête exacte reste seule.
++      - name: Accord de l'owner reporté par empreinte
++        id: accord
++        if: steps.circuit.outputs.circuit == 'eleve'
++        continue-on-error: true
++        timeout-minutes: 5
++        env:
++          PR: ${{ steps.pr.outputs.number }}
++        run: node scripts/ci/merge-train.mjs --accord --pr "$PR" --head "$RUN_HEAD_SHA"
++
+       - name: Armer, désarmer ou ne rien faire
+         id: decide
+         if: steps.pr.outputs.number != ''
+         env:
+           PR: ${{ steps.pr.outputs.number }}
+           CIRCUIT: ${{ steps.circuit.outputs.circuit }}
++          ACCORD: ${{ steps.accord.outputs.accord }}
+         run: |
+           set -euo pipefail
+           agir() { echo "action=$1" >> "$GITHUB_OUTPUT"; echo "$2"; exit 0; }
+@@ -120,6 +134,8 @@ jobs:
+             add | map(select(.commit_id == $sha and .user.login == $who
+                              and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")))
+             | last | (.state // "") == "APPROVED"' "$RUNNER_TEMP/reviews.json")
++          # À défaut, accord donné sur une tête précédente et reporté par empreinte.
++          if [ "${ACCORD:-}" = "true" ]; then approved=true; fi
+           draft=$(jq -r '.draft == true' "$RUNNER_TEMP/pr.json")
+           arme=$(jq -r '.auto_merge != null' "$RUNNER_TEMP/pr.json")
+           if [ "$approved" = "true" ] && [ "$draft" = "false" ]; then

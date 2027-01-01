@@ -7,9 +7,9 @@
 
 import { useState, useCallback } from "react";
 
-import { useRootCart } from "../root";
-import { cartApi, formatPrice, getProductImageUrl } from "../services/cart.api";
 import { emitFunnel, getFunnelSessionId } from "~/utils/funnel-beacon";
+import { cartApi, formatPrice, getProductImageUrl } from "../services/cart.api";
+import { publishConfirmedCart, useRootCart } from "./useRootData";
 
 // Re-export les utilitaires
 export { formatPrice, getProductImageUrl };
@@ -67,6 +67,7 @@ export function useCart() {
           sourceUrl,
         );
         if (result.success) {
+          if (result.cart) publishConfirmedCart(result.cart);
           emitCartUpdated();
           // Commerce-Loop V1 étape 4-A — intention d'achat (funnel R2).
           // unit_price_cents + source_url : caller passe le prix produit en cents

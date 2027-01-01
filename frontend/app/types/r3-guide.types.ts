@@ -2,6 +2,8 @@
  * R3 Guide Page Engine — Frontend types (mirror of backend R3GuidePayload).
  */
 
+import { type AiMention } from "./r1-images.types";
+
 export interface R3GuidePage {
   pg_alias: string;
   pg_id: number;
@@ -12,7 +14,16 @@ export interface R3GuidePage {
   keywords: string[];
   publishedAt: string;
   updatedAt: string;
+  /** Dates de la fiche WIKI servie ; absent quand la page vient de l'ancien texte. */
+  sheetDates?: { updatedAt: string | null; reviewedAt: string | null };
   featuredImage: string | null;
+  /** Photo du haut de page (emplacement HERO approuvé) ; null = image du catalogue. */
+  heroImage: Pick<
+    R3GuideSectionImage,
+    "src" | "alt" | "caption" | "aiMention"
+  > | null;
+  /** Une photo affichée a un auteur à citer ; absent d'une réponse mise en cache plus tôt. */
+  hasImageCredits?: boolean;
   viewsCount: number;
   readingTime: number;
   difficulty: "facile" | "moyen" | "difficile" | null;
@@ -30,8 +41,12 @@ export interface R3GuideSectionImage {
   src: string;
   alt: string;
   caption?: string;
+  /** Mention d'IA à écrire sous l'image ; absente = aucune. */
+  aiMention?: AiMention;
   aspectRatio: "16:9" | "4:3";
   loading: "eager" | "lazy";
+  /** Étape montrée (dépose, repose), comptée à partir de 1 ; absent = sous le texte. */
+  step?: number;
 }
 
 export interface R3GuideSection {
@@ -44,6 +59,8 @@ export interface R3GuideSection {
   sources: string[];
   qualityScore: number | null;
   image?: R3GuideSectionImage | null;
+  /** Autres photos de la section, sous la première, dans l'ordre de leur rang. */
+  moreImages?: R3GuideSectionImage[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

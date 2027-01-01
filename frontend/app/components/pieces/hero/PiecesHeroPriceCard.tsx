@@ -1,4 +1,4 @@
-import { Tag } from 'lucide-react';
+import { Tag } from "lucide-react";
 
 /**
  * `PiecesHeroPriceCard` — Tier 1 du `PiecesHeroTrustStrip`.
@@ -16,9 +16,9 @@ export interface PiecesHeroPriceCardProps {
 }
 
 // Formatage FR canon : `49,90 €` (espace insécable géré par Intl)
-const priceFormatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
+const priceFormatter = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -33,10 +33,10 @@ export function PiecesHeroPriceCard({ minPrice }: PiecesHeroPriceCardProps) {
   return (
     <div
       className={[
-        'flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg md:backdrop-blur-xl',
-        'bg-white/15 ring-1 ring-inset ring-white/30',
-        'motion-safe:transition-shadow motion-safe:duration-200 hover:shadow-xl',
-      ].join(' ')}
+        "flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg md:backdrop-blur-xl",
+        "bg-white/90 ring-1 ring-inset ring-white",
+        "motion-safe:transition-shadow motion-safe:duration-200 hover:shadow-xl",
+      ].join(" ")}
     >
       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta ring-1 ring-inset ring-white/20">
         <Tag
@@ -46,10 +46,10 @@ export function PiecesHeroPriceCard({ minPrice }: PiecesHeroPriceCardProps) {
         />
       </div>
       <div>
-        <p className="font-body text-[10px] font-bold uppercase tracking-wider text-white/75">
+        <p className="font-body text-[10px] font-bold uppercase tracking-wider text-slate-900">
           À partir de
         </p>
-        <output className="font-heading text-2xl font-black leading-none tracking-tight text-white">
+        <output className="font-heading text-2xl font-black leading-none tracking-tight text-slate-900">
           {formatted}
         </output>
       </div>

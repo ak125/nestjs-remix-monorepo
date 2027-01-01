@@ -7,7 +7,7 @@ owners: ['@ak125']
 domain: D15
 runtime_class: mutating
 llm_safe: true
-last_verified: '2026-05-18'
+last_verified: '2026-12-15'
 license: Internal - Automecanik. Inherits upstream MIT terms from anthropics/claude-plugins-official/frontend-design.
 compatibility: Designed for Claude Code in the AutoMecanik monorepo. Stack — React Router 8 + shadcn/ui + Tailwind CSS + lucide-react. Requires packages/design-tokens (SoT for colors, typography, spacing).
 tags: [frontend, react-router, shadcn, tailwind, design-tokens, a11y, wcag]
@@ -225,7 +225,7 @@ export function HeroCta() {
       aria-labelledby="hero-cta-heading"
       className="
         relative isolate overflow-hidden
-        bg-[color:var(--color-primary-500)] text-white
+        bg-primary-500 text-white
         px-6 py-20 md:px-12 md:py-28
       "
     >
@@ -238,7 +238,7 @@ export function HeroCta() {
         className="font-heading text-4xl md:text-6xl font-bold tracking-tight max-w-3xl"
       >
         La pièce qu'il vous faut.{' '}
-        <span className="text-[color:var(--color-semantic-action)]">Aujourd'hui.</span>
+        <span className="text-semantic-action">Aujourd'hui.</span>
       </h1>
       <p className="font-body mt-6 max-w-xl text-lg text-white/80">
         Recherche par plaque, marque ou référence OEM. Livraison J+1 sur 95 % du catalogue.
@@ -247,8 +247,8 @@ export function HeroCta() {
         <Button
           size="lg"
           className="
-            bg-[color:var(--color-semantic-action)] hover:bg-[color:var(--color-semantic-action)]/90
-            text-white font-semibold
+            bg-semantic-action hover:bg-semantic-action/90
+            text-semantic-action-contrast font-semibold
             transition-transform duration-200
             hover:scale-[1.02] active:scale-[0.98]
             focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2
@@ -265,9 +265,9 @@ export function HeroCta() {
 }
 ```
 
-**Why it works**: CSS vars from SoT tokens (primary navy + action orange), Outfit heading via `font-heading` Tailwind class, DM Sans body via `font-body`, hover / focus / active / disabled states, `motion-reduce` respected, semantic `<h1>` + `aria-labelledby`, responsive breakpoints, no inline styles, no hardcoded hex outside CSS vars.
+**Why it works**: Tailwind utilities from design tokens (primary navy + action orange), Outfit heading via `font-heading` Tailwind class, DM Sans body via `font-body`, hover / focus / active / disabled states, `motion-reduce` respected, semantic `<h1>` + `aria-labelledby`, responsive breakpoints, no inline styles, no hardcoded hex outside CSS vars.
 
-> **Note** — CSS variables `--color-primary-500` / `--color-semantic-action` / `font-heading` / `font-body` are emitted by `@fafa/design-tokens`. If your Tailwind config does not yet expose them, wire them via `tailwind.config.ts` `theme.extend.colors` and `fontFamily` (don't redefine the hex).
+> `frontend/app/global.css` loads `frontend/tailwind.config.cjs`. Its theme maps the colors from `@fafa/design-tokens` and defines `font-heading` and `font-body`. Pair `bg-semantic-action` with `text-semantic-action-contrast` for readable button labels.
 
 ---
 

@@ -1,0 +1,91 @@
+name: 🚆 Train de fusion
+
+# Resynchronisation à la demande. Aucun enchaînement depuis une validation.
+# Ne fusionne aucune PR. La mise à jour de branche relance les contrôles.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-train
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'ak125/nestjs-remix-monorepo' && github.actor_id == '46747147' && github.triggering_actor == 'ak125' && github.ref == 'refs/heads/main'
+    name: Plan du train (lecture seule)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER_LOGIN: ak125
+    outputs:
+      agir: ${{ steps.plan.outputs.agir }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - name: Checkout de main et historique (jamais une tête de PR)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install (sans scripts, ADR-030)
+        run: npm ci --ignore-scripts
+
+      - name: Plan du passage
+        id: plan
+        run: node scripts/ci/merge-train.mjs --plan
+
+  act:
+    name: 🔐 Mise à jour de la PR en tête (App)
+    needs: plan
+    if: ${{ needs.plan.outputs.agir == 'true' && vars.ACTIONS_APP_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: app-actions
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout de main (jamais une tête de PR)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      # Sans owner ni repositories, le jeton est limité au dépôt courant.
+      - name: Jeton d'installation (App automecanik-actions, ce dépôt seul)
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.ACTIONS_APP_ID }}
+          private-key: ${{ secrets.ACTIONS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Commentaires, puis une seule mise à jour
+        id: execute
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER_LOGIN: ak125
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PLAN" > "$RUNNER_TEMP/plan.json"
+          node scripts/ci/merge-train.mjs --execute --plan-file "$RUNNER_TEMP/plan.json"

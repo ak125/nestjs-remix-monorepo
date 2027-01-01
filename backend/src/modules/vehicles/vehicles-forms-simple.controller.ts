@@ -4,12 +4,42 @@ import {
   Query,
   Logger,
   UseInterceptors,
+  type ExecutionContext,
 } from '@nestjs/common';
+import { VEHICLE_CATALOG_MIN_YEAR } from '@repo/database-types';
 import { VehiclesService } from './vehicles.service';
 import { VehicleSearchService } from './services/search/vehicle-search.service';
 import { VehicleTypesService } from './services/data/vehicle-types.service';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { getErrorMessage, getErrorStack } from '@common/utils/error.utils';
+import { StrictZodQueryValidationPipe } from '../../common/pipes/strict-zod-query-validation.pipe';
+import {
+  VehicleYearQuerySchema,
+  type VehicleYearQueryDto,
+} from './dto/vehicles-query.schema';
+import { VEHICLE_CHOICES_CACHE_SCOPE } from './services/core/vehicle-cache.service';
+import {
+  BELOW_CATALOG_FLOOR,
+  catalogYears,
+  emptyBelowCatalogFloor,
+  isBelowCatalogFloor,
+  isOfferedInCatalog,
+  type ProductionPeriod,
+} from './utils/production-period';
+
+const vehicleYearPipe = new StrictZodQueryValidationPipe(
+  VehicleYearQuerySchema,
+);
+
+/** Même portée que le cache véhicule : une réponse d'avant le plancher est ignorée. */
+export class VehicleFormsCacheInterceptor extends CacheInterceptor {
+  protected trackBy(context: ExecutionContext): string | undefined {
+    const url = super.trackBy(context);
+    return typeof url === 'string'
+      ? `${VEHICLE_CHOICES_CACHE_SCOPE}forms:${url}`
+      : undefined;
+  }
+}
 
 /**
  * 🚗 CONTROLLER VEHICLES FORMS - Version optimisée
@@ -24,7 +54,7 @@ import { getErrorMessage, getErrorStack } from '@common/utils/error.utils';
  * - Monitoring des performances
  */
 @Controller('api/vehicles/forms')
-@UseInterceptors(CacheInterceptor)
+@UseInterceptors(VehicleFormsCacheInterceptor)
 export class VehiclesFormsController {
   private readonly logger = new Logger(VehiclesFormsController.name);
 
@@ -39,7 +69,11 @@ export class VehiclesFormsController {
    * Tous les modèles avec marques
    */
   @Get('models')
-  async getAllModels(@Query() query: Record<string, string>) {
+  async getAllModels(
+    @Query() query: Record<string, string>,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    if (isBelowCatalogFloor(year)) return emptyBelowCatalogFloor();
     const startTime = Date.now();
     this.logger.log(
       `🔍 GET /models - search: ${query.search || 'none'}, limit: ${query.limit || 'default'}`,
@@ -50,6 +84,7 @@ export class VehiclesFormsController {
       const result = await this.vehiclesService.searchAdvanced(
         query.search || '',
         1000,
+        year,
       );
 
       const responseTime = Date.now() - startTime;
@@ -73,7 +108,11 @@ export class VehiclesFormsController {
    * Tous les types avec modèles et marques
    */
   @Get('types')
-  async getAllTypes(@Query() query: Record<string, string>) {
+  async getAllTypes(
+    @Query() query: Record<string, string>,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    if (isBelowCatalogFloor(year)) return emptyBelowCatalogFloor();
     const startTime = Date.now();
     this.logger.log(
       `🔍 GET /types - modelId: ${query.modelId || 'none'}, search: ${query.search || 'none'}`,
@@ -89,8 +128,11 @@ export class VehiclesFormsController {
             limit: parseInt(query.limit) || 200,
             page: parseInt(query.page) || 0,
             includeEngine: true,
+            year,
           },
         );
+        // Modèle entièrement antérieur au plancher : dire pourquoi c'est vide.
+        if (result.code) return result;
 
         // Adapter le format pour correspondre à celui attendu par le TypeSelector
         const formattedTypes = result.data.map((type) => ({
@@ -114,6 +156,7 @@ export class VehiclesFormsController {
       const result = await this.vehiclesService.searchAdvanced(
         query.search || '',
         2000,
+        year,
       );
 
       const responseTime = Date.now() - startTime;
@@ -136,11 +179,15 @@ export class VehiclesFormsController {
    * Recherche complète
    */
   @Get('search')
-  async searchVehicles(@Query() query: Record<string, string>) {
+  async searchVehicles(
+    @Query() query: Record<string, string>,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
     // Use VehiclesService.searchAdvanced for now (different signature than VehicleSearchService)
     return this.vehiclesService.searchAdvanced(
       query.q || query.search || '',
       100,
+      year,
     );
   }
 
@@ -149,7 +196,17 @@ export class VehiclesFormsController {
    * Années disponibles pour un type
    */
   @Get('years')
-  async getAllYears(@Query() query: Record<string, string>) {
+  async getAllYears(
+    @Query() query: Record<string, string>,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    const toYears = (years: number[]) => ({
+      years: years.map((y) => ({ year: y, count: 1, available: true })),
+      totalYears: years.length,
+    });
+    if (isBelowCatalogFloor(year))
+      return { ...toYears([]), ...BELOW_CATALOG_FLOOR };
+
     // Si typeId est fourni, récupérer directement le type pour ses années
     if (query.typeId) {
       const specificType = await this.vehicleTypesService.getTypeById(
@@ -157,41 +214,19 @@ export class VehiclesFormsController {
       );
 
       if (specificType) {
-        const startYear = specificType.yearFrom ?? 1990;
-        const endYear = specificType.yearTo ?? new Date().getFullYear();
-
-        const years = [];
-        for (let year = startYear; year <= endYear; year++) {
-          years.push({
-            year,
-            count: 1,
-            available: true,
-          });
-        }
+        // Le service rend la ligne de la base : ses dates sont `type_year_*`.
+        const period = specificType as unknown as ProductionPeriod;
 
         return {
-          years: years.reverse(), // Plus récent en premier
-          totalYears: years.length,
+          ...toYears(catalogYears(period)),
           typeId: query.typeId,
+          ...(isOfferedInCatalog(period) === false ? BELOW_CATALOG_FLOOR : {}),
         };
       }
     }
 
     // Sinon, retourner une plage d'années génériques
-    const currentYear = new Date().getFullYear();
-    const years = [];
-    for (let year = 1990; year <= currentYear; year++) {
-      years.push({
-        year,
-        count: 1,
-        available: true,
-      });
-    }
-
-    return {
-      years: years.reverse(),
-      totalYears: years.length,
-    };
+    return toYears(catalogYears({ type_year_from: VEHICLE_CATALOG_MIN_YEAR }));
   }
 
   /**

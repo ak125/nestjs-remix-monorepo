@@ -105,7 +105,10 @@ export class ReferenceService extends SupabaseBaseService {
   /**
    * Récupère une référence par pg_id (gamme ID)
    */
-  async getByPgId(pgId: number): Promise<SeoReference | null> {
+  async getByPgId(
+    pgId: number,
+    options?: { throwOnReadError?: boolean },
+  ): Promise<SeoReference | null> {
     const { data, error } = await this.supabase
       .from('__seo_reference')
       .select('*')
@@ -113,6 +116,10 @@ export class ReferenceService extends SupabaseBaseService {
       .eq('is_published', true)
       .maybeSingle();
 
+    // Le maillage R1 peut exiger une absence confirmée avant d'ajouter un lien.
+    if (error && options?.throwOnReadError) {
+      throw new Error('SEO reference lookup failed');
+    }
     if (error || !data) return null;
     return this.mapRowToReference(data);
   }

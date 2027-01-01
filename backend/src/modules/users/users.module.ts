@@ -16,7 +16,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from '../../database/database.module';
 import { AuthModule } from '../../auth/auth.module';
-import { MessagesModule } from '../messages/messages.module';
 
 // ✅ CONTRÔLEUR FINAL CONSOLIDÉ
 import { UsersFinalController } from './users-final.controller';
@@ -46,7 +45,6 @@ import { UserShipmentService } from './services/user-shipment.service';
     ConfigModule, // ✅ Configuration pour SupabaseBaseService
     DatabaseModule, // ✅ Services de données partagés (OrdersService, etc.)
     forwardRef(() => AuthModule), // ✅ AuthModule avec forwardRef (évite circular dependency)
-    MessagesModule, // ✅ MessagesModule pour délégation messaging
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'secret-key',
       signOptions: { expiresIn: '7d' },

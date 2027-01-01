@@ -10,26 +10,26 @@
 ## 1. Module orders/cart — inventaire
 
 ### Chemins
-- [backend/src/modules/orders/](backend/src/modules/orders/) — module commandes complet
-- [backend/src/modules/cart/](backend/src/modules/cart/) — module panier complet
+- [backend/src/modules/orders/](../../backend/src/modules/orders/) — module commandes complet
+- [backend/src/modules/cart/](../../backend/src/modules/cart/) — module panier complet
 
 ### Endpoints HTTP existants (extrait)
-- [orders.controller.ts](backend/src/modules/orders/controllers/orders.controller.ts) : `@Get`, `@Get :id`, `@Post`, `@Post 'guest'`, `@Patch :id`, `@Delete :id`, `@Get 'customer/stats'`
-- [order-actions.controller.ts](backend/src/modules/orders/controllers/order-actions.controller.ts) : `@Patch :orderId/lines/:lineId/status/:newStatus`, `@Post :orderId/validate`, `@Post :orderId/ship`, `@Post :orderId/deliver`, `@Post :orderId/cancel`, `@Post :orderId/confirm-payment`, etc.
-- [order-archive.controller.ts](backend/src/modules/orders/controllers/order-archive.controller.ts) : `@Get :orderId`, `@Get 'customer/:customerId/list'`
-- [order-status.controller.ts](backend/src/modules/orders/controllers/order-status.controller.ts) : status workflow
-- [tickets.controller.ts](backend/src/modules/orders/controllers/tickets.controller.ts) : tickets équivalence
-- [cart-analytics.controller.ts](backend/src/modules/cart/controllers/cart-analytics.controller.ts) : `@Get 'analytics/report'`, `@Get 'analytics/abandonment'`, `@Get 'analytics/average-value'`, `@Get 'analytics/abandoned-products'`
+- [orders.controller.ts](../../backend/src/modules/orders/controllers/orders.controller.ts) : `@Get`, `@Get :id`, `@Post`, `@Post 'guest'`, `@Patch :id`, `@Delete :id`, `@Get 'customer/stats'`
+- [order-actions.controller.ts](../../backend/src/modules/orders/controllers/order-actions.controller.ts) : `@Patch :orderId/lines/:lineId/status/:newStatus`, `@Post :orderId/validate`, `@Post :orderId/ship`, `@Post :orderId/deliver`, `@Post :orderId/cancel`, `@Post :orderId/confirm-payment`, etc.
+- [order-archive.controller.ts](../../backend/src/modules/orders/controllers/order-archive.controller.ts) : `@Get :orderId`, `@Get 'customer/:customerId/list'`
+- [order-status.controller.ts](https://github.com/ak125/nestjs-remix-monorepo/blob/b8d698dd1105ca3d5e007803b75039e6620d72fd/backend/src/modules/orders/controllers/order-status.controller.ts) : status workflow (retiré le 2026-05-22 par #696 ; lien vers la version du 2026-05-20)
+- [tickets.controller.ts](../../backend/src/modules/orders/controllers/tickets.controller.ts) : tickets équivalence
+- [cart-analytics.controller.ts](../../backend/src/modules/cart/controllers/cart-analytics.controller.ts) : `@Get 'analytics/report'`, `@Get 'analytics/abandonment'`, `@Get 'analytics/average-value'`, `@Get 'analytics/abandoned-products'`
 
 ### Tables Supabase
 
-Confirmé via [backend/src/database/types/database.types.ts](backend/src/database/types/database.types.ts) :
+Confirmé via [backend/src/database/types/database.types.ts](../../backend/src/database/types/database.types.ts) :
 
 - `___xtr_order` — commande globale (header)
 - `___xtr_order_line` — ligne de commande (1 row par produit acheté)
 - `___xtr_customer` — client
 - `___xtr_invoice` / `___xtr_invoice_line` — facturation
-- `__abandoned_cart_emails` ([migration 20260325](backend/supabase/migrations/20260325_abandoned_cart_emails.sql)) — panier abandonné avec snapshot JSONB + email recovery
+- `__abandoned_cart_emails` ([migration 20260325](../../backend/supabase/migrations/20260325_abandoned_cart_emails.sql)) — panier abandonné avec snapshot JSONB + email recovery
 
 ---
 
@@ -37,8 +37,8 @@ Confirmé via [backend/src/database/types/database.types.ts](backend/src/databas
 
 ### Champ canonique : `___xtr_order_line.orl_website_url`
 
-- **Type** : `string | null` ([database.types.ts:872](backend/src/database/types/database.types.ts#L872))
-- **Sémantique** : URL produit acheté (rendu dans l'admin orders : [admin.orders.$orderId.tsx:416-426](frontend/app/routes/admin.orders.$orderId.tsx#L416))
+- **Type** : `string | null` ([database.types.ts:872](https://github.com/ak125/nestjs-remix-monorepo/blob/b8d698dd1105ca3d5e007803b75039e6620d72fd/backend/src/database/types/database.types.ts#L872))
+- **Sémantique** : URL produit acheté (rendu dans l'admin orders : [admin.orders.$orderId.tsx:416-426](https://github.com/ak125/nestjs-remix-monorepo/blob/b8d698dd1105ca3d5e007803b75039e6620d72fd/frontend/app/routes/admin.orders.$orderId.tsx#L416-L426))
 - **Granularité** : par ligne de commande (1 row = 1 produit = 1 URL)
 - **Set** par : le service order creation + `order-actions.service.ts` (placeholder `'System'` pour les lignes équivalence créées admin)
 
@@ -53,7 +53,7 @@ Confirmé via [backend/src/database/types/database.types.ts](backend/src/databas
 
 ### Champs orders non utiles pour landing
 
-- `ord_link` / `ord_link_type` ([orders 774-775](backend/src/database/types/database.types.ts#L774)) : pas une URL canonique (sémantique inconnue, probablement lien interne/parent commande)
+- `ord_link` / `ord_link_type` ([orders 774-775](https://github.com/ak125/nestjs-remix-monorepo/blob/b8d698dd1105ca3d5e007803b75039e6620d72fd/backend/src/database/types/database.types.ts#L774-L775)) : pas une URL canonique (sémantique inconnue, probablement lien interne/parent commande)
 - Pas de `ord_landing_url`, `ord_referrer`, `ord_utm_*` au niveau commande globale
 
 ### Limites identifiées
@@ -70,7 +70,7 @@ Confirmé via [backend/src/database/types/database.types.ts](backend/src/databas
 ### Cherché
 
 - `event_log` / `user_event` / `tracking_event` / `page_view` / `add_to_cart_event` : aucune table de ce nom dans `backend/supabase/migrations/`.
-- `__seo_event_log` ([migration 20260425](backend/supabase/migrations/20260425_seo_event_log.sql)) existe MAIS c'est l'audit trail SEO (ingestion runs / anomalies / alerts), **pas** un event_log business utilisateur.
+- `__seo_event_log` ([migration 20260425](../../backend/supabase/migrations/20260425_seo_event_log.sql)) existe MAIS c'est l'audit trail SEO (ingestion runs / anomalies / alerts), **pas** un event_log business utilisateur.
 - `__abandoned_cart_emails` capture les paniers abandonnés (snapshot JSONB) mais n'est pas un event_log granulaire.
 
 ### Conclusion

@@ -9,13 +9,14 @@ allowed-tools: Read, mcp__supabase__execute_sql, Glob
 
 ## Principe
 
-Les KW Google Ads KP sont importés bruts dans `__seo_keywords` par `scripts/seo/import-gads-kp.py`.
+Les KW Google Ads KP de `__seo_keywords` viennent des imports antérieurs au 2026-12-13. L'ajout de nouveaux KW
+est fermé en base partagée (P53) : voir `docs/seo/import-mesures-seo-raw.md`.
 Ce skill classifie contextuellement chaque KW dans `R1/R3/R4/R6` ou l'exclut (pollution sémantique).
 
 **Pourquoi skills-first :**
 - Regex = faux positifs ("filtre à huile hydraulique" classé R1 alors que c'est industriel)
-- Claude comprend le sens du KW + le contexte gamme (RAG) = classification de qualité
-- 1 run par gamme (post-import) → pré-classifie pour `/seo-content-loop` → zéro charge répétée
+- Claude comprend le sens du KW + le contexte gamme (base et demande mesurée ; jamais le RAG) = classification de qualité
+- 1 run par gamme (post-import) → pré-classifie pour `/automecanik-digital-intelligence` → zéro charge répétée
 
 ## Usage
 
@@ -38,12 +39,10 @@ Ce skill classifie contextuellement chaque KW dans `R1/R3/R4/R6` ou l'exclut (po
 SELECT pg_id, pg_alias, pg_name FROM pieces_gamme WHERE pg_alias = '{input}';
 ```
 
-Lire aussi le RAG frontmatter pour connaître le contexte :
-```
-Read /opt/automecanik/rag/knowledge/gammes/{pg_alias}.md
-```
-
-Parser `domain.role`, `domain.must_not_contain`, `domain.confusion_with`, `variants[].aliases`.
+Ne pas lire le RAG (`rag/knowledge/`) : il est réservé au chatbot (CLAUDE.md racine, invariant 4).
+Les termes interdits des imports antérieurs ont été filtrés par `scripts/seo/import-gads-kp.py`. Aucune liste
+`must_not_contain` / `confusion_with` n'est établie hors du RAG : appliquer les règles de sens de
+l'étape 4 et signaler les cas douteux, sans inventer de liste.
 
 ### Étape 2 — Vérifier qu'il y a des KW à classifier
 
@@ -52,7 +51,7 @@ SELECT COUNT(*) FROM __seo_keywords
 WHERE pg_id = {pg_id} AND source = 'google-ads-kp';
 ```
 
-Si 0 → `STOP. Lancer d'abord l'import : python3 scripts/seo/import-gads-kp.py`.
+Si 0 → `STOP. Aucune mesure importée pour cette gamme ; import fermé en base partagée (docs/seo/import-mesures-seo-raw.md).`
 
 ### Étape 3 — Charger les KW par tranche de volume
 
@@ -93,8 +92,8 @@ Pour chaque KW, appliquer les règles dans cet ordre **STRICT de priorité** :
 Exclure si le KW :
 - Est un **outil** de la gamme, pas la pièce (ex: "cloche filtre a huile", "clé à sangle", "pince circlip")
 - Est **hors contexte auto** (ex: "filtre huile hydraulique" = industriel, "briggs stratton" = tondeuse)
-- Est **un autre produit confondu** (cf. `domain.confusion_with` du RAG)
-- Contient un mot de `domain.must_not_contain` non détecté par le filtre Python
+- Est **un autre produit confondu** (autre gamme du catalogue, jugée sur le sens)
+- Contient un terme que le filtre d'import aurait dû écarter
 - Est **trop générique** sans lien clair ("filtres voiture" pour filtre-à-huile = ambigu)
 
 #### 4.2 — Priorité des intents (si KW matche plusieurs)
@@ -173,14 +172,14 @@ Raisons d'exclusion :
 - Confusion : 8 KW (filtre à air, filtre à carburant)
 - must_not_contain : 347 KW (climatisation, universel, accessoires...)
 
-Prochaine étape : /seo-content-loop {pg_alias}
+Prochaine étape : /automecanik-digital-intelligence {pg_alias}
 ```
 
 ---
 
 ## Règles
 
-1. **Ne jamais classifier sans lire le RAG** — les `must_not_contain` et `confusion_with` sont gamme-spécifiques.
+1. **Ne jamais classifier depuis le RAG** — il est réservé au chatbot (CLAUDE.md racine, invariant 4) ; une exclusion douteuse est signalée, pas tranchée par une liste inventée.
 2. **Prix > tout** — la règle de priorité 4.2 est absolue.
 3. **Exclure > classifier faussement** — mieux vaut moins de KW que des KW polluants.
 4. **Percentile adaptatif** — les petits rôles (R3/R4) doivent avoir au moins 1 HIGH.
@@ -196,12 +195,12 @@ Prochaine étape : /seo-content-loop {pg_alias}
 ## Architecture skills-first
 
 ```
-1. Toi : Chrome → export Google Ads KP CSV
-2. VPS : python3 scripts/seo/import-gads-kp.py {csv}
-     → __seo_keywords (raw, sans role)
+1. Export Google Ads KP déposé dans RAW avec sa fiche (automecanik-raw, sources/seo-keywords/)
+2. Import gouverné : scripts/seo/import_seo_keywords_raw.py (fermé en base partagée, P53)
+     → mesures avec provenance, puis __seo_keywords sur option
 3. Claude Code : /kw-classify {gamme}
      → __seo_keyword_results (classifié par role, vol percentile)
-4. Claude Code : /seo-content-loop {gamme}
+4. Claude Code : /automecanik-digital-intelligence {gamme}
      → boucle RAW → WIKI → projection (le RAG n'est pas une source de contenu)
      → écrit en DB
 ```

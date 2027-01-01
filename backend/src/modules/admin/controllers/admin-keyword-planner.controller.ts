@@ -795,13 +795,13 @@ export class AdminKeywordPlannerController {
 
     const alias = body.pg_alias || '';
     return {
-      message: `${kwCount} KW disponibles pour ${targetRoles.length} role(s). Contenu : boucle /seo-content-loop ${alias} (RAW → WIKI → projection)`,
+      message: `${kwCount} KW disponibles pour ${targetRoles.length} role(s). Contenu : skill /automecanik-digital-intelligence ${alias} (RAW → WIKI → projection)`,
       pg_id: pgId,
       pg_alias: alias,
       kw_total: kwCount,
       roles_ready: targetRoles,
       roles_detail: byRole,
-      command: `/seo-content-loop ${alias}`,
+      command: `/automecanik-digital-intelligence ${alias}`,
     };
   }
 

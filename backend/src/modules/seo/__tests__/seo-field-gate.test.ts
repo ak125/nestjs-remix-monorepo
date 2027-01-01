@@ -98,7 +98,7 @@ describe('SeoTitleEngineService.resolveGated (Phase 11 shadow)', () => {
       ...baseCtx,
       seoData: {
         sg_descrip_draft:
-          'Filtre à huile pas cher dès 5€, en stock, livraison 24-48h. Comparez les références compatibles.',
+          'Filtre à huile pas cher dès 5€, en stock, expédié sous 24-48h. Comparez les références compatibles.',
       },
     });
     // le draft transactionnel est rejeté → fallback dynamique propre
@@ -157,11 +157,38 @@ describe('SeoTitleEngineService.resolve (LIVE inchangé — preuve byte-identit�
       pgNameMeta: 'Filtre à huile',
       seoData: {
         sg_descrip_draft:
-          'Filtre à huile pas cher dès 5€, en stock, livraison 24-48h. Comparez les références compatibles.',
+          'Filtre à huile pas cher dès 5€, en stock, expédié sous 24-48h. Comparez les références compatibles.',
       },
       gammeStats: { products_total: 3520, vehicles_total: 1500 },
       brandNames: ['MANN', 'MAHLE', 'BOSCH'],
     });
     expect(description).toContain('€'); // le live laisse encore fuiter (legacy intact)
+  });
+});
+
+describe('SeoTitleEngineService : « & + » seulement s’il reste une marque non citée', () => {
+  const engine = new SeoTitleEngineService();
+
+  it.each([
+    ['Attelage', ['NPS'], 'NPS'],
+    ['Attelage', ['NPS', 'FEBI'], 'NPS, FEBI'],
+    ['Attelage', ['NPS', 'FEBI', 'BOSCH'], 'NPS, FEBI, BOSCH'],
+    // Deux noms trop longs : un seul cité, l'autre existe vraiment.
+    [
+      'Galet tendeur de courroie',
+      ['BLUE PRINT', 'HUTCHINSON'],
+      'BLUE PRINT & +',
+    ],
+    [
+      'Tendeur de courroie',
+      ['BLUE PRINT', 'DAYCO', 'HUTCHINSON'],
+      'BLUE PRINT, DAYCO & +',
+    ],
+  ])('%s, en vente : %s', (nom, brandNames, attendu) => {
+    const ctx = { pgNameSite: nom, pgNameMeta: nom, brandNames };
+    const { title, description } = engine.resolve(ctx);
+    expect(title).toBe(`${nom} | ${attendu} | ${SEO_BRAND_NAME}`);
+    expect(description).not.toContain('& +');
+    expect(engine.resolveGated(ctx).title.value).toBe(title);
   });
 });

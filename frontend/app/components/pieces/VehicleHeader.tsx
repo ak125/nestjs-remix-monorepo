@@ -141,7 +141,7 @@ export const VehicleHeader = memo(function VehicleHeader({
                 </div>
                 <div>
                   <div className="font-semibold text-gray-900">24-48h</div>
-                  <div className="text-xs text-gray-500">Livraison</div>
+                  <div className="text-xs text-gray-500">Expédition</div>
                 </div>
               </div>
             </div>

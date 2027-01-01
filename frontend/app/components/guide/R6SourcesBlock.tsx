@@ -16,6 +16,9 @@ export function R6SourcesBlock({
   sourceVerified,
   updatedAt,
 }: R6SourcesBlockProps) {
+  // Sans source réelle, pas de bloc : la date est déjà dans l'en-tête de la page.
+  if (!sourceType && !sourceVerified) return null;
+
   const formattedDate = new Date(updatedAt).toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "long",

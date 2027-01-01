@@ -48,7 +48,7 @@ interface PopularModel {
   typeName: string;
   dateRange: string;
   imageUrl: string | null;
-  slug: string;
+  url: string;
 }
 
 interface PageMetadata {
@@ -120,8 +120,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       }),
     );
 
-    const mappedModels: PopularModel[] = (modelsData?.data || []).map(
-      (model: any) => ({
+    // Le lien ouvre la page constructeur : celle du modèle, trouvée par alias,
+    // peut afficher une autre fiche du même nom. Sans marque, pas d'adresse.
+    const mappedModels: PopularModel[] = (modelsData?.data || [])
+      .filter((model: any) => model.marque_alias && model.marque_id)
+      .map((model: any) => ({
         id: model.modele_id || model.id,
         name: model.modele_name || model.name,
         brandName: model.marque_name || model.brandName,
@@ -129,9 +132,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         typeName: model.type_name || model.typeName || "",
         dateRange: model.date_range || model.dateRange || "",
         imageUrl: model.image_url || model.imageUrl || null,
-        slug: model.modele_alias || model.slug || "",
-      }),
-    );
+        url: `/constructeurs/${model.marque_alias}-${model.marque_id}.html`,
+      }));
 
     // Les fetch sont individuellement `.catch(() => null)` : un backend KO ne
     // remonte PAS au catch ci-dessous, il tombe ici avec des listes vides. Si un
@@ -596,11 +598,7 @@ export default function BlogPiecesAutoIndex() {
                 {/* Models Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   {visibleModels.map((model) => (
-                    <Link
-                      key={model.id}
-                      to={`/brands/${model.slug}`}
-                      className="group"
-                    >
+                    <Link key={model.id} to={model.url} className="group">
                       <Card className="h-full hover:shadow-xl transition-all duration-300 border-2 border-gray-100 hover:border-green-300 bg-white overflow-hidden group-hover:-translate-y-1">
                         {/* Image */}
                         <div className="relative h-48 overflow-hidden bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
@@ -890,7 +888,7 @@ export default function BlogPiecesAutoIndex() {
       </section>
 
       {/* CTA */}
-      <section className="relative py-24 bg-gradient-to-br from-blue-600 text-white overflow-hidden">
+      <section className="relative py-24 bg-gradient-to-br from-blue-600 to-blue-800 text-white overflow-hidden">
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:32px_32px]" />
         <div className="absolute top-0 left-0 w-96 h-96 bg-primary/60/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
@@ -927,7 +925,7 @@ export default function BlogPiecesAutoIndex() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="w-full sm:w-auto border-2 border-white text-white hover:bg-white hover:text-blue-600 transition-all px-8 py-6 text-lg font-semibold rounded-xl"
+                  className="w-full sm:w-auto border-2 border-white bg-blue-800 text-white hover:bg-white hover:text-blue-600 transition-all px-8 py-6 text-lg font-semibold rounded-xl"
                 >
                   Voir nos conseils
                 </Button>
@@ -941,7 +939,7 @@ export default function BlogPiecesAutoIndex() {
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />
-                <span>Livraison rapide 24-48h</span>
+                <span>Expédié sous 24-48h</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />

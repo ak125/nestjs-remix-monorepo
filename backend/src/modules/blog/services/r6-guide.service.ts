@@ -13,7 +13,6 @@ import { SupabaseIndexationService } from '../../search/services/supabase-indexa
 import { BlogArticleTransformService } from './blog-article-transform.service';
 import { InternalLinkingService } from '../../seo/internal-linking.service';
 import { PRIX_PAS_CHER } from '../../seo/seo-v4.types';
-import { deduplicateWords } from '../utils/html-normalize.utils';
 import { humanizeProvenance } from '../utils/source-provenance.util';
 import type {
   R6GuidePayload,
@@ -681,9 +680,7 @@ export class R6GuideService {
 
   private async processHtml(raw: string | null | undefined): Promise<string> {
     if (!raw) return '';
-    let html = await this.internalLinkingService.processLinkGamme(raw);
-    html = deduplicateWords(html);
-    return html;
+    return this.internalLinkingService.processLinkGamme(raw);
   }
 
   private buildArguments(

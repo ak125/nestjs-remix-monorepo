@@ -21,10 +21,11 @@ paths:
 # Deployment — vocabulaire strict et procédure
 
 > **Charger ce fichier AVANT toute action sur l'infra de déploiement.**
-> Le vocabulaire DEV / PREPROD / PROD est strict. Il est décidé au vault : ADR-075 (accepté le
-> 2026-11-10) et règle `rules-deployment-workflow` 2.0.0. Ce fichier le transmet aux agents du
-> monorepo ; il ne fonde pas la décision. Un écart avec la règle ou avec le code est un constat à
-> signaler (ADR-101 D3), jamais à arbitrer en silence.
+> Le vocabulaire DEV / PREPROD / PROD est strict. Sa règle en vigueur est le principe P1 de
+> `.claude/governance/journal-des-principes.md` (décision 72 : le monorepo est la seule source),
+> tiré d'ADR-075 et de la règle `rules-deployment-workflow` 2.0.0 du vault, qui en gardent la
+> raison. Ce fichier la détaille pour les agents. Un écart avec le journal ou avec le code est un
+> constat à signaler, jamais à arbitrer en silence.
 > Le lint CI `scripts/lint/check-preprod-vocabulary.sh` en est la garde : il bloque les
 > formulations interdites (voir plus bas).
 
@@ -64,8 +65,9 @@ automecanik-dev -f` ; lancement manuel : `systemctl --user stop automecanik-dev`
 automatisé par [`scripts/ops/sync-dev-runtime.sh`](../../scripts/ops/sync-dev-runtime.sh) (cron ~10 min).
 
 **Convention** : le checkout principal `/opt/automecanik/app` **reste sur `main`** ; tout travail
-feature/agent se fait en **worktree** (`.claude/worktrees/`). Ne jamais y laisser une branche
-feature (sinon DEV:3000 sert du code périmé).
+feature/agent se fait dans le **worktree attribué au mandat**. Vérifier son chemin et sa branche
+avec `git worktree list`. Ne jamais basculer le checkout principal sur une branche feature
+(sinon DEV:3000 sert du code périmé).
 
 **6 axes de dérive** vs `main` (le script garde 1-2, alerte sur 3-6 — jamais d'action destructive auto) :
 
@@ -108,7 +110,7 @@ suivant ; échec → alerte à chaque tick, nouvel essai au plus une fois par he
 - Le tag `:preprod` est **réécrit à chaque merge sur `main`** (workflow `ci.yml` → step `build`).
 - Le push d'un tag git `v*` sélectionne **`:sha-<SHA complet du commit>`**, publié par le même build. Après contrôle du label de provenance, `release-prod.yml` publie le tag de version sur son **identifiant local immuable**. `:production` n'est déplacé vers cet identifiant qu'après le point de non-retour (`DEPLOY_STARTED=1`), où tout échec déclenche le rollback : un refus de `.env` ou de flag avant ce point laisse `:production` sur la version en service. Un déplacement de `:preprod` ne change plus cette sélection.
 - Ce n'est **pas une référence stable** — pour debug historique ou rollback, utiliser un SHA git ou un tag semver explicite.
-- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : taguer le dernier commit vert.
+- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : si c'est le commit du lot, s'arrêter et reposer la question au propriétaire ; le commit vert d'un autre lot ne convient jamais.
 - Le déploiement PREPROD exécute lui aussi `:sha-<commit du run>`, vérifié par son label puis réétiqueté `:preprod` en local : relancer un ancien job ne sert plus l'image d'un commit plus récent. La **version servie** est contrôlée après le démarrage : le conteneur doit tourner sur l'identifiant vérifié et `/health` doit renvoyer `revision` égal à ce commit (`GIT_SHA`, posé par `build.yml` et le `Dockerfile` ; `null` hors image). `release-prod.yml` fait les mêmes contrôles (identifiant promu, `revision` égal au commit du tag) dans `🚀 Deploy to PROD` et `✅ Validate PROD` ; un écart échoue et déclenche le rollback.
 
 ## Pièges de nommage INTERDITS (CI lint enforcé)
@@ -139,9 +141,11 @@ Toute occurrence des patterns ci-dessous dans un fichier `.md` du repo (hors err
 **Règles mnémoniques** :
 
 - Fusion sur `main` = **build + push tag `:preprod` + redéploiement de la pile PREPROD**. **Pas de redéploiement PROD.** `main` est protégée : jamais de push direct.
-- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris celle d'une PR de documentation et celle qu'exécute une porte de fusion automatique (ADR-124 D7). Un run encore en attente est remplacé par celui de la fusion suivante.
-- Fusion sur `main` qui modifie `scripts/monitoring/*.sh` = `deploy-monitoring-scripts.yml` installe aussi ces scripts dans `/usr/local/bin` de l'hôte PROD, hors des conteneurs : la fusion modifie alors l'hôte PROD. Ce workflow se lance aussi à la main (`workflow_dispatch`).
-- `git tag v… && git push --tags` = **promotion de l'image du commit → `:production` + redéploiement container PROD**.
+- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris pour la documentation.
+- Le propriétaire lance séparément `deploy-monitoring-scripts.yml` depuis `main` pour installer
+  les exécutables de `scripts/monitoring/` dans `/usr/local/bin` sur l'hôte PROD.
+- Seul le propriétaire publie le tag de version `v*` du commit vérifié, ou relance
+  `release-prod.yml` sur ce tag. Il vérifie ensuite la version réellement servie.
 - Jamais annoncer "déployé en PROD" après un simple merge sur `main`.
 - Jamais écrire « déployé » sans la version servie de l'environnement (tableau ci-dessous).
 - Jamais de tag `latest`. Un alias (`:preprod`, `:production`) ne sert pas de référence de version : citer le commit, le tag `v*` ou `:sha-<commit>`.
@@ -180,19 +184,17 @@ ou si la passerelle accepte une écriture.
 
 ## Workflow nominal — Promote DEV (code) → PROD
 
-1. **La PR est fusionnée** sur `main`, sous sa protection, selon T6 de `rules-technical` (vault) :
-   par l'owner, sur une tête épinglée, ou automatiquement dans un périmètre adopté puis activé selon
-   ADR-123 (au 2026-11-10, le seul périmètre actif est celui d'ADR-124 : documentation Markdown du
-   monorepo). Hors d'un tel périmètre, un agent ne lance jamais de fusion et n'active jamais
-   d'auto-fusion (ADR-121 D4) : il remet le numéro de PR, le SHA de tête (40 caractères) et la
-   commande de fusion épinglée. Dans les deux cas la fusion est un push `main` : `ci.yml` déploie
-   la pile PREPROD.
+1. Le contrôle requis `🚦 Circuit de fusion` vérifie la validation selon P20. Le propriétaire
+   décide ensuite de fusionner manuellement la tête validée sous la protection de `main`.
+   L'agent remet le numéro de PR et le SHA complet sans valider, activer la fusion automatique
+   ni fusionner. Le push sur `main` déclenche `ci.yml` pour PREPROD.
 2. Vérifier sur le run `ci.yml` du commit que `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et
    `🔦 Lighthouse Performance Audit` sont en `success` :
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.
    Le job `🧪 Deploy PREPROD` contrôle lui-même la version servie (`/health`, champ `revision`) ;
    PREPROD n'écoute que sur la boucle locale de l'hôte PROD. Un run annulé par une fusion suivante
-   ne valide pas son commit : prendre le dernier commit vert.
+   ne valide pas son commit. Si la décision du propriétaire nomme un lot (P20), seul le commit issu
+   de la fusion de ce lot convient : sans contrôles verts sur lui, s'arrêter et reposer la question.
 3. **L'owner pose le tag semver** sur ce commit et le pousse, après avoir noté le tag `v*` de la
    version en service, qui sert de point de retour (voir Rollback) ; le hook
    `pretool-bash-guard.sh` bloque ce geste pour un agent :
@@ -225,7 +227,7 @@ Une ref dont le commit ne contient pas `release-prod.yml` ne peut pas lancer ce 
 
 ### Ancien workflow `deploy-prod.yml`, retiré
 
-Jusqu'au renommage, le workflow s'appelait `deploy-prod.yml` (« Deploy PROD (via tag) »). GitHub
+Le workflow retiré `deploy-prod.yml` portait le nom « Deploy PROD (via tag) ». GitHub
 identifie un workflow par son chemin et un run exécute la copie de sa ref : les tags `v*` et les
 branches antérieurs au renommage portent encore ce fichier. Au 2026-11-13, les 305 tags `v*` le
 portent ; un seul contient la garde de ref (#2010), et 194 n'ont aucune garde de provenance (leur
@@ -243,7 +245,7 @@ DEV est un jeton d'application sans droit d'écriture sur Actions : `gh workflow
 `HTTP 403: Resource not accessible by integration`. Un ruleset de tags `v*` qui réserve leur
 création à l'owner ferme la même voie côté serveur, désactivation possible ou non.
 
-Désactivé ou non : **ne lancer aucun run de `deploy-prod.yml`, ne pas le réactiver, ne pas pousser
+Désactivé ou non : **ne lancer aucun run du workflow retiré `deploy-prod.yml`, ne pas le réactiver, ne pas pousser
 de tag `v*` sur un commit qui ne contient pas `release-prod.yml`.** Remettre une version antérieure
 au renommage relève de l'intervention manuelle (Rollback, dernière ligne).
 

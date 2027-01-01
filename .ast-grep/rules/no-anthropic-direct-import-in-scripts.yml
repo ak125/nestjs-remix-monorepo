@@ -5,7 +5,7 @@ language: python
 #   ni par import SDK (`import anthropic`), ni par HTTP direct (`api.anthropic.com`).
 #   Appels non gouvernés (rate limit, coût, audit trail) + hors chaîne contenu canonique.
 # - Le CONTENU ne se génère pas depuis un script qui appelle Claude : la vérité contenu
-#   vient du WIKI (chaîne RAW → WIKI → projection, ADR-059 ; méthode = skill `/seo-content-loop`).
+#   vient du WIKI (chaîne RAW → WIKI → projection, ADR-059 ; méthode = skill `/automecanik-digital-intelligence`).
 #   Le RAG n'est PAS une source de contenu (ADR-031/046). Le skill `/content-gen` est
 #   NEUTRALISÉ (PR-C #1205, RAG-as-source) — ne PAS le recommander.
 # - Besoin Anthropic légitime NON-contenu : passer par le provider gouverné
@@ -17,7 +17,7 @@ message: |
 
   Le CONTENU ne se génère pas via un script qui appelle Claude :
     - Vérité contenu = WIKI (chaîne RAW → WIKI → projection, ADR-059).
-    - Méthode canonique = skill Claude Code `/seo-content-loop`.
+    - Méthode canonique = skill Claude Code `/automecanik-digital-intelligence`.
     - RAG ≠ source de contenu (ADR-031/046). `/content-gen` est NEUTRALISÉ (PR-C #1205).
 
   Besoin Anthropic légitime NON-contenu (ex. outil interne gouverné) :

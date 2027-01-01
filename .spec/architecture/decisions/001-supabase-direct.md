@@ -430,7 +430,7 @@ await supabase
 ### Documentation
 - [Supabase JavaScript Client](https://supabase.com/docs/reference/javascript)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/auth/row-level-security)
-- [Backend Data Services](../../backend/src/database/services/)
+- [Backend Data Services](../../../backend/src/database/services/)
 
 ### Benchmarks
 - Internal benchmark: Supabase SDK vs Prisma (2024-08-10)
@@ -439,9 +439,9 @@ await supabase
   - Test: 1000 queries `SELECT * FROM products WHERE category_id = 'xxx'`
 
 ### Code Examples
-- [SupabaseBaseService](../../backend/src/database/services/supabase-base.service.ts)
-- [CartDataService](../../backend/src/database/services/cart-data.service.ts)
-- [OrderDataService](../../backend/src/database/services/order-data.service.ts)
+- [SupabaseBaseService](../../../backend/src/database/services/supabase-base.service.ts)
+- [CartDataService](../../../backend/src/database/services/cart-data.service.ts)
+- OrderDataService (`backend/src/database/services/order-data.service.ts`, retiré le 2025-11-16)
 
 ## Appendix: Prisma Schema Minimal (Legacy)
 

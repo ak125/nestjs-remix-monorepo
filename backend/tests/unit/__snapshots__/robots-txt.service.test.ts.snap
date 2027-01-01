@@ -171,9 +171,6 @@ Disallow: /
 User-agent: ClaudeBot
 Disallow: /
 
-User-agent: PerplexityBot
-Disallow: /
-
 User-agent: Google-Extended
 Disallow: /
 
@@ -242,7 +239,7 @@ Disallow: /
 # 📍 SITEMAPS
 # ===========================================
 # Index principal unique (contient tous les sitemaps thématiques)
-# V6: sitemap-vehicules.xml inclut marques + modèles + types
+# Marques : sitemap-brands.xml ; pages véhicule : sitemap-vehicules.xml
 Sitemap: https://www.automecanik.com/sitemap.xml
 
 # ===========================================

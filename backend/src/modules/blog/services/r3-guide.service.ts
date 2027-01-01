@@ -12,6 +12,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { aiMentionByFile } from '@common/utils/image-credit.util';
 import { CacheService } from '../../../cache/cache.service';
 import { BlogArticleDataService } from './blog-article-data.service';
 import { BlogSeoService } from './blog-seo.service';
@@ -21,17 +22,19 @@ import type {
   R3GuidePayload,
   R3GuidePage,
   R3GuideSection,
+  R3GuideSectionImage,
 } from '../interfaces/r3-guide.interfaces';
 import { R3ProjectionDecisionService } from './r3-projection-decision.service';
-import { presentR3Projection } from '../utils/projection-r3-section-presenter';
+import {
+  presentR3Projection,
+  type PresentedR3Sections,
+} from '../utils/projection-r3-section-presenter';
 import {
   slugifyTitle,
   normalizeStepHtml,
   normalizeDangerHtml,
-  deduplicateWords,
   CANONICAL_ORDER,
   calcReadingTime,
-  deriveDifficulty,
 } from '../utils/html-normalize.utils';
 import { PRIX_PAS_CHER } from '../../seo/seo-v4.types';
 import { InternalLinkingService } from '../../seo/internal-linking.service';
@@ -41,14 +44,23 @@ import {
   R6GuideLinkPolicyService,
   resolveGuideLink,
 } from '../../seo/services/r6-guide-link-policy.service';
+import {
+  applyReferenceLinkRuleToHtml,
+  R4_CONSOLIDATION_CACHE_SUFFIXES,
+  R4ConsolidationPolicyService,
+} from '../../seo';
 
 /** Cache key prefix versionnée — bump v1→v2 invalide tous les payloads.
  *  v2 (2026-05-24) : compatible vehicles capped à 24 (LCP /blog-pieces-auto/conseils/* — voir PR LCP-R3-PR1).
  *  v3 (2026-09-11) : sections META hors contrat « liens » retirées du payload
  *  (sinon les payloads v2 cachés continueraient de servir le JSON 24 h).
+ *  v4 (2026-12-23) : `sources` ne contient plus que des sources réelles.
+ *  v5 (2026-12-31) : le texte servi est celui de la base, sans mots effacés (les
+ *  payloads v4 garderaient 24 h des consignes tronquées).
  *  La clé porte ensuite le segment du drapeau R6 (`r6c0`/`r6c1`, ADR-103 D5) :
- *  les liens vers les guides dépendent du drapeau. */
-const R3_CACHE_PREFIX = 'r3-guide:v3:';
+ *  les liens vers les guides dépendent du drapeau. Drapeau R4 allumé (mandat ER),
+ *  le segment est suffixé (`r6c0.r4c1`) : les liens vers les pages R4 en dépendent. */
+const R3_CACHE_PREFIX = 'r3-guide:v5:';
 
 /** Motif de rejet d'une section META hors contrat « liens ». */
 type MetaSectionRejection = 'empty' | 'json' | 'meta_tag' | 'no_link';
@@ -89,6 +101,7 @@ interface R3GuideContext {
   guideLinkSnapshot: Awaited<
     ReturnType<R6GuideLinkPolicyService['getSnapshot']>
   >;
+  r4Snapshot: Awaited<ReturnType<R4ConsolidationPolicyService['getSnapshot']>>;
 }
 
 /** Corps servi d'une page conseil : sections + mode de rendu. */
@@ -133,6 +146,7 @@ export class R3GuideService {
     private readonly internalLinkingService: InternalLinkingService,
     private readonly projectionDecision: R3ProjectionDecisionService,
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
+    private readonly r4Consolidation: R4ConsolidationPolicyService,
   ) {}
 
   /**
@@ -161,14 +175,14 @@ export class R3GuideService {
    */
   async getR3GuidePayload(pg_alias: string): Promise<R3GuidePayload | null> {
     // Canary ciblée → bypass TOTAL du cache (lecture ET écriture). Sans cela, la clé partagée
-    // `r3-guide:v3:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
+    // `r3-guide:v5:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
     // hors-canary selon qui l'a peuplée en premier — empoisonnement croisé. Décision synchrone,
     // 0 RPC : hors canary, le chemin ci-dessous reste strictement inchangé.
     if (this.projectionDecision.isTargeted(pg_alias)) {
       return this.computeTargetedPayload(pg_alias);
     }
 
-    const cacheKey = `${R3_CACHE_PREFIX}${this.guideLinkPolicy.cacheKeySegment()}:${pg_alias}`;
+    const cacheKey = `${R3_CACHE_PREFIX}${this.r4Consolidation.cacheKeySegment(this.guideLinkPolicy.cacheKeySegment())}:${pg_alias}`;
     const startedAt = Date.now();
 
     const cached = await this.cacheService.get<R3GuidePayload | null>(cacheKey);
@@ -188,8 +202,13 @@ export class R3GuideService {
     const promise = (async () => {
       const computeStart = Date.now();
       try {
-        const payload = await this.computeLegacyPayload(pg_alias);
-        if (payload !== null) {
+        const { payload, degraded } = await this.computeLegacyPayload(pg_alias);
+        if (degraded) {
+          // Garde R4 en panne (mandat ER) : payload servi, jamais mis en cache.
+          this.logger.warn(
+            `[r3-cache] skip key=${cacheKey} — garde R4 non vérifiable, payload non caché`,
+          );
+        } else if (payload !== null) {
           // Cache write is best-effort: a Redis blip must not 500 a request
           // that already has a valid payload in hand. Inconsistent with
           // CacheService.set rethrow semantics; isolate the failure here.
@@ -207,7 +226,7 @@ export class R3GuideService {
           }
         }
         this.logger.log(
-          `[r3-cache] miss key=${cacheKey} duration_ms=${Date.now() - computeStart} cached=${payload !== null}`,
+          `[r3-cache] miss key=${cacheKey} duration_ms=${Date.now() - computeStart} cached=${payload !== null && !degraded}`,
         );
         return payload;
       } catch (err) {
@@ -240,11 +259,46 @@ export class R3GuideService {
     const ctx = await this.loadGuideContext(pg_alias);
     if (ctx === null) return null;
 
-    const decision = await this.projectionDecision.decide(pg_alias);
+    // The minimum WIKI contract alone does not cover a richer published guide.
+    const sections: (string | null)[] = ctx.conseil.flatMap(
+      ({ sectionType }) =>
+        sectionType && sectionType !== 'META' ? [sectionType] : [],
+    );
+    if (
+      !sections.some((type) => type !== 'S1') &&
+      ctx.article.sections.length
+    ) {
+      // Article sections have no slot identity. They cannot be replaced safely.
+      sections.push(null);
+    }
+    let decision = await this.projectionDecision.decide(
+      pg_alias,
+      sections,
+      ctx.pgId,
+    );
+    let projected: PresentedR3Sections | null = null;
+    if (decision.projectionStatus === 'READY_FOR_RENDER') {
+      projected = await this.resolveRelatedParts(
+        presentR3Projection(decision.slots),
+      );
+      const served = new Set(
+        [...projected.s1Sections, ...projected.bodySections].map(
+          ({ sectionType }) => sectionType,
+        ),
+      );
+      const lost = sections.filter(
+        (type): type is string => type !== null && !served.has(type),
+      );
+      if (lost.length > 0) {
+        decision = this.projectionDecision.withdraw(decision, lost);
+        projected = null;
+      }
+    }
+    // Page entière de la fiche, ou entière de l'ancien texte : jamais un mélange.
     const body: R3GuideBody =
-      decision.projectionStatus === 'READY_FOR_RENDER'
+      projected !== null
         ? {
-            ...presentR3Projection(decision.slots),
+            ...projected,
             // Aucune section META sur le chemin projeté (ADR-106 D8) : le bloc « Pour aller
             // plus loin » est un contenu legacy, hors contrat WIKI.
             metaSections: [],
@@ -259,6 +313,13 @@ export class R3GuideService {
     const payload = await this.assemblePayload(ctx, body);
     return {
       ...payload,
+      ...(decision.projectionStatus === 'READY_FOR_RENDER' && {
+        page: {
+          ...payload.page,
+          updatedAt: decision.sheetDates.updatedAt ?? payload.page.updatedAt,
+          sheetDates: decision.sheetDates,
+        },
+      }),
       projectionMeta: {
         projectionStatus: decision.projectionStatus,
         servedBodySource: decision.servedBodySource,
@@ -300,8 +361,10 @@ export class R3GuideService {
     pg_alias: string,
     origin = 'admin request',
   ): Promise<string[]> {
-    const keys = R6_GUIDE_LINK_CACHE_SEGMENTS.map(
-      (segment) => `${R3_CACHE_PREFIX}${segment}:${pg_alias}`,
+    const keys = R6_GUIDE_LINK_CACHE_SEGMENTS.flatMap((segment) =>
+      R4_CONSOLIDATION_CACHE_SUFFIXES.map(
+        (suffix) => `${R3_CACHE_PREFIX}${segment}${suffix}:${pg_alias}`,
+      ),
     );
     await this.cacheService.delStrict(keys);
     this.logger.log(
@@ -317,9 +380,9 @@ export class R3GuideService {
    */
   private async computeLegacyPayload(
     pg_alias: string,
-  ): Promise<R3GuidePayload | null> {
+  ): Promise<{ payload: R3GuidePayload | null; degraded: boolean }> {
     const ctx = await this.loadGuideContext(pg_alias);
-    if (ctx === null) return null;
+    if (ctx === null) return { payload: null, degraded: false };
 
     // Step 3 — Resolve canonical sections (port of frontend resolveCanonicalSections)
     const body = await this.resolveCanonicalSections(
@@ -327,7 +390,10 @@ export class R3GuideService {
       ctx.article.sections,
       ctx.article,
     );
-    return this.assemblePayload(ctx, body);
+    return {
+      payload: await this.assemblePayload(ctx, body),
+      degraded: ctx.r4Snapshot.degraded,
+    };
   }
 
   /** Steps 1-2 — article + données de page, communs aux deux sources de corps. */
@@ -356,6 +422,7 @@ export class R3GuideService {
       adjacent,
       seoBrief,
       guideLinkSnapshot,
+      r4Snapshot,
     ] = await Promise.all([
       this.seoService.getGammeConseil(gammeData.pg_id),
       this.seoService.getSeoItemSwitches(gammeData.pg_id),
@@ -368,6 +435,7 @@ export class R3GuideService {
       this.dataService.getAdjacentArticles(article.slug),
       this.seoService.getSeoBrief(gammeData.pg_id),
       this.guideLinkPolicy.getSnapshot(),
+      this.r4Consolidation.getSnapshot(),
     ]);
 
     return {
@@ -381,6 +449,7 @@ export class R3GuideService {
       adjacent,
       seoBrief,
       guideLinkSnapshot,
+      r4Snapshot,
     };
   }
 
@@ -402,6 +471,7 @@ export class R3GuideService {
       adjacent,
       seoBrief,
       guideLinkSnapshot,
+      r4Snapshot,
     } = ctx;
     const {
       s1Sections,
@@ -417,6 +487,7 @@ export class R3GuideService {
       linkedPaths: new Set<string>(),
     };
     let guideLinksChanged = 0;
+    let referenceLinksChanged = 0;
     for (const section of [...s1Sections, ...bodySections, ...mappedMeta]) {
       const out = applyGuideLinkRuleToHtml(
         section.html,
@@ -425,6 +496,20 @@ export class R3GuideService {
       );
       section.html = out.html;
       guideLinksChanged += out.changed;
+      // Liens vers les pages R4 redirigées (mandat ER) : vers leur page conseils,
+      // dépliés quand cette page conseils est la page courante.
+      const r4Out = applyReferenceLinkRuleToHtml(
+        section.html,
+        r4Snapshot,
+        guideLinkCtx.currentPath,
+      );
+      section.html = r4Out.html;
+      referenceLinksChanged += r4Out.changed;
+    }
+    if (referenceLinksChanged > 0) {
+      this.logger.log(
+        `[R4-LINKS] pg_alias=${pg_alias} contenu=${referenceLinksChanged} lien(s) modifié(s)`,
+      );
     }
     const buyingGuideHref = resolveGuideLink(
       pg_alias,
@@ -441,27 +526,48 @@ export class R3GuideService {
 
     // Step 3b — Inject approved images into sections
     const approvedImages = await this.seoService.getApprovedImages(pgId);
-    const imageMap = new Map(approvedImages.map((img) => [img.sectionId, img]));
-    const heroImg = imageMap.get('HERO');
+    const bySection = (id: string) =>
+      approvedImages.filter((img) => img.sectionId === id);
+    const [heroImg] = bySection('HERO');
+    // Image de partage (emplacement OG_IMAGE, section META), distincte de la photo du haut.
+    const [shareImg] = bySection('META');
+    const mentionOf = aiMentionByFile(
+      approvedImages.map((img) => ({
+        rip_image_url: img.src,
+        rip_ai_mention: img.aiMention,
+      })),
+    );
+    const placed = new Set<string>();
+    // Auteurs des seules photos affichées : l'image de partage n'en fait pas partie.
+    const shownCredits = [heroImg?.credits];
 
     for (const section of [...s1Sections, ...bodySections]) {
-      const img = imageMap.get(section.sectionType ?? '');
-      if (img) {
-        section.image = {
+      const type = section.sectionType ?? '';
+      // Une seule pose par type : la tête de page projetée compte deux sections S1.
+      if (placed.has(type)) continue;
+      const photos = bySection(type);
+      const [image, ...moreImages] = photos.map(
+        (img): R3GuideSectionImage => ({
           src: img.src,
           alt: img.alt,
           caption: img.caption ?? undefined,
           aspectRatio: img.aspectRatio,
-          loading: section.sectionType === 'S1' ? 'eager' : 'lazy',
-        };
-      }
+          // Seule la première photo de la page n'est pas retardée.
+          loading: type === 'S1' && !heroImg ? 'eager' : 'lazy',
+          ...(img.aiMention && { aiMention: img.aiMention }),
+          ...(img.step && { step: img.step }),
+        }),
+      );
+      if (!image) continue;
+      placed.add(type);
+      shownCredits.push(...photos.map((img) => img.credits));
+      section.image = image;
+      if (moreImages.length) section.moreImages = moreImages;
     }
 
     // Step 4 — Compute page metrics
     const allSections = [...s1Sections, ...bodySections, ...metaSections];
     const readingTime = calcReadingTime(allSections);
-    const { difficulty, durationMin, safetyLevel } =
-      deriveDifficulty(bodySections);
 
     // Step 5 — Assemble page metadata
     // Priority chain: pipeline seo_brief > legacy seo_data > h1/excerpt fallback
@@ -483,12 +589,27 @@ export class R3GuideService {
       keywords: article.keywords || [],
       publishedAt: article.publishedAt,
       updatedAt: article.updatedAt || article.publishedAt,
-      featuredImage: heroImg?.src || article.featuredImage || null,
+      // Partagée ou lue par Google sans texte à côté : jamais une image qui doit porter la mention d'IA.
+      featuredImage:
+        [shareImg?.src, heroImg?.src, article.featuredImage].find(
+          (src) => src && !mentionOf(src),
+        ) ?? null,
+      heroImage: heroImg
+        ? {
+            src: heroImg.src,
+            alt: heroImg.alt,
+            caption: heroImg.caption ?? undefined,
+            ...(heroImg.aiMention && { aiMention: heroImg.aiMention }),
+          }
+        : null,
+      hasImageCredits: shownCredits.some((credits) => credits?.length),
       viewsCount: article.viewsCount || 0,
       readingTime,
-      difficulty,
-      durationMin,
-      safetyLevel,
+      // Aucun champ sourcé ne porte ces trois valeurs : la présence d'une
+      // section (S4_DEPOSE, S5) ou un nombre d'étapes n'en est pas une mesure.
+      difficulty: null,
+      durationMin: null,
+      safetyLevel: null,
       sourceType,
       tags: article.tags || [],
       cta_link: article.cta_link || null,
@@ -509,6 +630,39 @@ export class R3GuideService {
         next: adjacent.next || null,
       },
     };
+  }
+
+  // ── Private: projected related parts ───────────────────────────
+
+  /**
+   * Pièces liées projetées (S7) : le WIKI ne donne que des alias. Nom et adresse viennent du
+   * catalogue, par le résolveur du contenu legacy. Un alias sans page de gamme n'est pas affiché ;
+   * sans aucun lien, la section ne l'est pas non plus. Une lecture en échec lève, comme en legacy.
+   */
+  private async resolveRelatedParts(
+    presented: PresentedR3Sections,
+  ): Promise<PresentedR3Sections> {
+    const bodySections: R3GuideSection[] = [];
+    for (const section of presented.bodySections) {
+      if (section.sectionType !== 'S7') {
+        bodySections.push(section);
+        continue;
+      }
+      const resolved = await this.internalLinkingService.resolveGammeAliasLinks(
+        section.html,
+      );
+      const items = (resolved.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) =>
+        li.includes('<a '),
+      );
+      if (items.length === 0) {
+        this.logger.warn(
+          '[r3-projection] pièces liées sans aucune page de gamme : section S7 non servie',
+        );
+        continue;
+      }
+      bodySections.push({ ...section, html: `<ul>${items.join('')}</ul>` });
+    }
+    return { ...presented, bodySections };
   }
 
   // ── Private: canonical section resolution ──────────────────────
@@ -630,9 +784,7 @@ export class R3GuideService {
         title: s.title,
         anchor: s.anchor || slugifyTitle(s.title),
         order: i,
-        html: deduplicateWords(
-          await this.internalLinkingService.processLinkGamme(s.content),
-        ),
+        html: await this.internalLinkingService.processLinkGamme(s.content),
         sources: [],
         qualityScore: null,
       })),
@@ -672,9 +824,6 @@ export class R3GuideService {
 
     // Resolve #LinkGamme_#### tokens → <a> links
     html = await this.internalLinkingService.processLinkGamme(html);
-
-    // Clean accidental word duplicates from RAG/enrichment ("km km" → "km")
-    html = deduplicateWords(html);
 
     return {
       sectionType: s.sectionType,

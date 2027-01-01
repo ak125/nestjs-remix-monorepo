@@ -16,6 +16,7 @@ import { GammeResponseBuilderService } from './services';
 import { GammeRpcService } from './services/gamme-rpc.service';
 import { CacheService } from '@cache/cache.service';
 import { R6GuideLinkPolicyService } from '../seo/services/r6-guide-link-policy.service';
+import { R4ConsolidationPolicyService } from '../seo';
 
 /** Réponse construite d'une page gamme, telle qu'elle est mise en cache. */
 type GammePageResponse = Awaited<
@@ -54,6 +55,7 @@ export class GammeRestRpcV2Controller {
     private readonly rpcService: GammeRpcService,
     private readonly cacheService: CacheService,
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
+    private readonly r4Consolidation: R4ConsolidationPolicyService,
   ) {}
 
   /**
@@ -69,10 +71,15 @@ export class GammeRestRpcV2Controller {
       // 🚀 LCP V9: Check response cache (skips ~300-500ms builder processing)
       const cacheKey = this.rpcService.getResponseCacheKey(
         pgId,
-        this.guideLinkPolicy.cacheKeySegment(),
+        // Segment R6, suffixé drapeau R4 allumé (mandat ER) : clé inchangée sinon.
+        this.r4Consolidation.cacheKeySegment(
+          this.guideLinkPolicy.cacheKeySegment(),
+        ),
       );
       const cached = await this.cacheService.get<GammePageResponse>(cacheKey);
-      if (cached) {
+      // Sans ce marqueur, la réponse date d'avant la lecture des marques en
+      // vente et ne contient que le top SEO : elle est reconstruite.
+      if (cached?.performance?.equipementiers_degraded === 0) {
         this.logger.log(`RPC V2 RESPONSE CACHE HIT pour gamme ${pgIdNum}`);
         return {
           ...cached,
@@ -82,10 +89,16 @@ export class GammeRestRpcV2Controller {
 
       const result = await this.responseBuilder.buildRpcV2Response(pgId);
 
-      // Cache the fully-built response
-      this.cacheService
-        .set(cacheKey, result, this.RESPONSE_CACHE_TTL)
-        .catch(() => {});
+      // Cache the fully-built response — sauf liens de gamme non vérifiés
+      // (repli de la résolution) : la requête suivante les résout à nouveau.
+      if (
+        result.performance?.gamme_links_degraded !== 1 &&
+        result.performance?.equipementiers_degraded !== 1
+      ) {
+        this.cacheService
+          .set(cacheKey, result, this.RESPONSE_CACHE_TTL)
+          .catch(() => {});
+      }
 
       const cacheInfo = '🔄 RPC';
       this.logger.log(

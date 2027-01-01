@@ -17,8 +17,14 @@ import { Link, useNavigate } from "react-router";
 
 import { registerCartSidebarSetter } from "~/hooks/useCartSidebar";
 import { useNativeDialog } from "~/hooks/useNativeDialog";
-import { useOptionalUser, useRootCart } from "~/hooks/useRootData";
+import {
+  useOptionalUser,
+  useRootCart,
+  useReturnPolicy,
+  useShippingPolicy,
+} from "~/hooks/useRootData";
 import { SITE_CONFIG } from "../config/site";
+import { formatShippingAmount } from "./cart/cart-utils";
 import { CartSidebarSimple } from "./navbar/CartSidebarSimple";
 import { UserDropdownMenu } from "./navbar/UserDropdownMenu";
 import { Badge } from "./ui/badge";
@@ -38,6 +44,8 @@ export const Navbar = memo(function Navbar() {
   const navigate = useNavigate();
 
   const cartData = useRootCart();
+  const shippingPolicy = useShippingPolicy();
+  const returnPolicy = useReturnPolicy();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const toggleCart = useCallback(() => setIsCartOpen((prev) => !prev), []);
   const closeCart = useCallback(() => setIsCartOpen(false), []);
@@ -177,7 +185,7 @@ export const Navbar = memo(function Navbar() {
               to="/"
               prefetch="intent"
               className="no-style no-visited min-h-[44px] flex items-center"
-              aria-label="Retour à l'accueil"
+              aria-label="AutoMecanik, retour à l'accueil"
             >
               <span className="font-heading font-extrabold text-base tracking-tight select-none">
                 <span className="text-white">AUTO</span>
@@ -234,7 +242,7 @@ export const Navbar = memo(function Navbar() {
             to="/"
             prefetch="intent"
             className="no-style no-visited shrink-0 group hidden lg:block"
-            aria-label="Retour à l'accueil"
+            aria-label="AutoMecanik, retour à l'accueil"
           >
             <span
               className={`font-heading font-extrabold tracking-tight select-none transition-all duration-300 ${
@@ -365,7 +373,7 @@ export const Navbar = memo(function Navbar() {
                   to="/login"
                   rel="nofollow"
                   className="no-style no-visited flex items-center gap-2 px-3 py-2.5 rounded-lg text-[12px] font-medium text-white/60 hover:text-white hover:bg-white/[0.06] transition-all"
-                  aria-label="Connexion"
+                  aria-label="Compte, se connecter"
                 >
                   <User className="w-4 h-4" />
                   <span>Compte</span>
@@ -505,15 +513,33 @@ export const Navbar = memo(function Navbar() {
       {/* ===== TRUST STRIP (all viewports) ===== */}
       <div className="bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]">
         <div className="flex items-center justify-center gap-3 lg:gap-6 py-2.5 lg:py-2 px-4 lg:px-8 text-xs font-semibold overflow-x-auto scrollbar-hide">
-          <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap">
-            <Truck className="w-3 h-3" />
-            Livraison gratuite dès 150€
-          </span>
-          <span className="text-white/15" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-white/40 whitespace-nowrap">Retours 30j</span>
-          <span className="text-white/15 hidden lg:inline">·</span>
+          {shippingPolicy && (
+            <>
+              <span className="flex items-center gap-1.5 text-emerald-300 lg:whitespace-nowrap">
+                <Truck className="w-3 h-3 shrink-0" />
+                <span>
+                  Livraison gratuite dès{" "}
+                  {formatShippingAmount(
+                    shippingPolicy.freeShippingThresholdTTC,
+                  )}{" "}
+                  <span className="font-normal">
+                    {shippingPolicy.freeShippingScope}
+                  </span>
+                </span>
+              </span>
+              <span className="text-white/15" aria-hidden="true">
+                ·
+              </span>
+            </>
+          )}
+          {returnPolicy && (
+            <>
+              <span className="text-white/40 whitespace-nowrap">
+                Retours {returnPolicy.returnWindowDays}j
+              </span>
+              <span className="text-white/15 hidden lg:inline">·</span>
+            </>
+          )}
           <a
             href={`tel:${SITE_CONFIG.contact.phone.raw}`}
             className="hidden lg:flex items-center gap-1.5 text-white/40 hover:text-white transition-colors whitespace-nowrap"

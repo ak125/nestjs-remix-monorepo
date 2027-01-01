@@ -1,0 +1,28 @@
+name: Contrôle manuel des fusions automatiques
+
+# Le chemin historique est conservé pour le registre. Ce contrôle n'écoute aucune revue.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Signaler les demandes de fusion automatique encore actives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" > "$RUNNER_TEMP/prs.json"
+          jq -es '
+            add | map(select((has("auto_merge") | not) or .auto_merge != null) | .number)
+            | if length == 0 then "Aucune fusion automatique en attente"
+              else error("Fusion active ou inconnue sur les PR " + tostring) end
+          ' "$RUNNER_TEMP/prs.json"

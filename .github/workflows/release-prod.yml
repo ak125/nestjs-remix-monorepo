@@ -41,6 +41,7 @@ permissions:
 
 jobs:
   deploy-prod:
+    if: github.repository == 'ak125/nestjs-remix-monorepo' && github.actor_id == '46747147' && github.triggering_actor == 'ak125'
     name: 🚀 Deploy to PROD
     runs-on: [self-hosted, Linux, X64]
 
@@ -82,6 +83,9 @@ jobs:
 
       - name: Verify Caddy config sync (Caddy stays up) before any PROD mutation
         run: node --test scripts/ci/prod-caddy-config.test.mjs
+
+      - name: Verify previous scripts are kept before any PROD mutation
+        run: node --test scripts/ci/prod-previous-assets.test.mjs
 
       - name: 🧪 PREPROD evidence gate — Deploy PREPROD + E2E Smoke + Lighthouse green for this commit
         env:
@@ -253,6 +257,15 @@ jobs:
           # this variable is the flag's only PROD source. Rollback = variable unset
           # or false, then a new tag.
           SEO_R6_CONSOLIDATION_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R6_CONSOLIDATION_ENABLED }}
+          # R4 references (mandats ER and EW): SEO_R4_CONSOLIDATION_ENABLED answers
+          # 301 from the 43 listed /reference-auto/ pages to their conseils page, and
+          # SEO_R4_NOINDEX_ENABLED serves the 62 listed ones noindex, follow. Same
+          # writer and contract as above; neither is in the admin override
+          # allowlist, so these variables are the flags' only PROD source. Unset =
+          # false: PROD stays off until the owner sets them. Rollback = variable
+          # unset or false, then a new tag.
+          SEO_R4_CONSOLIDATION_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R4_CONSOLIDATION_ENABLED }}
+          SEO_R4_NOINDEX_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R4_NOINDEX_ENABLED }}
           # Diagnostic projection (ADR-035 D5): nightly WIKI → DB projection of the
           # diagnostic links, from the exports/diagnostic baked into the image. Same
           # writer and contract as above; not in the admin override allowlist, so
@@ -368,7 +381,7 @@ jobs:
           # point of no return: a refused config fails the deploy with the
           # running container and the .env both untouched.
           bash "$GITHUB_WORKSPACE/scripts/ci/prod-seo-collector-env.sh" .env
-          # SEO Projection, R6 consolidation and diagnostic projection flags (see the
+          # SEO Projection, R6 and R4 consolidation, R4 noindex and diagnostic flags (see the
           # env block above). Same contract:
           # every input is validated before any write, and a refusal fails the
           # deploy before the point of no return, running container untouched.
@@ -412,6 +425,13 @@ jobs:
           # current app serves while Caddy is recreated. Past the point of no
           # return: a failure rolls back.
           bash "$GITHUB_WORKSPACE/scripts/ci/prod-caddy-config.sh" "$GITHUB_WORKSPACE/config/caddy/Caddyfile"
+
+          # Pages cached by Cloudflare still ask for the scripts of the version
+          # being replaced: keep them 48 h. Read-only on the container; a failure
+          # warns and never blocks the deploy.
+          if ! bash "$GITHUB_WORKSPACE/scripts/ci/prod-previous-assets.sh"; then
+            echo "::warning::Scripts of the replaced version not kept: pages cached before this deploy will not react."
+          fi
 
           docker stop nestjs-remix-monorepo-prod 2>/dev/null || true
           docker rm nestjs-remix-monorepo-prod 2>/dev/null || true
