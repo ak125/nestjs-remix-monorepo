@@ -5521,6 +5521,17 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Images choisies des plaquettes de frein, page gamme et page conseils
+  - glob: backend/supabase/migrations/20261231_seo_image_r1_plaquette_de_frein_haut*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_r3_plaquette_de_frein_images_choisies*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
