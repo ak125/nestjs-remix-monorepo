@@ -91,20 +91,23 @@ export class SeoPilotageController {
   /**
    * Diagnostic d'une URL spécifique
    * GET /api/seo/pilotage/diagnose?url=/pieces/freinage-1.html
+   *
+   * Demande les mesures Search Console de la page, que ce service ne lit pas :
+   * aucun diagnostic n'est rendu à partir de valeurs supposées.
    */
   @Get('diagnose')
-  async diagnoseUrl(@Query('url') url: string): Promise<{
+  diagnoseUrl(@Query('url') url = ''): {
     url: string;
-    diagnostics: Awaited<ReturnType<SeoPilotageService['diagnoseUrl']>>;
-  }> {
-    this.logger.log(`🔍 GET /api/seo/pilotage/diagnose?url=${url}`);
-
-    if (!url) {
-      return { url: '', diagnostics: [] };
-    }
-
-    const diagnostics = await this.pilotageService.diagnoseUrl(url);
-    return { url, diagnostics };
+    diagnostics: null;
+    nonMesure: string[];
+  } {
+    return {
+      url,
+      diagnostics: null,
+      nonMesure: [
+        'diagnostic d’une page : ce service ne lit pas la Search Console',
+      ],
+    };
   }
 
   /**
@@ -155,14 +158,15 @@ export class SeoPilotageController {
   @Get('summary')
   async getSummary(): Promise<{
     weekly: {
-      health: string;
+      health: string | null;
       alertsCount: number;
-      indexationErrorsCount: number;
+      indexationErrorsCount: number | null;
     };
     diagnostics: {
       totalCount: number;
       criticalCount: number;
     };
+    nonMesure: string[];
     generatedAt: Date;
   }> {
     this.logger.log('📊 GET /api/seo/pilotage/summary');
@@ -176,12 +180,13 @@ export class SeoPilotageController {
       weekly: {
         health: weeklyReport.summary.health,
         alertsCount: weeklyReport.alerts.length,
-        indexationErrorsCount: weeklyReport.indexationErrors.length,
+        indexationErrorsCount: weeklyReport.indexationErrors?.length ?? null,
       },
       diagnostics: {
         totalCount: diagnosticsReport.totalDiagnostics,
         criticalCount: diagnosticsReport.bySeverity.critical,
       },
+      nonMesure: [...weeklyReport.nonMesure, ...diagnosticsReport.nonMesure],
       generatedAt: new Date(),
     };
   }

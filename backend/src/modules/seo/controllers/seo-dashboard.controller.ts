@@ -367,6 +367,7 @@ export class SeoDashboardController {
     try {
       this.logger.log('Manual risk flags refresh requested');
       const result = await this.riskFlagsEngine.refreshAllRiskFlags();
+      if (result.error) throw new Error(result.error);
 
       return {
         success: true,

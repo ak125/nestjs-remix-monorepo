@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import { main as importLinks } from '../../../../scripts/analytics/backlinks-gsc';
 import { main } from '../../../../scripts/analytics/opportunity-lens';
 import {
   aggregate,
@@ -15,6 +16,8 @@ import {
   potential,
   renderReport,
   resolveDestination,
+  reprise10,
+  type Fiche10,
   type CtrCurve,
   type LensContext,
   type LensExport,
@@ -1217,6 +1220,48 @@ describe('CLI hors ligne', () => {
   beforeAll(() => fs.writeFileSync(file, JSON.stringify(make())));
   afterAll(() => fs.rmSync(dir, { recursive: true }));
 
+  it('lit l’historique des liens et garde un total ambigu hors de la preuve', () => {
+    const csv = path.join(dir, 'links.csv'),
+      history = path.join(dir, 'history.json'),
+      out = path.join(dir, 'links');
+    const context = path.join(dir, 'context.json');
+    fs.writeFileSync(csv, 'Target page,Incoming links\n' + R1 + ',0');
+    fs.writeFileSync(
+      context,
+      JSON.stringify({
+        catalogue: [
+          {
+            pg_id: 7,
+            rank: 1,
+            slug: 'filtre-a-huile',
+            family: 'Filtres',
+            ads: [],
+          },
+        ],
+      }),
+    );
+    for (const d of ['2026-03-01', '2026-03-01', '2026-04-01'])
+      importLinks([
+        '--export',
+        csv,
+        '--date',
+        d,
+        '--propriete',
+        new URL(R1).hostname,
+        '--historique',
+        history,
+      ]);
+    const args = ['--export', file, '--contexte', context, '--sortie', out];
+    main([...args, '--liens', history]);
+    const report = JSON.parse(
+      fs.readFileSync(path.join(out, 'decisions.json'), 'utf8'),
+    );
+    expect(report.dossiers[0].liens).toMatchObject([
+      { kind: 'pages_cibles', date: '2026-03-01', target: R1 },
+      { kind: 'pages_cibles', date: '2026-04-01', target: R1 },
+    ]);
+    expect(JSON.stringify(report.dossiers[0].liens)).not.toContain('"liens":0');
+  });
   it('rend les mêmes octets quand les --export changent d’ordre', () => {
     const long = path.join(dir, 'long.json');
     fs.writeFileSync(
@@ -1289,5 +1334,211 @@ describe('CLI hors ligne', () => {
     expect(() =>
       main(['--export', real, '--sortie', path.resolve(__dirname, 'non')]),
     ).toThrow(/public/);
+  });
+});
+
+describe('rapprochement hors ligne', () => {
+  it('ne compare pas des appareils différents', () => {
+    const r = run(
+      make({
+        query_rows: [
+          row(),
+          row({ window: 'previous', device: 'desktop', clicks: 90 }),
+        ],
+      }),
+    );
+    expect(r.decisions[0].needs[0].loss.status).toBe('indisponible');
+  });
+  it('conserve le rang, un dossier, le renvoi vidéo et les liens documentés', () => {
+    const catalogue = [
+      { pg_id: 8, rank: 1, family: 'A', slug: 'filtre-a-air', ads: [] },
+      { pg_id: 7, rank: 2, family: 'B', slug: 'filtre-a-huile', ads: [] },
+    ];
+    const r = run(
+      make({ query_rows: [row({ query: 'comment changer filtre à huile' })] }),
+      {
+        catalogue: catalogue.slice().reverse(),
+        backlinks: [{ target: R1, reference: 'export A', date: '2026-02-01' }],
+      },
+    );
+    expect(r.dossiers.map((x) => x.pg_id)).toEqual([8, 7]);
+    expect(r.dossiers[1].video).toContain('08-medias.md');
+    expect(r.dossiers[1].liens.length).toBe(1);
+    expect(() =>
+      run(make(), { catalogue: [...catalogue, ...catalogue] }),
+    ).toThrow();
+  });
+});
+
+it('ne déduit aucun rang absent et sépare les blocs', () => {
+  const base = {
+    query: 'filtre à huile',
+    date: '2026-02-01',
+    reference: 'capture test',
+    market: 'FR',
+    device: 'mobile' as const,
+  };
+  const results = Array.from({ length: 10 }, (_, i) => ({
+    rank: i + 1,
+    kind: 'organic' as const,
+    url: 'https://example.org/' + i,
+    pageType: 'guide',
+    intent: 'conseil',
+  }));
+  const r = run(make(), {
+    serp: [
+      { ...base, results },
+      {
+        ...base,
+        results: [...results.slice(0, 6), { ...results[7], kind: 'video' }],
+      },
+      base,
+    ],
+  });
+  expect(r.concurrence.map((s) => [s.coverage, s.organic.length])).toEqual([
+    ['complet', 10],
+    ['partiel', 6],
+    ['indisponible', 0],
+  ]);
+});
+
+describe('Massdoc · reprise locale du 10', () => {
+  const type = (id: string, power: string) => ({
+    type_id: id,
+    type_id_i: id,
+    type_display: '1',
+    type_marque_id: '140',
+    type_modele_id: '140004',
+    modele_id: '140004',
+    modele_marque_id: '140',
+    modele_display: '1',
+    modele_name: 'Clio III',
+    marque_display: '1',
+    marque_name: 'Renault',
+    type_name: '1.5 dCi',
+    type_power_ps: power,
+    type_fuel: 'Diesel',
+  });
+  const types = [type('19052', '86'), type('19055', '64'), type('100', '86')];
+  const fixture = (query = 'filtre à huile clio 3') => {
+    const r = run(
+      make({
+        query_rows: [
+          row({ page: CLIO_86, query, impressions: 999 }),
+          row({ page: CLIO + '1-5-dci-19055.html', query, impressions: 1 }),
+          row({ page: R1, query: 'filtre à huile' }),
+        ],
+      }),
+      {
+        catalogue: [
+          {
+            pg_id: 7,
+            rank: 1,
+            slug: 'filtre-a-huile',
+            family: 'Filtres',
+            ads: [],
+          },
+        ],
+      },
+    );
+    const card = r.decisions.find((d) => d.action.owner === '10') as Fiche10;
+    return { r, card };
+  };
+  it('aucun vote par impressions, un seul renvoi R1, aucun remplacement de destination', () => {
+    const { r, card } = fixture();
+    const before = JSON.stringify(r);
+    expect(reprise10(r, types, [], [])).toEqual([card.id]);
+    const b = card.controle10!.besoins[0];
+    expect(b.suite).toBe('CHOIX_VEHICULE');
+    expect(b.selecteur).toBe(pageEntity(R1).path);
+    expect(b.observations.map((p) => p.vehicle?.typesAffichables)).toEqual([
+      3, 3,
+    ]);
+    expect(card.destination.path).toBeNull();
+    expect(reprise10(r, types, [], [])).toEqual([]);
+    delete card.controle10;
+    expect(JSON.stringify(r)).toEqual(before);
+  });
+  it('une sœur évolue, seul son modèle est rouvert', () => {
+    const { r, card } = fixture();
+    reprise10(r, types, [], []);
+    const more = [
+      ...types,
+      { ...type('99', '86'), type_modele_id: '9', modele_id: '9' },
+    ];
+    expect(reprise10(r, more, [], [])).toEqual([]);
+    expect(reprise10(r, [...more, type('98', '90')], [], [])).toEqual([
+      card.id,
+    ]);
+    expect(
+      card.controle10!.besoins[0].observations[0].vehicle?.typesAffichables,
+    ).toBe(4);
+  });
+  it.each([
+    { modele_display: '2' },
+    { marque_display: '0' },
+    { type_display: '2' },
+    { modele_marque_id: '22' },
+    { type_modele_id: '12' },
+  ])('suspend une identité invalide %j', (change) => {
+    const { r, card } = fixture();
+    reprise10(r, [{ ...types[0], ...change }, types[1]], [], []);
+    expect(card.controle10!.besoins[0].suite).toBe('VERIFIER_IDENTITE');
+  });
+  it('distingue absence de preuve, témoin et absence de lien', () => {
+    const { r, card } = fixture();
+    const links = [{ rtp_type_id: '19052', rtp_pg_id: '7', n_liens: '15' }];
+    reprise10(r, types, [], links);
+    const evidence = () =>
+      card
+        .controle10!.besoins[0].observations.map((o) => o.vehicle?.liens)
+        .sort();
+    expect(evidence()).toEqual(['NON_DOCUMENTE', 'TEMOIN_GAMME']);
+    reprise10(r, types, [{ type_id_i: '19055' }], links);
+    expect(evidence()).toEqual(['AUCUNE_RELATION_DIRECTE', 'TEMOIN_GAMME']);
+    expect(() => reprise10(r, types, [{ type_id_i: '19052' }], links)).toThrow(
+      /incohérent/,
+    );
+  });
+  it('rejette le doublon, conserve une identité absente et refuse la double attribution', () => {
+    const { r, card } = fixture();
+    expect(() => reprise10(r, [types[0], types[0]], [], [])).toThrow(/double/);
+    reprise10(r, [types[1]], [], []);
+    expect(
+      card.controle10!.besoins[0].observations.some(
+        (o) => o.error === 'TYPE_ABSENT',
+      ),
+    ).toBe(true);
+    r.dossiers[0].cards.push(card.id);
+    expect(() => reprise10(r, types, [], [])).toThrow(/double/);
+  });
+  it('ne confond ni CV fiscaux ni génération avec la puissance', () => {
+    for (const [value, power] of [
+      ['86 cv', null],
+      ['86ch', '86'],
+      ['86 chevaux', '86'],
+    ] as const) {
+      const { r, card } = fixture('filtre à huile clio 3 ' + value);
+      reprise10(r, types, [], []);
+      expect(card.controle10!.besoins[0].criteria.power).toBe(power);
+      expect(card.destination.path).toBeNull();
+    }
+  });
+  it('refuse les modes mélangés et les lectures réseau', () => {
+    expect(() => main(['--massdoc', 'x', '--export', 'x'])).toThrow(/ensemble/);
+    expect(() =>
+      main([
+        '--reprise',
+        'https://example.test',
+        '--massdoc',
+        't',
+        '--temoins',
+        'l',
+        '--sans-liens',
+        's',
+        '--sortie',
+        'r',
+      ]),
+    ).toThrow(/réseau/);
   });
 });

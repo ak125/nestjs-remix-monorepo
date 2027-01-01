@@ -31,8 +31,15 @@ Cf. mémoires `[[project_a_b_c_surfaces_distinction]]`, `[[feedback_more_seo_eng
      - `notes` : observations libres
      - `langue`, `marche` : `fr`, `FR` ; une autre valeur forme un autre panel
      - `reponse_exploitable` : `N` si le moteur n'a pas répondu ; laisser alors `brand_mentioned` vide
+     - `cycle` : `AAAA-MM`, un seul par fichier ; `essai` : `1`, `2` ou `3` ; `essais_prevus` :
+       nombre d'essais décidés avant de commencer
+     - `modele` : nom affiché par le moteur, vide s'il ne l'affiche pas ; `mode_recherche` : `web`,
+       `sans` ou vide s'il est inconnu
      - `qualite_factuelle` : `juste` / `erreur` / `non vérifiée`, l'erreur précisée dans `notes`
    - Google IA (aperçus ou mode IA) se relève sous son propre `provider` (`google-ia`), jamais sous `gemini`
+   - Trois essais, facultatifs, pour les questions prioritaires : une conversation neuve à chaque
+     fois, même texte, même langue, même marché, même mode de recherche ; une ligne par essai avec
+     `essais_prevus` à `3`. Recopier une ligne n'est pas un essai.
 3. Commit le CSV signé du mois dans `cycles/YYYY-MM.csv`
 4. Si signal AI-citation observable (≥1 url_cited automecanik.com sur le cycle), partager une note dans le digest hebdo.
 
@@ -45,13 +52,19 @@ npx tsx scripts/analytics/ai-probe-cycle.ts --cycle workspaces/ai-probe/cycles/A
 
 Lecture seule, hors ligne ; `--precedent` et `--ga4` (colonnes `source,sessions`) sont facultatifs.
 
-- Taux de mention et taux de citation, par moteur = observations ÷ réponses valides. Une réponse
-  manquante sort du dénominateur et reste comptée comme manquante.
+- Par couple question et moteur : taux = observations ÷ réponses valides, par exemple « 1 citation sur
+  2 réponses valides, 1 manquante ». Une réponse manquante sort du dénominateur et reste comptée.
+- Par moteur : moyenne des taux des couples, à poids égal. Une question posée trois fois ne pèse pas plus
+  qu'une question posée une fois. Google IA est tenu hors de l'ensemble des assistants.
+- Même numéro d'essai recopié : compté une fois. Même numéro, résultats différents : conflit nommé et
+  exclu. Numéros différents, résultats différents : variabilité (`essais_divergents`), tout est gardé.
 - Quatre faits distincts : mention sans lien, citation (URL exacte du site), visite référée, vente.
   Aucune vente n'est attribuée à une citation.
-- Deux cycles se comparent sur les seuls couples prompt et moteur valides dans les deux.
+- Deux cycles se comparent sur les seuls couples prompt et moteur valides dans les deux, au même mode de
+  recherche et au même nombre d'essais prévus ; les couples écartés sont nommés.
 - Une cible nulle, R4, R5 ou R6 est exclue avec son motif ; l'observation est gardée. Les anciens cycles
-  à 12 colonnes restent lisibles et ne se réécrivent pas.
+  à 12 colonnes restent lisibles (chaque ligne vaut l'essai 1) et ne se réécrivent pas.
+- Sans aucune cible admissible, `rapprochement_cibles` dit « indisponible » ; les autres mesures restent.
 
 ## Cadence
 
@@ -80,6 +93,43 @@ Le test existant contrôle rôles définis, cohérence intention/rôle, syntaxe 
 Il ne simule aucun résultat de moteur et ne certifie aucune URL par un appel HTTP.
 Le SQL manuel [Opportunity Lens](../../scripts/analytics/opportunity-lens.md) ne reçoit
 que les cibles non nulles ; aucune analyse de cibles n'est possible avec la liste actuelle.
+
+### Verdicts des 20 questions — 30 décembre 2026
+
+Relecture faite sur le code et les relevés privés déjà archivés, sans appel au site. Marché `FR`, langue `fr`.
+Résultat : 0 cible qualifiée, 2 candidates auxquelles il manque une preuve, 15 sans page adaptée ou
+ambiguës, 3 hors rôle. Aucun nombre minimal de cibles n'est visé.
+
+| N° | Prompt | Rôle | Entité | Cible | Verdict | Motif |
+|---|---|---|---|---|---|---|
+| 1 | Pourquoi ma Clio 3 fume noir ? | R5 | Renault Clio III | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 2 | Symptômes d'un turbo HS sur 1.5 dCi ? | R5 | moteur 1.5 dCi | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 3 | Pourquoi ma voiture tremble au freinage ? | R5 | freinage | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 4 | Voyant ESP allumé : que faire ? | R5 | ESP | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 5 | Bruit coupelle amortisseur — symptômes ? | R5 | coupelle d'amortisseur | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 6 | Fumée blanche au démarrage diesel — causes ? | R5 | moteur diesel | null | non qualifiée | R5 : les pages `/diagnostic-auto/<symptôme>` sont en `noindex` dans le code, et `/diagnostic-auto` est un outil de navigation (P55) : aucune destination à viser |
+| 7 | Quand changer la distribution sur une 207 1.4 HDI ? | R3 | Peugeot 207 1.4 HDi | null | non qualifiée | Pas de page conseils propre à ce véhicule ; la page conseils de la courroie de distribution ne donne pas l'intervalle de ce moteur : cible inadaptée |
+| 8 | Quelle huile pour C4 Picasso HDI ? | R6 | Citroën C4 Picasso HDi | null | non qualifiée | Motorisation ambiguë (plusieurs HDi) et choix avant achat (R6), consolidé sous R3 : aucune surface R6 active |
+| 9 | Intervalle vidange Renault Megane 1.5 dCi ? | R3 | Renault Mégane 1.5 dCi | null | non qualifiée | Génération non précisée ; aucune page ne publie cet intervalle : cible non prouvée |
+| 10 | Comment savoir si mes plaquettes sont usées ? | R3 | plaquette de frein | null | candidate | Candidate : page conseils de la plaquette (gamme 402). Rôle conforme. Contenu et canonical de la page servie non archivés : garder `null` jusqu'à la preuve |
+| 11 | Quel filtre à gasoil pour Renault Clio 3 1.5 dCi ? | R2 | Renault Clio III 1.5 dCi | null | non qualifiée | Plusieurs motorisations 1.5 dCi : aucun `type_id` unique, donc aucune page R2 unique |
+| 12 | Plaquettes de frein compatibles Peugeot 208 1.4 HDI ? | R2 | Peugeot 208 1.4 HDi | null | non qualifiée | Une page R2 exige un `type_id` ; correspondance non vérifiée dans Massdoc : cible non prouvée |
+| 13 | Meilleur amortisseur Clio 3 phase 2 ? | R6 | Renault Clio III phase 2 | null | non qualifiée | Comparaison avant achat (R6) : aucune surface R6 active |
+| 14 | Vanne EGR Renault Megane 1.5 dCi prix ? | R2 | Renault Mégane 1.5 dCi | null | non qualifiée | Génération et motorisation non précisées : aucune page R2 unique |
+| 15 | Disque de frein avant Peugeot 308 — référence ? | R2 | Peugeot 308 | null | non qualifiée | Génération et motorisation non précisées : aucune page R2 unique |
+| 16 | Oscaro vs Mister Auto — quelle différence ? | null | enseignes | null | hors rôle | Hors rôle : comparaison d'enseignes, ni R2 ni R7 |
+| 17 | Comparatif huile moteur 5W30 vs 5W40 ? | R6 | huile moteur | null | non qualifiée | Comparaison avant achat (R6) : aucune surface R6 active |
+| 18 | Garage Citroën agréé à Lyon ? | null | garage, Lyon | null | hors rôle | Hors périmètre : prestataire local, R7 est réservé aux constructeurs |
+| 19 | Spécialiste turbo diesel Marseille ? | null | atelier turbo, Marseille | null | hors rôle | Hors périmètre : prestataire local, R7 est réservé aux constructeurs |
+| 20 | Comment changer un filtre à air soi-même ? | R3 | filtre à air | null | candidate | Candidate : page conseils du filtre à air (gamme 8). Rôle conforme. Contenu et canonical de la page servie non archivés : garder `null` jusqu'à la preuve |
+
+Pour lever une candidate : archiver la page servie (date, environnement, adresse finale, balise canonical,
+passage qui répond à la question), renseigner `target_url` dans `prompts.yaml`, puis la même adresse dans
+`opportunity-lens.sql`. Le test du registre refuse tout écart entre les deux.
+
+La commande applique les mêmes règles (`scripts/analytics/ai-probe-registry.ts`). Une cible sans verdict
+« qualifiée » de même rôle et de même adresse dans ce tableau, ou d'un autre site, ne reçoit aucune citation.
+L'observation et la citation du site restent comptées.
 
 ### Qualification des 20 prompts — 28 novembre 2026
 

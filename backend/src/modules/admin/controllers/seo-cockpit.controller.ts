@@ -7,7 +7,7 @@
  *
  * Structure unifiee:
  * - GET /api/admin/seo-cockpit/dashboard - KPIs unifies
- * - GET /api/admin/seo-cockpit/monitoring/* - Crawl + Index + Alerts
+ * - GET /api/admin/seo-cockpit/monitoring/* - Crawl + Index + Alerts + paires a ne pas confondre
  * - GET /api/admin/seo-cockpit/content/* - R4 + R5 + Blog stats
  * - GET /api/admin/seo-cockpit/audit/* - Historique unifie
  */
@@ -125,7 +125,7 @@ export class SeoCockpitController {
         success: true,
         data: changes,
         meta: {
-          total: changes.length,
+          total: changes.changements.length,
           timestamp: new Date().toISOString(),
         },
       };
@@ -153,7 +153,7 @@ export class SeoCockpitController {
         success: true,
         data: alerts,
         meta: {
-          total: alerts.length,
+          total: alerts.alertes.length,
           timestamp: new Date().toISOString(),
         },
       };
@@ -169,33 +169,33 @@ export class SeoCockpitController {
     }
   }
 
-  @Get('monitoring/at-risk')
-  async getUrlsAtRisk(
+  @Get('monitoring/confusions')
+  async getConfusionPairs(
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ): Promise<AdminApiResponse<unknown>> {
     try {
       const parsedLimit = Math.min(parseInt(limit || '100', 10), 500);
       const parsedOffset = parseInt(offset || '0', 10);
-      const urls = await this.seoCockpitService.getUrlsAtRisk(
+      const pairs = await this.seoCockpitService.getConfusionPairs(
         parsedLimit,
         parsedOffset,
       );
       return {
         success: true,
-        data: urls,
+        data: pairs,
         meta: {
-          total: urls.length,
+          total: pairs.total,
           timestamp: new Date().toISOString(),
         },
       };
     } catch (error) {
       this.logger.error(
-        `URLs at risk error: ${error instanceof Error ? error.message : 'Unknown'}`,
+        `Confusion pairs error: ${error instanceof Error ? error.message : 'Unknown'}`,
       );
       return {
         success: false,
-        error: 'Failed to retrieve URLs at risk',
+        error: 'Failed to retrieve confusion pairs',
         meta: { timestamp: new Date().toISOString() },
       };
     }

@@ -17,14 +17,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-31'
+last_verified: '2027-01-01'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.15"
+  version: "2.16"
   spec: agentskills.io/specification v1
 ---
 
@@ -183,6 +183,8 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.16 (2027-01-01) — File SEO par gamme, liens entrants, relevé Google France (references/seo-pages.md).
 
 2.15 (2026-12-31) — Images de R1 et R3 (references/medias.md §7) : garder l'image en ligne, l'améliorer si nécessaire ;
 sinon la meilleure image, faite par Codex d'après une description et signalée ; photo d'un article vendu jamais reproduite ; une image une fois.

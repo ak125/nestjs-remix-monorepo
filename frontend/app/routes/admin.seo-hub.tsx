@@ -9,6 +9,7 @@
  * - Audit (Historique unifié)
  */
 
+import { CockpitSummarySchema } from "@repo/seo-types";
 import {
   LayoutDashboard,
   Package,
@@ -17,7 +18,6 @@ import {
   History,
   Settings,
   ChevronRight,
-  AlertTriangle,
   Search,
   Layers,
   ClipboardList,
@@ -30,11 +30,14 @@ import {
   useLocation,
   useLoaderData,
 } from "react-router";
+import {
+  COCKPIT_STATUS_LABEL,
+  formatScore,
+} from "~/components/admin/seo/CockpitMeasure";
 import { Badge } from "~/components/ui/badge";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { cn } from "~/lib/utils";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 
 // Navigation items
@@ -92,35 +95,19 @@ const navItems = [
 export const meta: MetaFunction = () => createNoIndexMeta("SEO Hub - Admin");
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    // Quick summary for sidebar badges
-    const summaryRes = await fetch(
-      `${backendUrl}/api/admin/seo-cockpit/summary`,
-      {
-        headers: { Cookie: cookieHeader },
-      },
-    );
-
-    const summary = summaryRes.ok ? await summaryRes.json() : null;
-
-    return {
-      summary: summary?.data || null,
-      error: null,
-    };
-  } catch (error) {
-    logger.error("[SEO Hub] Loader error:", error);
-    return {
-      summary: null,
-      error: "Erreur chargement summary",
-    };
-  }
+  return {
+    summary: await readCockpit(
+      request,
+      "/api/admin/seo-cockpit/summary",
+      CockpitSummarySchema,
+    ),
+  };
 }
 
 export default function AdminSeoHubLayout() {
-  const { summary } = useLoaderData<typeof loader>();
+  const {
+    summary: { data: summary, cause },
+  } = useLoaderData<typeof loader>();
   const location = useLocation();
 
   // Check if current path matches nav item
@@ -162,30 +149,25 @@ export default function AdminSeoHubLayout() {
           </Link>
 
           {/* Quick Status */}
-          {summary && (
-            <div className="mt-3 p-2 bg-gray-50 rounded-lg">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Santé SEO</span>
-                <div className="flex items-center gap-2">
-                  <div
-                    className={cn(
-                      "w-2 h-2 rounded-full",
-                      getStatusColor(summary.status),
-                    )}
-                  />
-                  <span className="font-medium">
-                    {summary.healthScore || 0}%
-                  </span>
-                </div>
+          <div className="mt-3 p-2 bg-gray-50 rounded-lg text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-gray-600">Santé SEO</span>
+              <div className="flex items-center gap-2">
+                <div
+                  className={cn(
+                    "w-2 h-2 rounded-full",
+                    getStatusColor(summary?.status),
+                  )}
+                />
+                <span className="font-medium">
+                  {summary ? formatScore(summary.score) : "Indisponible"}
+                </span>
               </div>
-              {summary.urlsAtRisk > 0 && (
-                <div className="flex items-center gap-1 mt-1 text-xs text-amber-600">
-                  <AlertTriangle className="h-3 w-3" />
-                  {summary.urlsAtRisk} URLs à risque
-                </div>
-              )}
             </div>
-          )}
+            <p className="mt-1 text-xs text-gray-600">
+              {summary ? COCKPIT_STATUS_LABEL[summary.status] : cause}
+            </p>
+          </div>
         </div>
 
         {/* Navigation */}

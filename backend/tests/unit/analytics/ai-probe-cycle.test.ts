@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 import {
@@ -6,9 +7,9 @@ import {
   main,
   ownUrls,
   rates,
-  type ProbePrompt,
   type ProbeRow,
 } from '../../../../scripts/analytics/ai-probe-cycle';
+import type { ProbePrompt } from '../../../../scripts/analytics/ai-probe-registry';
 import { parseCsv } from '../../../../scripts/analytics/local-files';
 
 const PROBE = path.resolve(__dirname, '../../../../workspaces/ai-probe');
@@ -34,9 +35,9 @@ const row = (over: ProbeRow): ProbeRow => ({
 });
 const prompt = (over: Partial<ProbePrompt>): ProbePrompt => ({
   prompt: 'Q1',
-  intent: 'advice',
   r_role: 'R3',
   target_url: null,
+  refus: [],
   ...over,
 });
 
@@ -44,12 +45,15 @@ describe('sonde IA : taux et dénominateurs', () => {
   it('sort la réponse manquante du dénominateur et la compte comme manquante', () => {
     const { par_moteur } = analyzeCycle(parseCsv(LEGACY), []);
     expect(par_moteur.chatgpt).toEqual({
+      couples: 4,
       attendues: 4,
       valides: 3,
       manquantes: 1,
+      conflictuelles: 0,
       mentions: 2,
       mentions_sans_lien: 1,
       citations: 1,
+      concurrents_cites: 1,
       taux_mention: 66.7,
       taux_citation: 33.3,
     });
@@ -81,7 +85,13 @@ describe('sonde IA : taux et dénominateurs', () => {
     });
     const clash = analyzeCycle([row({}), row({ brand_mentioned: 'O' })], []);
     expect(clash.contradictions_exclues).toEqual(['chatgpt : Q1']);
-    expect(clash.par_moteur).toEqual({});
+    expect(clash.par_moteur.chatgpt).toMatchObject({
+      attendues: 1,
+      valides: 0,
+      manquantes: 0,
+      conflictuelles: 1,
+      taux_mention: null,
+    });
   });
 
   it('compare à panel constant, ancien cycle sans langue compris', () => {
@@ -95,6 +105,133 @@ describe('sonde IA : taux et dénominateurs', () => {
       avant: { chatgpt: { taux_mention: 0 } },
       apres: { chatgpt: { taux_mention: 100 } },
     });
+  });
+});
+
+describe('sonde IA : trois essais par question et par moteur', () => {
+  const trial = (essai: string, over: ProbeRow = {}): ProbeRow =>
+    row({ essai, essais_prevus: '3', date: '2027-01-04', ...over });
+  const cited = { brand_mentioned: 'O', url_cited: R1 };
+
+  it('dit « 1 citation sur 2 réponses valides, 1 manquante »', () => {
+    const noAnswer = { brand_mentioned: '', reponse_exploitable: 'N' };
+    const { par_couple } = analyzeCycle(
+      [trial('1', cited), trial('2'), trial('3', noAnswer)],
+      [],
+    );
+    expect(par_couple).toHaveLength(1);
+    expect(par_couple[0]).toMatchObject({
+      attendues: 3,
+      valides: 2,
+      manquantes: 1,
+      taux_citation: 50,
+      essais_divergents: true,
+      lecture: '1 citation sur 2 réponses valides, 1 manquante',
+    });
+  });
+
+  it('compte comme manquant un essai prévu dont la ligne n’existe pas', () => {
+    expect(analyzeCycle([trial('1')], []).par_couple[0]).toMatchObject({
+      attendues: 3,
+      valides: 1,
+      manquantes: 2,
+      essais_divergents: null,
+    });
+  });
+
+  it('garde trois essais identiques, ignore la copie d’un même essai', () => {
+    const report = analyzeCycle(
+      [trial('1'), trial('2'), trial('3'), trial('2')],
+      [],
+    );
+    expect(report.doublons).toBe(1);
+    expect(report.par_couple[0]).toMatchObject({
+      valides: 3,
+      essais_divergents: false,
+    });
+  });
+
+  it('isole le seul essai contradictoire et garde les autres', () => {
+    const report = analyzeCycle(
+      [trial('1', cited), trial('2'), trial('2', cited), trial('3')],
+      [],
+    );
+    expect(report.contradictions_exclues).toEqual(['chatgpt : Q1 (essai 2)']);
+    expect(report.par_couple[0]).toMatchObject({
+      attendues: 3,
+      valides: 2,
+      manquantes: 0,
+      conflictuelles: 1,
+    });
+  });
+
+  it('donne le même poids à une question répétée et à une question simple', () => {
+    const rows = [
+      trial('1', cited),
+      trial('2', cited),
+      trial('3', cited),
+      row({ prompt: 'Q2', essai: '1' }),
+    ];
+    // 3 citations sur 4 réponses, mais une question citée sur deux.
+    expect(analyzeCycle(rows, []).par_moteur.chatgpt).toMatchObject({
+      couples: 2,
+      citations: 3,
+      valides: 4,
+      taux_citation: 50,
+    });
+  });
+
+  it('ne compare pas un cycle à trois essais avec un cycle à un essai', () => {
+    const now = [trial('1'), trial('2'), trial('3')];
+    expect(analyzeCycle(now, [], [row({})]).panel_constant).toMatchObject({
+      paires: 0,
+      paires_ecartees: [{ prompt: 'Q1', provider: 'chatgpt' }],
+    });
+    expect(analyzeCycle(now, [], now).panel_constant).toMatchObject({
+      paires: 1,
+      paires_ecartees: [],
+    });
+  });
+
+  it('sépare les modes de recherche et tient Google IA à part', () => {
+    const report = analyzeCycle(
+      [
+        trial('1', { mode_recherche: 'web' }),
+        trial('1', { mode_recherche: 'sans' }),
+        trial('1', { provider: 'google-ia', ...cited }),
+      ],
+      [],
+    );
+    expect(report.par_couple).toHaveLength(3);
+    expect(report.assistants_hors_google_ia).toMatchObject({
+      couples: 2,
+      citations: 0,
+    });
+  });
+
+  it('refuse un numéro d’essai hors de 1 à 3 et deux cycles mélangés', () => {
+    expect(() => analyzeCycle([trial('4')], [])).toThrow(/essai invalide/);
+    expect(() =>
+      analyzeCycle(
+        [trial('1', { cycle: '2027-01' }), trial('2', { cycle: '2027-02' })],
+        [],
+      ),
+    ).toThrow(/un seul cycle/);
+  });
+
+  it('refuse « oui » au lieu de le compter comme réponse manquante', () => {
+    expect(() =>
+      analyzeCycle([trial('1'), trial('2', { brand_mentioned: 'oui' })], []),
+    ).toThrow(/ligne 2, brand_mentioned/);
+    expect(() =>
+      analyzeCycle([trial('1', { reponse_exploitable: 'non' })], []),
+    ).toThrow(/ligne 1, reponse_exploitable/);
+  });
+
+  it('rend le même résultat quel que soit l’ordre des lignes d’essai', () => {
+    const rows = [trial('1', cited), trial('2'), trial('3')];
+    const back = [...rows].reverse();
+    expect(analyzeCycle(back, [])).toEqual(analyzeCycle(rows, []));
   });
 });
 
@@ -113,6 +250,7 @@ describe('sonde IA : cibles, visites et ventes', () => {
       motif: 'rôle R5 sans page de destination',
       target_url: old,
     });
+    expect(report.rapprochement_cibles).toBe('1 cible admissible sur 3');
     expect(report.citations).toHaveLength(1);
     expect(JSON.stringify(cycle)).toBe(before);
   });
@@ -140,6 +278,9 @@ describe('sonde IA : fichiers du dépôt', () => {
     )) {
       expect(r).toMatchObject({ valides: 0, taux_mention: null });
     }
+    expect(report.rapprochement_cibles).toMatch(/^indisponible/);
+    expect(report.questions_hors_registre).toEqual([]);
+    expect(report.par_couple).toHaveLength(80);
     expect(report.cibles).toHaveLength(20);
     expect(report.cibles.every((c: { exclue: boolean }) => c.exclue)).toBe(
       true,
@@ -155,6 +296,53 @@ describe('sonde IA : fichiers du dépôt', () => {
       'langue,marche,reponse_exploitable,qualite_factuelle',
     );
   });
+
+  it.each([
+    ['non qualifiée', '/exemple-fictif', '/exemple-fictif'],
+    ['autre site', 'https://exemple.invalid/exemple-fictif', '/exemple-fictif'],
+    [
+      'bonne forme et bon rôle, sans verdict',
+      '/blog-pieces-auto/conseils/filtre-a-air',
+      '/blog-pieces-auto/conseils/filtre-a-air',
+    ],
+  ])(
+    'par la commande, cible %s : rien ne lui est crédité, la citation reste',
+    (_, target, cited) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-'));
+      const question = 'Quand changer la distribution sur une 207 1.4 HDI ?';
+      const registre = path.join(dir, 'prompts.yaml');
+      const cycle = path.join(dir, 'cycle.csv');
+      const source = fs.readFileSync(path.join(PROBE, 'prompts.yaml'), 'utf8');
+      const at = source.indexOf(question);
+      fs.writeFileSync(
+        registre,
+        source.slice(0, at) +
+          source
+            .slice(at)
+            .replace('target_url: null', 'target_url: "' + target + '"'),
+      );
+      fs.writeFileSync(
+        cycle,
+        'prompt,provider,r_role,brand_mentioned,url_cited\n' +
+          [question, 'chatgpt', 'R3', 'O', SITE + cited].join(','),
+      );
+      const report = JSON.parse(
+        main(['--cycle', cycle, '--registre', registre]),
+      );
+      fs.rmSync(dir, { recursive: true });
+      const seen = report.cibles.find(
+        (c: { prompt: string }) => c.prompt === question,
+      );
+      expect(seen).toMatchObject({
+        target_url: target,
+        exclue: true,
+        citations_de_la_cible: null,
+      });
+      expect(report.rapprochement_cibles).toMatch(/^indisponible/);
+      expect(report.citations).toHaveLength(1);
+      expect(report.par_moteur.chatgpt).toMatchObject({ taux_citation: 100 });
+    },
+  );
 
   it('refuse une cible réseau', () => {
     expect(() => main(['--cycle', 'https://exemple.test/c.csv'])).toThrow(

@@ -5,7 +5,8 @@
  * (snapshot hebdo ~1000 top liens) dans `__seo_gsc_links_weekly`.
  * État : collecte non implémentée — voir `fetchAndPersist`.
  *
- * Pas de paid provider (DataForSEO/Ahrefs reportés V2 budget).
+ * Aucun fournisseur payant, même en essai. Voie gratuite : export manuel du rapport
+ * Liens, lu par scripts/analytics/backlinks-gsc.ts.
  *
  * Refs:
  * - ADR-025-seo-department-architecture

@@ -1,73 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
-import { z } from 'zod';
+
+import {
+  PromptEntry,
+  PromptRegistry,
+  canonicalRoles,
+  qualify,
+  readVerdicts,
+} from '../../../../scripts/analytics/ai-probe-registry';
 
 const ROOT = path.resolve(__dirname, '../../../..');
-// Codes courts d'annotation de la probe, pas des RoleId de sortie runtime.
-// Lire la table canonique : R9/G* ne sont pas des rôles métier actuellement définis.
-const matrix = fs.readFileSync(
-  path.join(ROOT, '.spec/00-canon/role-matrix.md'),
-  'utf-8',
-);
-const canonicalRoles = new Set(
-  [...matrix.matchAll(/^\| (R\d+) \|/gm)].map((match) => match[1]),
-);
-
-/** Cinq champs conservés. null = non qualifié, jamais une URL ou un rôle inventé. */
-const PromptEntry = z
-  .object({
-    prompt: z.string().trim().min(5),
-    intent: z.enum([
-      'diagnostic',
-      'compatibility',
-      'advice',
-      'compare',
-      'local',
-      'transaction',
-    ]),
-    r_role: z
-      .string()
-      .refine(
-        (role) => canonicalRoles.has(role),
-        'Rôle absent de la table canonique',
-      )
-      .nullable(),
-    // Syntaxe uniquement : ceci ne prouve ni page servie, ni canonical, ni contenu.
-    target_url: z
-      .string()
-      .regex(/^\/(?!\/)[^\s?#\\]+$/)
-      .nullable(),
-    funnel_stage: z.enum(['TOFU', 'MOFU', 'BOFU']),
-  })
-  .strict()
-  .superRefine((entry, ctx) => {
-    // Application des promesses de role-matrix.md aux intentions de cette probe.
-    const rolesByIntent: Record<typeof entry.intent, (string | null)[]> = {
-      diagnostic: ['R5'],
-      compatibility: ['R1', 'R2', 'R6'],
-      advice: ['R3', 'R6'],
-      compare: ['R2', 'R6', null],
-      local: [null],
-      transaction: ['R2'],
-    };
-    if (!rolesByIntent[entry.intent].includes(entry.r_role)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['r_role'],
-        message: 'Promesse du rôle incompatible avec cette intention de probe',
-      });
-    }
-    if (entry.r_role === null && entry.target_url !== null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['target_url'],
-        message: 'Qualifier le rôle avant de désigner une cible',
-      });
-    }
-  });
-
-const PromptRegistry = z.array(PromptEntry).min(20);
 const data: unknown = yaml.load(
   fs.readFileSync(path.join(ROOT, 'workspaces/ai-probe/prompts.yaml'), 'utf-8'),
 );
@@ -136,6 +79,78 @@ describe('workspaces/ai-probe/prompts.yaml', () => {
       .map((entry) => entry.target_url)
       .filter((url): url is string => url !== null);
     expect(sqlUrls.sort()).toEqual([...new Set(registryUrls)].sort());
+  });
+});
+
+describe('verdict motivé de chaque question (README)', () => {
+  const readme = fs.readFileSync(
+    path.join(ROOT, 'workspaces/ai-probe/README.md'),
+    'utf-8',
+  );
+  const verdicts = readVerdicts(readme);
+
+  it('suit le registre : mêmes questions, rôles et cibles, dans le même ordre', () => {
+    expect(verdicts.map((v) => [v.prompt, v.role, v.cible])).toEqual(
+      PromptRegistry.parse(data).map((entry) => [
+        entry.prompt,
+        entry.r_role ?? 'null',
+        entry.target_url ?? 'null',
+      ]),
+    );
+  });
+
+  it('donne un motif partout et ne dit « qualifiée » que pour une cible', () => {
+    for (const v of verdicts) {
+      expect(v.entite).not.toBe('');
+      expect(v.motif.length).toBeGreaterThan(20);
+      expect(v.verdict === 'qualifiée').toBe(v.cible !== 'null');
+    }
+  });
+});
+
+describe('admission d’une cible à l’exécution', () => {
+  const target = '/blog-pieces-auto/conseils/filtre-a-air';
+  const entry = {
+    prompt: 'Comment changer un filtre à air soi-même ?',
+    intent: 'advice',
+    r_role: 'R3',
+    target_url: target,
+    funnel_stage: 'TOFU',
+  };
+  const verdict = {
+    prompt: entry.prompt,
+    role: 'R3',
+    entite: 'filtre à air',
+    cible: target,
+    verdict: 'qualifiée',
+    motif: 'preuve fictive',
+  };
+  const refus = (e: object, v: object[] = [verdict]) =>
+    qualify([{ ...entry, ...e }], v as never)[0].refus;
+
+  it('n’admet que l’entrée conforme au verdict « qualifiée » du README', () => {
+    expect(refus({})).toEqual([]);
+    expect(refus({}, [])).toHaveLength(1);
+    expect(refus({}, [verdict, verdict])).toHaveLength(1);
+    expect(refus({}, [{ ...verdict, verdict: 'candidate' }])).toHaveLength(1);
+    expect(refus({}, [{ ...verdict, cible: target + '-2' }])).toHaveLength(1);
+    expect(refus({}, [{ ...verdict, role: 'R1' }])).toHaveLength(1);
+  });
+
+  it.each([
+    'https://exemple.invalid/exemple-fictif',
+    '//exemple.invalid/x',
+    'https://www.automecanik.com' + target,
+    '/pieces/filtre-a-air-8.html',
+  ])('refuse %s, même dit « qualifiée »', (url) => {
+    expect(
+      refus({ target_url: url }, [{ ...verdict, cible: url }]).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('refuse un registre illisible', () => {
+    expect(() => qualify({}, [])).toThrow(/illisible/);
+    expect(() => qualify([null], [])).toThrow(/sans question/);
   });
 });
 

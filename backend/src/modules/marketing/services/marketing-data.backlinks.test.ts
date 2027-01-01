@@ -45,6 +45,7 @@ function clientFactice(reponses: Record<string, Reponse>) {
         'ilike',
         'order',
         'range',
+        'in',
       ]) {
         requete[methode] = () => requete;
       }
@@ -118,7 +119,7 @@ describe('MarketingDataService — lecture des backlinks', () => {
 
   it('renvoie une liste vide quand la table ne contient rien', async () => {
     const service = sujet({
-      [BACKLINKS]: { data: null, error: null, count: null },
+      [BACKLINKS]: { data: [], error: null, count: 0 },
     });
 
     await expect(service.getBacklinks({})).resolves.toEqual({
@@ -164,12 +165,48 @@ describe('MarketingDataService — statistiques des backlinks', () => {
       broken: 1,
       da30plus: 1,
       uniqueDomains: 2,
+      dernierAjout: null,
       byCategory: { garage: 2, other: 1, forum: 1 },
     });
   });
 
+  it('dit « non mesuré » quand aucune autorité de domaine n’est connue', async () => {
+    const service = sujet({
+      [BACKLINKS]: {
+        data: [
+          ligne({ created_at: '2027-01-02' }),
+          ligne({ created_at: '2027-01-04' }),
+        ],
+        error: null,
+      },
+    });
+
+    await expect(service.getBacklinkStats()).resolves.toMatchObject({
+      da30plus: null,
+      dernierAjout: '2027-01-04',
+    });
+  });
+
+  it('lit au-delà de 1 000 lignes', async () => {
+    const service = new MarketingDataService({} as unknown as RpcGateService);
+    const toutes = Array.from({ length: 1500 }, () => ligne());
+    const requete = {
+      select: () => requete,
+      order: () => requete,
+      range: (de: number, a: number) =>
+        Promise.resolve({ data: toutes.slice(de, a + 1), error: null }),
+    };
+    Object.defineProperty(service, 'supabase', {
+      value: { from: () => requete },
+    });
+
+    await expect(service.getBacklinkStats()).resolves.toMatchObject({
+      total: 1500,
+    });
+  });
+
   it('renvoie des compteurs à zéro quand la table ne contient rien', async () => {
-    const service = sujet({ [BACKLINKS]: { data: null, error: null } });
+    const service = sujet({ [BACKLINKS]: { data: [], error: null } });
 
     await expect(service.getBacklinkStats()).resolves.toMatchObject({
       total: 0,
@@ -231,18 +268,72 @@ describe('MarketingDataService — écriture des backlinks', () => {
     expect(journal).toHaveBeenCalledTimes(1);
   });
 
-  it('compte les lignes importées', async () => {
-    const service = sujet({
-      [BACKLINKS]: { data: [{ id: 1 }, { id: 2 }], error: null },
+  /** Client factice qui garde les lignes : lecture par source, puis insertion. */
+  const magasin = () => {
+    const lignes: Record<string, unknown>[] = [];
+    const service = new MarketingDataService({} as unknown as RpcGateService);
+    Object.defineProperty(service, 'supabase', {
+      value: {
+        from: () => ({
+          select: () => ({
+            in: (champ: string, valeurs: unknown[]) =>
+              Promise.resolve({
+                data: lignes.filter((l) => valeurs.includes(l[champ])),
+                error: null,
+              }),
+          }),
+          insert: (neuves: Record<string, unknown>[]) => {
+            lignes.push(...neuves);
+            return {
+              select: () =>
+                Promise.resolve({
+                  data: neuves.map((_, id) => ({ id })),
+                  error: null,
+                }),
+            };
+          },
+        }),
+      },
     });
+    return { service, lignes };
+  };
+  const lien = (n: number) => ({
+    source_url: `https://forum${n}.test/a`,
+    target_url: 'https://exemple.test/p',
+  });
 
-    await expect(service.createBacklinks([{}, {}])).resolves.toBe(2);
+  it('n’ajoute rien au deuxième import identique', async () => {
+    const { service, lignes } = magasin();
+    await expect(
+      service.createBacklinks([lien(1), lien(2), lien(1)]),
+    ).resolves.toEqual({ imported: 2, duplicates: 1, rejected: [] });
+    await expect(service.createBacklinks([lien(1), lien(2)])).resolves.toEqual({
+      imported: 0,
+      duplicates: 2,
+      rejected: [],
+    });
+    expect(lignes).toHaveLength(2);
+    expect(lignes[0]).toMatchObject({ source_domain: 'forum1.test' });
+  });
+
+  it('rejette un domaine ou un total au lieu d’en faire un lien', async () => {
+    const { service, lignes } = magasin();
+    const resultat = await service.createBacklinks([
+      { source_url: 'forum.test', target_url: 'https://exemple.test/p' },
+      { source_url: 'https://forum.test/a' },
+    ]);
+    expect(resultat.imported).toBe(0);
+    expect(resultat.rejected.map((r) => r.reason)).toEqual([
+      'adresse complète requise : source_url',
+      'adresse complète requise : target_url',
+    ]);
+    expect(lignes).toHaveLength(0);
   });
 
   it('remonte l’échec d’un import au lieu de compter zéro ligne', async () => {
     const service = sujet({ [BACKLINKS]: { data: null, error: panne } });
 
-    await expect(service.createBacklinks([{}])).rejects.toBeInstanceOf(
+    await expect(service.createBacklinks([lien(1)])).rejects.toBeInstanceOf(
       DatabaseException,
     );
   });
@@ -326,10 +417,26 @@ describe('contrôleur admin des backlinks', () => {
     await expect(api.getBacklinks()).rejects.toBeInstanceOf(DatabaseException);
     await expect(api.getStats()).rejects.toBeInstanceOf(DatabaseException);
     await expect(api.create({})).rejects.toBeInstanceOf(DatabaseException);
-    await expect(api.bulkImport([{}])).rejects.toBeInstanceOf(
-      DatabaseException,
-    );
+    await expect(
+      api.bulkImport([
+        { source_url: 'https://a.test/1', target_url: 'https://b.test/2' },
+      ]),
+    ).rejects.toBeInstanceOf(DatabaseException);
     await expect(api.update(1, {})).rejects.toBeInstanceOf(DatabaseException);
     await expect(api.remove(1)).rejects.toBeInstanceOf(DatabaseException);
   });
+});
+
+it('refuse une réponse de lecture sans erreur mais sans données', async () => {
+  const service = sujet({
+    [BACKLINKS]: { data: null, error: null, count: null },
+  });
+  await expect(service.getBacklinks({})).rejects.toThrow();
+  await expect(service.getBacklinkStats()).rejects.toThrow();
+});
+it('exige un total exact pour une page vide', async () => {
+  const service = sujet({
+    [BACKLINKS]: { data: [], error: null, count: null },
+  });
+  await expect(service.getBacklinks({})).rejects.toThrow();
 });

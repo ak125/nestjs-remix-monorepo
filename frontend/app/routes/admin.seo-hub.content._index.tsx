@@ -8,6 +8,10 @@
  */
 
 import {
+  CockpitContentStatsSchema,
+  type CockpitContentStats,
+} from "@repo/seo-types";
+import {
   BookOpen,
   Eye,
   FileText,
@@ -23,7 +27,7 @@ import {
   useLoaderData,
   Link,
 } from "react-router";
-import { Badge } from "~/components/ui/badge";
+import { CockpitMeasure } from "~/components/admin/seo/CockpitMeasure";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -33,78 +37,37 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
-
-interface ContentStats {
-  r4References: {
-    total: number;
-    published: number;
-    draft: number;
-    recent: Array<{ slug: string; title: string; updatedAt: string }>;
-  };
-  r5Diagnostics: {
-    total: number;
-    published: number;
-    draft: number;
-    recent: Array<{ slug: string; title: string; updatedAt: string }>;
-  };
-  blog: {
-    total: number;
-    guides: number;
-    advice: number;
-    recent: Array<{
-      slug: string;
-      title: string;
-      type: string;
-      publishedAt: string;
-    }>;
-  };
-}
 
 export const meta: MetaFunction = () =>
   createNoIndexMeta("Contenu SEO Hub - Admin");
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    const res = await fetch(
-      `${backendUrl}/api/admin/seo-cockpit/content/stats`,
-      {
-        headers: { Cookie: cookieHeader },
-      },
-    );
-
-    const data = res.ok ? await res.json() : null;
-
-    return {
-      stats: data?.data as ContentStats | null,
-      error: data?.success === false ? "Erreur chargement stats" : null,
-    };
-  } catch (error) {
-    logger.error("[SEO Content] Loader error:", error);
-    return {
-      stats: null,
-      error: "Erreur connexion backend",
-    };
-  }
+  return {
+    stats: await readCockpit(
+      request,
+      "/api/admin/seo-cockpit/content/stats",
+      CockpitContentStatsSchema,
+    ),
+  };
 }
 
 export default function SeoHubContentIndex() {
-  const { stats, error } = useLoaderData<typeof loader>();
-
-  if (error) {
-    return (
-      <Card className="border-amber-200 bg-amber-50">
-        <CardContent className="py-6 text-center">
-          <p className="text-amber-700">{error}</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const { stats } = useLoaderData<typeof loader>();
+  const figure = (key: keyof CockpitContentStats, detail = false) => (
+    <CockpitMeasure
+      measure={stats.data?.[key]}
+      cause={stats.cause}
+      detail={detail}
+    />
+  );
+  const drafts = (total: keyof CockpitContentStats, done: typeof total) => {
+    const [all, published] = [stats.data?.[total], stats.data?.[done]];
+    return all?.valeur == null || published?.valeur == null
+      ? "Brouillons non connus"
+      : `${all.valeur - published.valeur} brouillons`;
+  };
 
   return (
     <div className="space-y-6">
@@ -134,9 +97,7 @@ export default function SeoHubContentIndex() {
                 <Eye className="h-5 w-5" />
                 R4 References
               </CardTitle>
-              <Badge className="bg-primary">
-                {stats?.r4References?.total || 0}
-              </Badge>
+              <div className="text-right">{figure("r4Total", true)}</div>
             </div>
             <CardDescription>Pages de definition mecanique</CardDescription>
           </CardHeader>
@@ -145,36 +106,16 @@ export default function SeoHubContentIndex() {
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span className="text-gray-600">
-                  {stats?.r4References?.published || 0} publies
+                  {figure("r4Published")} publiés
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-gray-400" />
                 <span className="text-gray-600">
-                  {stats?.r4References?.draft || 0} brouillons
+                  {drafts("r4Total", "r4Published")}
                 </span>
               </div>
             </div>
-
-            {stats?.r4References?.recent &&
-              stats.r4References.recent.length > 0 && (
-                <div className="space-y-2 mb-4">
-                  <h4 className="text-xs font-medium text-gray-500 uppercase">
-                    Recents
-                  </h4>
-                  {stats.r4References.recent.slice(0, 3).map((item) => (
-                    <div
-                      key={item.slug}
-                      className="text-sm p-2 bg-gray-50 rounded"
-                    >
-                      <div className="font-medium text-gray-900 truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-xs text-gray-500">/{item.slug}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
 
             <Link to="/admin/seo-hub/content/references">
               <Button variant="outline" className="w-full">
@@ -193,9 +134,7 @@ export default function SeoHubContentIndex() {
                 <Zap className="h-5 w-5" />
                 R5 Diagnostics
               </CardTitle>
-              <Badge className="bg-primary">
-                {stats?.r5Diagnostics?.total || 0}
-              </Badge>
+              <div className="text-right">{figure("r5Total", true)}</div>
             </div>
             <CardDescription>Pages de symptomes et pannes</CardDescription>
           </CardHeader>
@@ -204,36 +143,16 @@ export default function SeoHubContentIndex() {
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span className="text-gray-600">
-                  {stats?.r5Diagnostics?.published || 0} publies
+                  {figure("r5Published")} publiés
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-gray-400" />
                 <span className="text-gray-600">
-                  {stats?.r5Diagnostics?.draft || 0} brouillons
+                  {drafts("r5Total", "r5Published")}
                 </span>
               </div>
             </div>
-
-            {stats?.r5Diagnostics?.recent &&
-              stats.r5Diagnostics.recent.length > 0 && (
-                <div className="space-y-2 mb-4">
-                  <h4 className="text-xs font-medium text-gray-500 uppercase">
-                    Recents
-                  </h4>
-                  {stats.r5Diagnostics.recent.slice(0, 3).map((item) => (
-                    <div
-                      key={item.slug}
-                      className="text-sm p-2 bg-gray-50 rounded"
-                    >
-                      <div className="font-medium text-gray-900 truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-xs text-gray-500">/{item.slug}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
 
             <Link to="/admin/seo-hub/content/diagnostics">
               <Button variant="outline" className="w-full">
@@ -252,7 +171,7 @@ export default function SeoHubContentIndex() {
                 <BookOpen className="h-5 w-5" />
                 Blog
               </CardTitle>
-              <Badge className="bg-pink-600">{stats?.blog?.total || 0}</Badge>
+              <div className="text-right">{figure("conseils", true)}</div>
             </div>
             <CardDescription>Guides et conseils auto</CardDescription>
           </CardHeader>
@@ -260,43 +179,15 @@ export default function SeoHubContentIndex() {
             <div className="flex gap-4 mb-4 text-sm">
               <div className="flex items-center gap-1">
                 <FileText className="h-3 w-3 text-blue-500" />
-                <span className="text-gray-600">
-                  {stats?.blog?.guides || 0} guides
-                </span>
+                <span className="text-gray-600">{figure("guides")} guides</span>
               </div>
               <div className="flex items-center gap-1">
                 <FileText className="h-3 w-3 text-green-500" />
                 <span className="text-gray-600">
-                  {stats?.blog?.advice || 0} conseils
+                  {figure("conseils")} conseils
                 </span>
               </div>
             </div>
-
-            {stats?.blog?.recent && stats.blog.recent.length > 0 && (
-              <div className="space-y-2 mb-4">
-                <h4 className="text-xs font-medium text-gray-500 uppercase">
-                  Recents
-                </h4>
-                {stats.blog.recent.slice(0, 3).map((item) => (
-                  <div
-                    key={item.slug}
-                    className="text-sm p-2 bg-gray-50 rounded"
-                  >
-                    <div className="font-medium text-gray-900 truncate">
-                      {item.title}
-                    </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="outline" className="text-xs">
-                        {item.type}
-                      </Badge>
-                      <span className="text-xs text-gray-500">
-                        {new Date(item.publishedAt).toLocaleDateString("fr-FR")}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
 
             <Link to="/admin/blog">
               <Button variant="outline" className="w-full">

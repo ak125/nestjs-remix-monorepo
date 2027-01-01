@@ -49,7 +49,10 @@ export default function MarketingDashboard() {
       value: dashboard.backlinks?.uniqueDomains || 0,
       icon: TrendingUp,
       color: "text-green-600",
-      sub: `${dashboard.backlinks?.da30plus || 0} DA30+`,
+      sub:
+        dashboard.backlinks?.da30plus == null
+          ? "Autorité non mesurée"
+          : `${dashboard.backlinks.da30plus} DA30+`,
     },
     {
       label: "Contenu planifié",

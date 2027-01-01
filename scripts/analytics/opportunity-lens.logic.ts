@@ -109,12 +109,88 @@ export interface LensExport {
   page_rows: PageRow[];
   ga4_rows?: Ga4Row[];
 }
+export interface CatalogueEntry {
+  dossierRef?: string;
+  mediaRef?: string;
+  pg_id: number;
+  slug: string;
+  family: string;
+  rank: number;
+  ads: { sha256: string; file: string; period: string }[];
+}
+export interface LinkEvidence {
+  id?: string;
+  kind?: string;
+  target: string;
+  reference: string;
+  date: string;
+}
+export interface SearchObservation {
+  query: string;
+  date: string;
+  reference: string;
+  market?: string;
+  device?: Device;
+  results?: {
+    rank: number;
+    url: string;
+    kind: 'organic' | 'ad' | 'video' | 'paa' | 'ai';
+    pageType: string;
+    intent: string;
+    gap?: string;
+    criteria?: string[];
+  }[];
+}
+export function assessSearch(s: SearchObservation) {
+  const ranks = new Set<number>();
+  const observed = (s.results ?? [])
+    .filter((r) => {
+      if (
+        r.kind !== 'organic' ||
+        !Number.isInteger(r.rank) ||
+        r.rank < 1 ||
+        r.rank > 10 ||
+        ranks.has(r.rank) ||
+        !r.intent ||
+        !r.pageType ||
+        !/^https?:\/\//i.test(r.url) ||
+        !URL.canParse(r.url)
+      )
+        return false;
+      ranks.add(r.rank);
+      return true;
+    })
+    .sort((a, b) => a.rank - b.rank);
+  const eligible =
+    s.market === 'FR' &&
+    ['mobile', 'desktop', 'tablet'].includes(s.device ?? '') &&
+    s.reference &&
+    s.query &&
+    /^\d{4}-\d\d-\d\d$/.test(s.date) &&
+    Number.isFinite(Date.parse(s.date)) &&
+    new Date(s.date).toISOString().slice(0, 10) === s.date;
+  return {
+    ...s,
+    organic: eligible ? observed : [],
+    coverage:
+      !eligible || !observed.length
+        ? 'indisponible'
+        : observed.length === 10
+          ? 'complet'
+          : 'partiel',
+  };
+}
+
 export interface LensContext {
+  catalogue?: CatalogueEntry[];
+  backlinks?: LinkEvidence[];
+  googleEvents?: { date: string; reference: string; label: string }[];
+
   curves?: CtrCurve[];
   offers?: Offer[];
   videos?: ExistingVideo[];
   /** Analyses concurrentielles datées, par clé d'intention. */
-  serp?: { query: string; date: string; reference: string }[];
+  serp?: SearchObservation[];
   /** Requêtes à montrer même sans signal (cas de vérification). */
   verify?: string[];
   /** Limite les décisions à une gamme, sans masquer les recoupements entre gammes. */
@@ -1101,6 +1177,16 @@ export interface UnrelatedQuery {
   clicks: number | null;
 }
 export interface LensReport {
+  dossiers: (CatalogueEntry & {
+    cards: string[];
+    liens: LinkEvidence[];
+    video: string | null;
+    dossier: string;
+    suivi: string;
+  })[];
+  concurrence: ReturnType<typeof assessSearch>[];
+  googleEvents: NonNullable<LensContext['googleEvents']>;
+
   scope: LensExport['scope'];
   sources: Merged['datasets'][number]['sources'];
   refused: Merged['refused'];
@@ -1485,6 +1571,24 @@ export function buildReport(
   ctx: LensContext = {},
 ): LensReport {
   const merged = mergeExports(sources);
+  const catalogue = [...(ctx.catalogue ?? [])].sort((a, b) => a.rank - b.rank);
+  for (const key of ['rank', 'pg_id', 'slug'] as const) {
+    if (new Set(catalogue.map((g) => g[key])).size !== catalogue.length)
+      throw new Error('Catalogue en double : ' + key);
+  }
+  const concurrence = (ctx.serp ?? [])
+    .map(assessSearch)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const googleEvents = (ctx.googleEvents ?? []).filter(
+    (e) =>
+      e.reference &&
+      merged.datasets.some((set) =>
+        Object.values(set.windows).some(
+          (w) => w && w.from <= e.date && e.date <= w.to,
+        ),
+      ),
+  );
+
   const verify = new Map((ctx.verify ?? []).map((q) => [intentKey(q), q]));
   const seen = new Map<string, LensReport['verifications'][number]['status']>();
   const drafts = new Map<string, Draft[]>();
@@ -1607,13 +1711,24 @@ export function buildReport(
     const onVisible = current.filter((r) => pathOf(r.page) === visible);
     const measures = measuresOf(set, onVisible, visible, ctx.curves);
     const previousRows = rows.filter((r) => r.window === 'previous');
-    const loss = clickLoss(
-      { clicks: aggregate(current).clicks, window: set.windows.current },
-      {
-        clicks: previousRows.length ? aggregate(previousRows).clicks : null,
-        window: set.windows.previous,
-      },
-    );
+    const panel = (input: QueryRow[]) =>
+      JSON.stringify(unique(input.map((r) => r.device)).sort());
+    const loss: Loss =
+      panel(current) !== panel(previousRows)
+        ? {
+            status: 'indisponible',
+            change_pct: null,
+            notes: ['appareils non comparables'],
+          }
+        : clickLoss(
+            { clicks: aggregate(current).clicks, window: set.windows.current },
+            {
+              clicks: previousRows.length
+                ? aggregate(previousRows).clicks
+                : null,
+              window: set.windows.previous,
+            },
+          );
     const multi = diagnoseMultiUrl(pages, {
       current: visible,
       previous: dominantPage(previousRows),
@@ -1803,10 +1918,28 @@ export function buildReport(
     const asks = needs.some((n) => QUESTION.test(fold(n.queries[0])));
     const teaches = asks || role === 'R3' || role === 'R4' || role === 'R6';
     const analyses = needs.flatMap((n) => {
-      const a = (ctx.serp ?? []).find(
-        (x) => intentKey(x.query) === n.intention,
+      const a = concurrence.find(
+        (x) =>
+          x.coverage !== 'indisponible' &&
+          n.queries.includes(x.query) &&
+          n.measures.some((m) => m.device === x.device),
       );
-      return a ? [a.reference + ', ' + a.date] : [];
+      return a
+        ? [
+            a.reference +
+              ', ' +
+              a.date +
+              ' · ' +
+              a.market +
+              ' ' +
+              a.device +
+              ' · ' +
+              a.organic.length +
+              '/10 organiques (' +
+              a.coverage +
+              ')',
+          ]
+        : [];
     });
     const multi = needs.map((n) => n.multi_url).filter((m) => m !== null);
     const partial = {
@@ -1916,7 +2049,56 @@ export function buildReport(
     const action = chooseAction(card);
     return [{ ...card, action, kpi: KPI[action.code] }];
   });
-  const kept = decisions.filter((d, i) => i < MAX_DECISIONS || d.verification);
+  const kept = catalogue.length
+    ? decisions
+    : decisions.filter((d, i) => i < MAX_DECISIONS || d.verification);
+  const dossiers = catalogue.map((g) => {
+    if (
+      !Number.isSafeInteger(g.pg_id) ||
+      g.pg_id < 1 ||
+      !Number.isSafeInteger(g.rank) ||
+      g.rank < 1 ||
+      !/^[-a-z0-9]+$/.test(g.slug) ||
+      !g.family ||
+      !Array.isArray(g.ads) ||
+      g.ads.some(
+        (a) => !a.period || !a.file || !/^[a-f0-9]{64}$/.test(a.sha256),
+      )
+    )
+      throw new Error('Dossier sans provenance valide');
+    const cards = kept.filter(
+      (d) =>
+        d.gamme === g.slug &&
+        (d.pg_id === g.pg_id || d.pg_id === null) &&
+        ['R1', 'R2', 'R3'].includes(d.intent_role),
+    );
+    const dossier = 'docs/gammes/' + g.slug + '/';
+    const uniqueLinks = new Set<string>();
+    const liens = (ctx.backlinks ?? []).filter((l) => {
+      const key = l.id ?? JSON.stringify([l.reference, l.date, l.target]);
+      if (uniqueLinks.has(key)) return false;
+      uniqueLinks.add(key);
+      const page = pageEntity(l.target);
+      return (
+        page.gamme === g.slug &&
+        (page.pg_id === null || page.pg_id === g.pg_id) &&
+        !!l.reference &&
+        !!l.date
+      );
+    });
+    return {
+      ...g,
+      dossier,
+      cards: cards.map((d) => d.id),
+      liens,
+      video: cards.some((d) => d.video.useful)
+        ? dossier + '08-medias.md'
+        : null,
+      suivi: cards.length
+        ? '07 et 22 · vérifier les KPI sur 28 jours comparables, effet en attente'
+        : '07 · vérifier la couverture et les identifiants, sans conclusion de perte',
+    };
+  });
   const shown = new Set(kept);
   for (const d of decisions) {
     const state = shown.has(d) ? 'fiche' : 'fiche_non_affichee';
@@ -2016,6 +2198,9 @@ export function buildReport(
     refused: merged.refused,
     duplicates: merged.duplicates,
     conflicts: merged.conflicts,
+    dossiers,
+    concurrence,
+    googleEvents,
     decisions: kept,
     omitted: decisions.length - kept.length,
     disappearances_checked: lostRows.checked,
@@ -2052,7 +2237,9 @@ export function buildReport(
         'marge (15)': (ctx.offers ?? []).some((o) => o.margin_known)
           ? 'fournie, barème absent'
           : 'indisponible',
-        'faiblesse concurrentielle (10)': (ctx.serp ?? []).length
+        'faiblesse concurrentielle (10)': concurrence.some(
+          (x) => x.coverage === 'complet',
+        )
           ? 'analyse datée fournie, barème absent'
           : 'indisponible',
         'facilité (10)': 'aucune mesure existante',
@@ -2162,6 +2349,40 @@ function renderNeed(n: Need): string[] {
 export function renderReport(r: LensReport): string {
   const out = [
     '# Opportunités Search Console',
+    ...r.googleEvents.map(
+      (e) =>
+        e.date +
+        ' · ' +
+        e.label +
+        ' · ' +
+        e.reference +
+        ' (coïncidence, causalité non établie)',
+    ),
+    ...(r.dossiers.length
+      ? [
+          '## Suivi 06 par ordre du catalogue',
+          ...r.dossiers.map((g) =>
+            [
+              g.rank,
+              g.family,
+              g.pg_id,
+              g.dossier,
+              g.dossierRef ?? 'dossier à confirmer avec 06',
+              g.ads.length ? g.ads.length + ' export(s) Ads' : 'Ads manquant',
+              g.cards.length + ' fiches',
+              g.liens.length
+                ? g.liens.length + ' observations de liens'
+                : 'liens non mesurés',
+              g.video
+                ? g.video + ' · ' + (g.mediaRef ?? 'renvoi en attente du 08')
+                : null,
+              g.suivi,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+        ]
+      : []),
     '',
     'Sources : ' +
       (r.sources
@@ -2371,4 +2592,309 @@ export function renderReport(r: LensReport): string {
     '',
   );
   return out.join('\n');
+}
+
+type MassdocRow = Record<string, string>;
+const positiveId = (s: string) => /^[1-9]\d*$/.test(s);
+const visibleType = (t: MassdocRow) =>
+  [t.marque_display, t.modele_display, t.type_display].every(
+    (f) => f === '1',
+  ) &&
+  t.type_modele_id === t.modele_id &&
+  t.type_marque_id === t.modele_marque_id &&
+  positiveId(t.modele_id) &&
+  positiveId(t.type_marque_id);
+
+function indices10(
+  types: MassdocRow[],
+  sans: MassdocRow[],
+  temoins: MassdocRow[],
+) {
+  const byId = new Map<string, MassdocRow>();
+  const models = new Map<string, MassdocRow[]>();
+  const absent = new Set<string>();
+  const counts = new Map<string, string>();
+  if (!types.length) throw new Error('Massdoc vide');
+  for (const t of types) {
+    if (
+      !positiveId(t.type_id) ||
+      t.type_id !== t.type_id_i ||
+      byId.has(t.type_id) ||
+      [
+        'type_marque_id',
+        'type_modele_id',
+        'modele_id',
+        'modele_marque_id',
+        'type_name',
+        'type_fuel',
+        'type_power_ps',
+        'marque_name',
+        'modele_name',
+        'type_display',
+        'modele_display',
+        'marque_display',
+      ].some((k) => !(k in t))
+    )
+      throw new Error('Identité Massdoc invalide ou en double');
+    byId.set(t.type_id, t);
+    if (!visibleType(t)) continue;
+    const group = models.get(t.modele_id) ?? [];
+    group.push(t);
+    models.set(t.modele_id, group);
+  }
+  for (const { type_id_i: id } of sans) {
+    const t = byId.get(id);
+    if (
+      !t ||
+      absent.has(id) ||
+      [t.type_display, t.modele_display, t.marque_display].some(
+        (f) => f !== '1',
+      )
+    )
+      throw new Error('Absence de lien incohérente');
+    absent.add(id);
+  }
+  for (const { rtp_type_id: id, rtp_pg_id: pg, n_liens: n } of temoins) {
+    const key = id + '/' + pg;
+    if (
+      !byId.has(id) ||
+      !positiveId(pg) ||
+      !positiveId(n) ||
+      absent.has(id) ||
+      counts.has(key)
+    )
+      throw new Error('Témoin de gamme incohérent');
+    counts.set(key, n);
+  }
+  return { byId, models, absent, counts };
+}
+
+// Critères explicites seulement. Un nombre nu ou des CV fiscaux ne prouvent pas des ch.
+function indicesMoteur(queries: string[]) {
+  const unique = (values: string[]) =>
+    values[0] && values.every((v) => v === values[0]) ? values[0] : null;
+  const fuel = unique(
+    queries.map((q) => {
+      const words = tokens(q);
+      const f = [
+        ...fuelsOf(
+          words.filter((w, i) => w !== 'd' || /^\d/.test(words[i - 1] ?? '')),
+        ),
+      ];
+      return f.length === 1 && f[0] !== 'autre' ? f[0] : '';
+    }),
+  );
+  const power = unique(
+    queries.map((q) => {
+      const values = [
+        ...fold(q).matchAll(/(?:^|[^\d.,])([1-9]\d{1,3})\s*(?:ch|chevaux)\b/g),
+      ];
+      return values.length === 1 ? values[0][1] : '';
+    }),
+  );
+  return { fuel, power };
+}
+
+function needs10(d: Decision) {
+  return (
+    d.destination.role === 'R2' &&
+    (d.action.owner === '10' ||
+      d.destination.alerts.length > 0 ||
+      d.alerts.some((a) => a.includes('motorisation')) ||
+      d.action.code === 'DEPARTAGER_PAGES')
+  );
+}
+
+function analyse10(
+  d: Decision,
+  pg: number,
+  r1: string | null,
+  data: ReturnType<typeof indices10>,
+) {
+  return d.needs.map((need, index) => {
+    const criteria = indicesMoteur(need.queries);
+    const observations = need.pages
+      .map((p, page) => {
+        if (p.role !== 'R2') return null;
+        const e = pageEntity(p.path);
+        const ids =
+          /^\/pieces\/[^/]+-(\d+)\/[^/]+-(\d+)\/[^/]+-(\d+)\/[^/]+-(\d+)\.html$/.exec(
+            p.path,
+          );
+        const id = ids?.[4] ?? '';
+        const t = data.byId.get(id);
+        const error =
+          !ids ||
+          e.role !== 'R2' ||
+          e.gamme !== d.gamme ||
+          ids[1] !== String(pg) ||
+          e.pg_id !== pg ||
+          String(e.type_id) !== id
+            ? 'URL_INCOHERENTE'
+            : !t
+              ? 'TYPE_ABSENT'
+              : t.type_marque_id !== ids[2] ||
+                  t.type_modele_id !== ids[3] ||
+                  t.modele_id !== ids[3] ||
+                  t.modele_marque_id !== ids[2]
+                ? 'PARENTS_INCOHERENTS'
+                : !visibleType(t)
+                  ? 'NON_AFFICHABLE'
+                  : null;
+        if (!t || error) return { page, id, error, vehicle: null };
+        const group = (data.models.get(t.modele_id) ?? []).filter(
+          (s) => s.type_marque_id === t.type_marque_id,
+        );
+        const matches = (s: MassdocRow) =>
+          (!criteria.fuel ||
+            !['Essence', 'Diesel'].includes(s.type_fuel) ||
+            criteria.fuel === s.type_fuel) &&
+          (!criteria.power ||
+            !positiveId(s.type_power_ps) ||
+            criteria.power === s.type_power_ps);
+        const links = data.absent.has(id)
+          ? 'AUCUNE_RELATION_DIRECTE'
+          : data.counts.has(id + '/' + pg)
+            ? 'TEMOIN_GAMME'
+            : 'NON_DOCUMENTE';
+        const libelles = group
+          .filter((s) => {
+            const name = plain(s.type_name).trim();
+            return (
+              /\d[.,]\d/.test(s.type_name) &&
+              /[a-z]/.test(name) &&
+              need.queries.every((q) =>
+                (plain(q) + ' ').includes(' ' + name + ' '),
+              ) &&
+              matches(s)
+            );
+          })
+          .map((s) => s.type_id);
+        const vehicle = {
+          marque: t.marque_name,
+          modele: t.modele_name,
+          modele_id: t.modele_id,
+          moteur: t.type_name,
+          ch: t.type_power_ps || null,
+          carburant: t.type_fuel || null,
+          depuis: t.type_year_from || null,
+          fin: t.type_year_to || null,
+          typesAffichables: group.length,
+          memeLibelle: group.filter(
+            (s) => fold(s.type_name) === fold(t.type_name),
+          ).length,
+          nonExclusParIndices: group.filter(matches).length,
+          libellesVusDansRequete: libelles,
+          ecart: !matches(t),
+          modeleNomme: need.queries.every((q) => namedModel(e, tokens(q))),
+          generationEnConflit: need.queries.some(
+            (q) => matchGeneration(e, tokens(q)) === 'contredit',
+          ),
+          liens: links,
+          nombreLiens: data.counts.get(id + '/' + pg) ?? null,
+        };
+        return { page, id, error: null, vehicle };
+      })
+      .filter((p) => p !== null);
+    const distinct = new Set(
+      observations
+        .filter(
+          (p) =>
+            p.vehicle?.modeleNomme &&
+            !p.vehicle.ecart &&
+            !p.vehicle.generationEnConflit &&
+            p.vehicle.liens !== 'AUCUNE_RELATION_DIRECTE',
+        )
+        .map((p) => p.id),
+    );
+    const suite =
+      !observations.length || observations.some((p) => p.error)
+        ? 'VERIFIER_IDENTITE'
+        : need.reason.includes('contredit') ||
+            d.destination.reason.includes('contredit')
+          ? 'CONTRADICTION'
+          : observations.some(
+                (p) => p.vehicle?.liens === 'AUCUNE_RELATION_DIRECTE',
+              )
+            ? 'VERIFIER_ABSENCE_LIEN'
+            : distinct.size > 1
+              ? 'CHOIX_VEHICULE'
+              : !distinct.size
+                ? 'VERIFIER_CRITERES'
+                : 'CONFIRMER_VARIANTE';
+    const selecteur = suite === 'CHOIX_VEHICULE' ? r1 : null;
+    return { index, criteria, observations, suite, selecteur };
+  });
+}
+type Controle10 = { empreinte: string; besoins: ReturnType<typeof analyse10> };
+export type Fiche10 = Decision & { controle10?: Controle10 };
+
+/** Enrichir en place les seules fiches en attente, dans l'ordre des dossiers du catalogue. */
+export function reprise10(
+  r: Pick<LensReport, 'dossiers' | 'decisions'>,
+  types: MassdocRow[],
+  sans: MassdocRow[],
+  temoins: MassdocRow[],
+) {
+  const data = indices10(types, sans, temoins);
+  const byId = new Map<string, Fiche10>(r.decisions.map((d) => [d.id, d]));
+  if (byId.size !== r.decisions.length) throw new Error('Fiche en double');
+  const seen = new Set<string>();
+  const pages = new Set<number>();
+  const digest = (obj: unknown) =>
+    createHash('sha256').update(JSON.stringify(obj)).digest('hex');
+  const groupHashes = new Map(
+    [...data.models].map(([id, rows]) => [id, digest(rows)]),
+  );
+  const changed: string[] = [];
+  let last = 0;
+  for (const g of r.dossiers) {
+    if (!Number.isSafeInteger(g.rank) || g.rank <= last || pages.has(g.pg_id))
+      throw new Error('Ordre ou gamme en double');
+    last = g.rank;
+    pages.add(g.pg_id);
+    const options = new Set(
+      g.cards.flatMap((k) => {
+        const target = byId.get(k)?.destination;
+        if (target?.role !== 'R1' || !target.path) return [];
+        const e = pageEntity(target.path);
+        return e.role === 'R1' && e.pg_id === g.pg_id && e.gamme === g.slug
+          ? [target.path]
+          : [];
+      }),
+    );
+    const r1 = options.size === 1 ? [...options][0] : null;
+    for (const key of g.cards) {
+      const d = byId.get(key);
+      if (!d || seen.has(key))
+        throw new Error('Référence absente ou en double');
+      seen.add(key);
+      if (!needs10(d)) {
+        if (d.controle10) throw new Error('Contrôle hors périmètre');
+        continue;
+      }
+      if (d.pg_id !== g.pg_id || d.gamme !== g.slug)
+        throw new Error('Gamme discordante');
+      const deps = d.needs.flatMap((n) =>
+        n.pages
+          .filter((p) => p.role === 'R2')
+          .map((p) => {
+            const id = String(pageEntity(p.path).type_id);
+            const t = data.byId.get(id);
+            return [
+              t,
+              t && groupHashes.get(t.modele_id),
+              data.absent.has(id),
+              data.counts.get(id + '/' + g.pg_id),
+            ];
+          }),
+      );
+      const { controle10, ...source } = d;
+      const empreinte = digest(['10-A8/v2', source, deps, r1]);
+      if (controle10?.empreinte === empreinte) continue;
+      d.controle10 = { empreinte, besoins: analyse10(d, g.pg_id, r1, data) };
+      changed.push(key);
+    }
+  }
+  return changed;
 }

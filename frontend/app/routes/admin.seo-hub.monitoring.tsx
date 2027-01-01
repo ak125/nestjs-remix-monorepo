@@ -5,11 +5,15 @@
  * - Activité Crawl (Googlebot)
  * - Changements d'indexation
  * - Alertes consolidées
- * - URLs à risque
+ * - Pièces à ne pas confondre
  */
 
 import {
-  Activity,
+  ConfusionPairSchema,
+  CrawlActivityDaySchema,
+  IndexChangesSchema,
+} from "@repo/seo-types";
+import {
   AlertTriangle,
   Bot,
   ChevronDown,
@@ -26,6 +30,11 @@ import {
   useLoaderData,
   useSearchParams,
 } from "react-router";
+import { z } from "zod";
+import {
+  UnavailableNotice,
+  formatCockpitDate,
+} from "~/components/admin/seo/CockpitMeasure";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -43,34 +52,13 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { cn } from "~/lib/utils";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
+import { readCockpit } from "~/utils/cockpit-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 
-interface CrawlActivity {
-  date: string;
-  count: number;
-  avgResponseMs: number;
-  status2xx: number;
-  status3xx: number;
-  status4xx: number;
-  status5xx: number;
-}
-
-interface IndexChange {
-  url: string;
-  oldStatus: string;
-  newStatus: string;
-  changedAt: string;
-}
-
-interface UrlAtRisk {
-  url: string;
-  riskType: string;
-  urgencyScore: number;
-  lastCrawled: string | null;
-  pageType: string;
-}
+const ConfusionsSchema = z.object({
+  paires: z.array(ConfusionPairSchema),
+  total: z.number().nullable(),
+});
 
 export const meta: MetaFunction = () =>
   createNoIndexMeta("Monitoring SEO - Admin");
@@ -78,52 +66,25 @@ export const meta: MetaFunction = () =>
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const days = url.searchParams.get("days") || "30";
-  const backendUrl = getInternalApiUrl("");
-  const cookieHeader = request.headers.get("Cookie") || "";
-
-  try {
-    const [crawlRes, indexRes, atRiskRes] = await Promise.all([
-      fetch(
-        `${backendUrl}/api/admin/seo-cockpit/monitoring/crawl?days=${days}`,
-        {
-          headers: { Cookie: cookieHeader },
-        },
-      ),
-      fetch(`${backendUrl}/api/admin/seo-cockpit/monitoring/index?limit=50`, {
-        headers: { Cookie: cookieHeader },
-      }),
-      fetch(
-        `${backendUrl}/api/admin/seo-cockpit/monitoring/at-risk?limit=100`,
-        {
-          headers: { Cookie: cookieHeader },
-        },
-      ),
-    ]);
-
-    const crawlData = crawlRes.ok ? await crawlRes.json() : null;
-    const indexData = indexRes.ok ? await indexRes.json() : null;
-    const atRiskData = atRiskRes.ok ? await atRiskRes.json() : null;
-
-    return {
-      crawlActivity: (crawlData?.data || []) as CrawlActivity[],
-      indexChanges: (indexData?.data || []) as IndexChange[],
-      urlsAtRisk: (atRiskData?.data || []) as UrlAtRisk[],
-      error: null,
-    };
-  } catch (error) {
-    logger.error("[SEO Monitoring] Loader error:", error);
-    return {
-      crawlActivity: [],
-      indexChanges: [],
-      urlsAtRisk: [],
-      error: "Erreur connexion backend",
-    };
-  }
+  const base = "/api/admin/seo-cockpit/monitoring";
+  const [crawl, index, confusions] = await Promise.all([
+    readCockpit(
+      request,
+      `${base}/crawl?days=${encodeURIComponent(days)}`,
+      z.array(CrawlActivityDaySchema),
+    ),
+    readCockpit(request, `${base}/index?limit=50`, IndexChangesSchema),
+    readCockpit(request, `${base}/confusions?limit=100`, ConfusionsSchema),
+  ]);
+  return { crawl, index, confusions };
 }
 
 export default function SeoHubMonitoring() {
-  const { crawlActivity, indexChanges, urlsAtRisk, error } =
-    useLoaderData<typeof loader>();
+  const { crawl, index, confusions } = useLoaderData<typeof loader>();
+  const crawlActivity = crawl.data ?? [];
+  const indexChanges = index.data?.changements ?? [];
+  const indexState = index.data?.source;
+  const pairs = confusions.data?.paires ?? [];
   const [searchParams, setSearchParams] = useSearchParams();
   const [expandedSection, setExpandedSection] = useState<string | null>(
     "crawl",
@@ -137,29 +98,20 @@ export default function SeoHubMonitoring() {
     setSearchParams(params);
   };
 
-  if (error) {
-    return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="py-6 text-center">
-          <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600">{error}</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   // Calculate crawl stats
-  const totalCrawls = crawlActivity.reduce(
-    (acc, d) => acc + (d?.count ?? 0),
-    0,
-  );
+  const totalCrawls = crawlActivity.reduce((acc, d) => acc + d.count, 0);
+  // Moyenne pondérée : un jour à trois visites ne pèse pas autant qu'un jour à mille.
   const avgResponseMs =
-    crawlActivity.length > 0
+    totalCrawls > 0
       ? Math.round(
-          crawlActivity.reduce((acc, d) => acc + (d?.avgResponseMs ?? 0), 0) /
-            crawlActivity.length,
+          crawlActivity.reduce((acc, d) => acc + d.avgResponseMs * d.count, 0) /
+            totalCrawls,
         )
-      : 0;
+      : null;
+  // Aucun jour enregistré : le suivi est absent, ce n'est pas zéro visite.
+  const crawlCause =
+    crawl.cause ??
+    (crawlActivity.length === 0 ? "aucun passage enregistré" : null);
 
   return (
     <div className="space-y-6">
@@ -200,7 +152,11 @@ export default function SeoHubMonitoring() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {totalCrawls.toLocaleString()}
+              {crawlCause
+                ? crawl.cause
+                  ? "Indisponible"
+                  : "Non mesuré"
+                : totalCrawls.toLocaleString("fr-FR")}
             </div>
           </CardContent>
         </Card>
@@ -213,7 +169,9 @@ export default function SeoHubMonitoring() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgResponseMs} ms</div>
+            <div className="text-2xl font-bold">
+              {avgResponseMs === null ? "—" : `${avgResponseMs} ms`}
+            </div>
           </CardContent>
         </Card>
 
@@ -225,7 +183,18 @@ export default function SeoHubMonitoring() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{indexChanges.length}</div>
+            <div className="text-2xl font-bold">
+              {index.data === null
+                ? "Indisponible"
+                : indexState?.statut === "non_mesure"
+                  ? "Non mesuré"
+                  : indexChanges.length}
+            </div>
+            <p className="text-xs text-gray-500">
+              {index.cause ?? indexState?.cause}
+              {indexState?.observe_le &&
+                ` ; dernier relevé le ${formatCockpitDate(indexState.observe_le)}`}
+            </p>
           </CardContent>
         </Card>
 
@@ -233,12 +202,14 @@ export default function SeoHubMonitoring() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-amber-600 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" />
-              URLs à risque
+              Pièces à ne pas confondre
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-amber-700">
-              {urlsAtRisk.length}
+              {confusions.data
+                ? (confusions.data.total ?? pairs.length)
+                : "Indisponible"}
             </div>
           </CardContent>
         </Card>
@@ -271,10 +242,11 @@ export default function SeoHubMonitoring() {
         </CardHeader>
         {expandedSection === "crawl" && (
           <CardContent>
-            {crawlActivity.length === 0 ? (
-              <p className="text-center text-gray-500 py-8">
-                Aucune donnée de crawl disponible
-              </p>
+            {crawlCause ? (
+              <UnavailableNotice
+                title={crawl.cause ? "Crawl indisponible" : "Crawl non mesuré"}
+                cause={crawlCause}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -373,9 +345,19 @@ export default function SeoHubMonitoring() {
         </CardHeader>
         {expandedSection === "index" && (
           <CardContent>
-            {indexChanges.length === 0 ? (
+            {index.data === null || indexState?.statut === "non_mesure" ? (
+              <UnavailableNotice
+                title={
+                  index.data
+                    ? "Indexation non mesurée"
+                    : "Relevés indisponibles"
+                }
+                cause={index.cause ?? indexState?.cause ?? ""}
+              />
+            ) : indexChanges.length === 0 ? (
               <p className="text-center text-gray-500 py-8">
-                Aucun changement récent
+                Aucun changement sur les {index.data.urls_comparees} pages
+                relevées au moins deux fois
               </p>
             ) : (
               <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -435,10 +417,10 @@ export default function SeoHubMonitoring() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-500" />
-                URLs à Risque
+                Pièces à ne pas confondre
               </CardTitle>
               <CardDescription>
-                URLs nécessitant une attention (triées par urgence)
+                Règles de rédaction : elles ne désignent aucune page en faute
               </CardDescription>
             </div>
             {expandedSection === "risk" ? (
@@ -450,81 +432,29 @@ export default function SeoHubMonitoring() {
         </CardHeader>
         {expandedSection === "risk" && (
           <CardContent>
-            {urlsAtRisk.length === 0 ? (
-              <p className="text-center text-green-600 py-8">
-                <Activity className="h-8 w-8 mx-auto mb-2 text-green-400" />
-                Aucune URL à risque détectée
+            {confusions.data === null ? (
+              <UnavailableNotice
+                title="Liste indisponible"
+                cause={confusions.cause}
+              />
+            ) : pairs.length === 0 ? (
+              <p className="text-center text-gray-500 py-8">
+                Aucune règle enregistrée
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-3 text-left">URL</th>
-                      <th className="px-4 py-3 text-center">Type de risque</th>
-                      <th className="px-4 py-3 text-center">Urgence</th>
-                      <th className="px-4 py-3 text-center">Type page</th>
-                      <th className="px-4 py-3 text-center">Dernier crawl</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {urlsAtRisk.slice(0, 50).map((url, i) => (
-                      <tr key={i} className="hover:bg-gray-50">
-                        <td className="px-4 py-3">
-                          <a
-                            href={url.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:underline truncate block max-w-md"
-                          >
-                            {url.url}
-                          </a>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              url.riskType === "ORPHAN"
-                                ? "bg-orange-50 text-orange-700"
-                                : url.riskType === "DUPLICATE"
-                                  ? "bg-amber-50 text-amber-700"
-                                  : url.riskType === "CONFUSION"
-                                    ? "bg-red-50 text-red-700"
-                                    : "bg-gray-50",
-                            )}
-                          >
-                            {url.riskType}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <div
-                            className={cn(
-                              "inline-flex items-center px-2 py-1 rounded text-xs font-medium",
-                              url.urgencyScore >= 80
-                                ? "bg-red-100 text-red-700"
-                                : url.urgencyScore >= 50
-                                  ? "bg-amber-100 text-amber-700"
-                                  : "bg-gray-100 text-red-900",
-                            )}
-                          >
-                            {url.urgencyScore}%
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-center text-gray-600">
-                          {url.pageType || "-"}
-                        </td>
-                        <td className="px-4 py-3 text-center text-gray-500 text-xs">
-                          {url.lastCrawled
-                            ? new Date(url.lastCrawled).toLocaleDateString(
-                                "fr-FR",
-                              )
-                            : "Jamais"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="divide-y text-sm">
+                {pairs.map((pair) => (
+                  <li key={pair.id} className="px-4 py-3">
+                    <span className="font-medium">
+                      {pair.pieceA} / {pair.pieceB}
+                    </span>{" "}
+                    <Badge variant="outline">{pair.category}</Badge>
+                    {pair.message && (
+                      <p className="text-gray-600">{pair.message}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </CardContent>
         )}

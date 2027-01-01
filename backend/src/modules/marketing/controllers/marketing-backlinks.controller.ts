@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Post,
@@ -52,8 +53,10 @@ export class MarketingBacklinksController {
 
   @Post('import')
   async bulkImport(@Body() body: any[]) {
-    const count = await this.backlinksService.bulkImport(body);
-    return { success: true, imported: count };
+    if (!Array.isArray(body))
+      throw new BadRequestException('Une liste de liens est attendue');
+    const result = await this.backlinksService.bulkImport(body);
+    return { success: true, ...result };
   }
 
   @Patch(':id')

@@ -652,10 +652,9 @@ describe('SitemapV10Controller — no 2xx for an unavailable scoring', () => {
 
 describe('SeoPilotageService — no noindex from a score alone', () => {
   type Internals = {
-    detectZombiePages(): Promise<ZombiePage[]>;
+    detectZombiePages(): Promise<{ pages: ZombiePage[] } | null>;
     generateMonthlyActions(
       zombies: ZombiePage[],
-      cannibalization: unknown[],
     ): Array<{ id: string; type: string; targetUrls: string[] }>;
   };
 
@@ -693,7 +692,7 @@ describe('SeoPilotageService — no noindex from a score alone', () => {
     });
     const zombies = await makePilotage(db).detectZombiePages();
 
-    expect(zombies.map((z) => z.recommendation)).toEqual([
+    expect(zombies?.pages.map((z) => z.recommendation)).toEqual([
       'improve',
       'improve',
     ]);
@@ -702,7 +701,6 @@ describe('SeoPilotageService — no noindex from a score alone', () => {
   it('proposes no noindex action from a high score alone', () => {
     const actions = makePilotage(fakeDb({ tables: {} })).generateMonthlyActions(
       [zombie({ zombieScore: 90 }), zombie({ zombieScore: 100 })],
-      [],
     );
 
     expect(actions.filter((a) => a.type === 'noindex')).toEqual([]);
@@ -711,7 +709,6 @@ describe('SeoPilotageService — no noindex from a score alone', () => {
   it('keeps the noindex action for a page that carries that recommendation', () => {
     const actions = makePilotage(fakeDb({ tables: {} })).generateMonthlyActions(
       [zombie({ url: '/x', zombieScore: 90, recommendation: 'noindex' })],
-      [],
     );
 
     expect(actions.filter((a) => a.type === 'noindex')).toEqual([

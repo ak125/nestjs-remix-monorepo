@@ -470,3 +470,6 @@ colonnes inexistantes (`sgc_section_key`, `sgc_heading`, `sgc_created_at`) ; tab
 maillage lu dans `sg_content` ; duplication sur 100 caractères ; seuils de mots comme
 critère READY ; `INSERT`/`CREATE TABLE` dans un audit « report-only » ; mode véhicule
 référencé mais absent.
+
+### Mesures sur exports privés
+Pour les signaux SEO, Ads, concurrence, IA et liens, consulter la [procédure commune du 07](../../../../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne). L’audit reste en lecture seule. Retourner la référence du dossier du 06, la preuve et le manque précis. Transmettre les corrections au circuit de développement autorisé.

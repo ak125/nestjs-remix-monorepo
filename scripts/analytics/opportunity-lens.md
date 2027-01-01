@@ -81,6 +81,27 @@ Ce sont des hypothèses de pilotage : elles ne remplacent aucun seuil métier.
 - Aucune note sur 100 : les barèmes ne sont pas documentés et `strategy.gamme-score` (département
   03) n'est pas opérationnel. L'ordre affiché suit le potentiel, puis les impressions.
 
+### File de travail par gamme
+
+```bash
+npx tsx scripts/analytics/dossiers-seo.ts --decisions /prive/decisions.json \
+  --suivi docs/gammes/SUIVI.md --file /prive/file-seo.json
+```
+
+- Une seule file, hors du dépôt. Chaque fiche de la lentille rejoint l'unique dossier `docs/gammes/<slug>/` de sa
+  gamme, avec sa page, son action, le département responsable et le contrôle à faire.
+- Ordre des lignes de `SUIVI.md` (catalogue, famille puis gamme) ; le potentiel ne le change jamais. Sans `--suivi`,
+  l'ordre est celui du `catalogue` donné à la lentille, qui affiche alors toutes les fiches.
+- Après la reprise du 10 (plus bas), donner son `decisions.json` : `controle_10` porte ses suites.
+- `--decisions` est répétable. Sans catalogue, au-delà de 100 fiches, la lentille en masque : l'outil refuse, relancer par gamme.
+- Relancer avec les mêmes entrées ne change rien. Le département change `etat` (« reçue », « faite ») ; une décision
+  modifiée repasse seule « à revoir », sans toucher aux autres. `mesure_initiale` reste celle du premier relevé.
+- Une fiche absente du dernier rapport est gardée avec `sans_mesure_recente` : ce n'est pas une correction prouvée.
+- Sans fichier Ads, le manque est écrit et la file continue. Une variante ambiguë suspend sa seule attribution.
+- Gamme inconnue du suivi ou identifiant contraire : `hors_suivi`, à trancher par le 10. Rien n'est deviné.
+  Une intention hors R1, R2 et R3 y va aussi, pour le 07 : aucune ancienne page R4, R5 ou R6 n'est rouverte.
+- Un besoin vidéo renvoie au `08-medias.md` de la gamme ; aucun second brief.
+
 ### Qui fait quoi
 
 | Besoin | Outil |
@@ -91,8 +112,10 @@ Ce sont des hypothèses de pilotage : elles ne remplacent aucun seuil métier.
 | Recouvrement de texte entre gammes | `scripts/seo/audit-cross-gamme-overlap.ts` |
 | Preuves avant de consolider deux guides R3 | `scripts/seo/seo-r3-consolidation-evidence.*` |
 | Citations et mentions dans les réponses IA | `workspaces/ai-probe/README.md` |
+| Liens entrants, exports de la Search Console | `backlinks-gsc.md` |
+| Concurrence, relevé manuel de Google France pour `--contexte` | `serp-releve.md` |
 
-`seo-pilotage.service.ts` renvoie aujourd'hui une cannibalisation vide : ce n'est pas un constat d'absence.
+Les rapports de `seo-pilotage.service.ts` disent la cannibalisation « non mesurée » : ce service ne lit pas la Search Console.
 
 # Requête d'origine, cibles de la sonde IA
 
@@ -166,3 +189,25 @@ Pour chaque ligne `high-impr-low-ai-readiness` ou `mid-pos-improvable` : ouvrir 
 - `[[project_a_b_c_surfaces_distinction]]`
 - `[[feedback_no_touch_meta_h1_if_optimized]]`
 - `[[feedback_no_auto_page_suppression_ever]]`
+
+### Dossiers et observations privées
+
+La [procédure commune](../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md#mesure-privée-par-gamme-et-reprise-hors-ligne) donne les commandes testées. Dans le contexte JSON, utiliser les types de opportunity-lens.logic.ts.
+
+- catalogue reprend rank, family, pg_id, slug, ads (file, sha256, period) et, si vérifiés, dossierRef et mediaRef. Un tableau ads vide signale la pièce manquante. Ne sommer aucun volume de périodes recouvrantes. La vue catalogue conserve les fiches au-delà de la limite d’affichage habituelle et les référence par identifiant. Un chemin calculé sans référence est seulement une destination proposée.
+- `serp` vient de `serp-releve.ts` (`serp-releve.md`), sans réécriture à la main. Seuls comptent les rangs organiques vus, avec type de page et intention, en France vérifiée. Les événements `googleEvents` exigent date, label et référence ; une simultanéité ne prouve aucune cause.
+- Liens de la Search Console : importer chaque export avec `backlinks-gsc.ts`, puis passer son historique avec `--liens /prive/historique.json`. Un seul lecteur, celui de `backlinks-gsc.md`. Une page cible sans exemple reste un total, pas un lien daté.
+
+## Reprendre les réserves de motorisation avec le 10
+
+Sur copie privée, vérifier la réservation et les empreintes du rapport précédent et du reçu Massdoc. Prendre les trois extraits du même instantané du 10. Conserver la date, le contexte du reçu et les empreintes des entrées et de la livraison dans les preuves du lot. Utiliser un dossier vide hors dépôt dont le parent existe.
+
+~~~sh
+node --require tsx/cjs scripts/analytics/opportunity-lens.ts --reprise /in/decisions.json --massdoc /in/types.csv --sans-liens /in/sans.csv --temoins /in/temoins.csv --sortie /out/final10
+~~~
+
+Les trois CSV correspondent dans cet ordre aux relevés 20 (types bruts), 22 (types affichables sans liaison directe) et 30 (témoins par gamme). Le relevé 30 est partiel. Une paire absente ne suffit jamais à conclure à zéro. Le rapport JSON conserve les décisions existantes et ajoute uniquement le champ controle10 aux fiches R2 en attente du 10 ou avec des réserves du 07. Le Markdown résume ces seuls compléments par rang. Les indices numériques JSON commencent à zéro. Les numéros affichés commencent à un.
+
+Un modèle affichable et un libellé retrouvé chez ses variantes ne prouvent ni une URL, ni la compatibilité d’une pièce. Contrôler la génération et les données constructeur. Un sélecteur est une orientation de travail issue d’une R1 déjà observée de la même gamme. La question générique reste sans destination R2 unique. Aucune redirection automatique.
+
+Pour poursuivre, fournir le dernier decisions.json enrichi et vérifié. Les dépendances comprennent la fiche, la R1 disponible, les types concernés, les variantes du modèle et les liaisons observées. Une sortie identique reste intacte. Si une entrée change, viser un nouveau dossier vide et conserver le reçu antérieur. Pour revenir en arrière, reprendre le rapport d’entrée original.
