@@ -79,6 +79,14 @@ class Fichiers(unittest.TestCase):
         self.assertEqual(fichier('a.sql', sql), 1)
         self.assertEqual(fichier('a.sql', '-- @texte-remplace: Une pièce aftermarket fiable\n' + sql), 0)
 
+    def test_titre_de_video_cite(self):
+        # Titre d'une vidéo créditée, cité tel quel : lui seul passe, en entier.
+        sql = "UPDATE __seo_gamme_conseil SET rip_credit = '[{{\"titre\": \"{}\"}}]' WHERE id = 1;"
+        titre = 'How To Replace A Toyota Corolla Starter'
+        self.assertEqual(fichier('a.sql', sql.format(titre)), 0)
+        self.assertEqual(fichier('a.sql', sql.format('How To Replace A Starter')), 1)
+        self.assertEqual(fichier('a.sql', sql.format(titre + '. The filter must be replaced with the oil.')), 1)
+
     def test_migration_technique_ignoree(self):
         self.assertEqual(fichier('a.sql', "COMMENT ON TABLE x IS 'Used by the control plane and not for the client';"), 0)
 
