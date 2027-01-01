@@ -6,12 +6,9 @@ import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
   existsSync,
-  mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
   comparer,
@@ -157,7 +154,7 @@ export function gammesDe(sql) {
   // Un oubli n'est retenu que sur une égalité ou une liste de nombres lue en entier : ni calcul, ni
   // négation, ni comparaison du résultat. Le reste relève de la liste écrite et de la revue.
   const LUE =
-    /(?<=(?:\b(?:where|and|or|on|when|set|if)\b|,)[\s(]*(?:"?\w+"?\s*\.\s*)*"?\w*)pg_id"?\s*\)?\s*(?:::\s*\w+\s*)?(?:=\s*('\d+'|\d+)|in\s*\(((?:\s*(?:'\d+'|\d+)\s*,?)+)\))(?:\s*::\s*\w+)?(?=[\s)]*(?:$|[;,]|\b(?:and|or|then|returning|order|group|limit|from|where|on|union|loop|set|when|else|end)\b))/gi;
+    /(?<=(?:\b(?:where|and|or|on|when|set|if)\b|,)[\s(]*(?:"?\w+"?\s*\.\s*)*"?\w*)pg_id"?\s*\)?\s*(?:::\s*\w+\s*)?(?:=\s*('\d+'|\d+)|in\s*\(\s*((?:'\d+'|\d+)(?:\s*,\s*(?:'\d+'|\d+))*)\s*\))(?:\s*::\s*\w+)?(?=[\s)]*(?:$|[;,]|\b(?:and|or|then|returning|order|group|limit|from|where|on|union|loop|set|when|else|end)\b))/gi;
   const vues = code
     .split(";")
     .filter(
@@ -788,27 +785,21 @@ export async function preparer(
 
 /** Lit releve.json dans la pièce d'un passage. */
 async function lirePiece(id) {
+  if (!/^\d+$/.test(id)) throw new Error(`numéro de pièce invalide : ${id}`);
   const r = await fetch(
     `${process.env.GITHUB_API_URL}/repos/${REPO}/actions/artifacts/${id}/zip`,
     { headers: enTetes() },
   );
   if (!r.ok) throw new Error(`pièce ${id} illisible (${r.status})`);
-  const t = mkdtempSync(join(tmpdir(), "piece-"));
-  try {
-    writeFileSync(join(t, "a.zip"), Buffer.from(await r.arrayBuffer()));
-    return execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        "import sys,zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('releve.json'))",
-        join(t, "a.zip"),
-      ],
-      { maxBuffer: 256 << 20 },
-    );
-  } finally {
-    rmSync(t, { recursive: true });
-  }
+  return execFileSync(
+    "python3",
+    [
+      "-I",
+      "-c",
+      "import io,sys,zipfile; sys.stdout.buffer.write(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).read('releve.json'))",
+    ],
+    { input: Buffer.from(await r.arrayBuffer()), maxBuffer: 256 << 20 },
+  );
 }
 
 export async function telechargerAvant(lot, cible) {

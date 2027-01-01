@@ -50,11 +50,18 @@ const ETATS = {
 };
 const ELEMENTS = ["sections", "texte", "images"];
 
+/** Retire les notes HTML. Comme à l'affichage, une note jamais refermée cache toute la suite. */
+function sansNotes(texte) {
+  const [debut, ...suites] = texte.split("<!--");
+  return suites.reduce((visible, suite) => {
+    const fin = suite.indexOf("-->");
+    return fin < 0 ? visible : `${visible} ${suite.slice(fin + 3)}`;
+  }, debut);
+}
+
 /** Section « ## Pages avant et après ». Toute ligne non reconnue est une erreur : rien ne se perd en silence. */
 export function lireDeclaration(corps) {
-  const texte = String(corps ?? "")
-    .replace(/\r/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "");
+  const texte = sansNotes(String(corps ?? "").replace(/\r/g, ""));
   const debut = texte.search(/^## Pages avant et après[ \t]*$/m);
   if (debut < 0) return null;
   const section = texte

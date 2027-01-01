@@ -70,7 +70,16 @@ const constater = (page: Page) =>
       }
       return { largeur: i.naturalWidth, empreinte };
     };
-    const images = [];
+    const images: {
+      src: string;
+      alt: string;
+      affichee: number;
+      reelle: number | null;
+      empreinte: string;
+      contenu: boolean;
+      cassee: boolean;
+      floue: boolean;
+    }[] = [];
     for (const i of document.images) {
       const r = i.getBoundingClientRect();
       if (!i.currentSrc || r.width === 0 || i.currentSrc.startsWith("data:"))

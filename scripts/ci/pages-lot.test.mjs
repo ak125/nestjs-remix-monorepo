@@ -59,6 +59,19 @@ test("déclaration : seules les pages de la section comptent", () => {
     lireDeclaration("<!--\n## Pages avant et après\n- /\n-->"),
     null,
   );
+  // Une note jamais refermée cache la suite, comme à l'affichage ; une note recollée n'en crée pas.
+  for (const corps of ["<!-- x\n", "<!-- a <!-- b\n", "<!-- x -->\n<!--\n"])
+    assert.equal(
+      lireDeclaration(`${corps}## Pages avant et après\n- /`),
+      null,
+      corps,
+    );
+  assert.equal(
+    lireDeclaration("<!<!-- x -->--\n## Pages avant et après\n- /").pages
+      .length,
+    1,
+  );
+  assert.equal(lu(`${R1} <!-- a <!-- b -->`).pages.length, 1);
 });
 test("déclaration : aucune ligne ne se perd en silence", () => {
   for (const l of [
