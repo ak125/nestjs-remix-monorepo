@@ -55,7 +55,8 @@ devient une archive.
    SystemPay/Cyberplus, `PAYBOX_*`/`SYSTEMPAY_*`), prix/stock runtime, panier/commande,
    RLS, DB destructive et migrations irréversibles, SEO indexé, déploiement PROD.
    Aucun bypass de permission, feature flag, guard, gate CI ou observabilité.
-   Les interventions applicatives PROD restent manuelles par Marwane.
+   Les interventions applicatives PROD restent manuelles par Marwane, sauf le seul tag
+   `v*` neuf que le pilote général désigné pousse sur son accord qui le nomme (P20).
 
 ## Exécution, autonomie et fin
 
@@ -82,8 +83,10 @@ devient une archive.
   En cas de doute sur le détenteur, rester en lecture sur ce lot.
 - Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
   les protections et permissions effectives de chaque outil. Si une protection
-  nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
-  de droits de publication ou de fusion. PROD reste réservée à Marwane.
+  nécessaire manque, suspendre le geste concerné. Aucun relais ne transfère de
+  secret, de droit de fusion ou de publication. Hormis le seul tag neuf prévu par
+  P20, les interventions applicatives en PROD restent réservées à Marwane. Aucun
+  agent ne se connecte à l'hôte PROD.
   Les limites propres à Hermes et au contrôleur Codex restent applicables
   (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
@@ -140,7 +143,9 @@ devient une archive.
   nouvelle ADR.
 - Fusion : trois circuits (`scripts/ci/merge-circuit.mjs`, workflow
   `🚦 Circuit de fusion`) ; leur état d'application est dans P20 du journal.
-  Un agent ne fusionne jamais et n'arme jamais l'auto-fusion.
+  Parmi les agents, seul le pilote général désigné par Marwane fusionne la PR que
+  son accord nomme, aux conditions de P20, sans délégation. Aucun agent n'approuve
+  ni n'arme l'auto-fusion.
 - `ak125/governance-vault` : archive en lecture seule après déplacement (décision
   73, plan `docs/audit/mandat-ar-20261116/inventaire-vault-et-plan.md`). Une ADR
   du vault explique une décision ; elle n'est plus normative par elle-même. Jusqu'à
