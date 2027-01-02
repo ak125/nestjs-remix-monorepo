@@ -443,6 +443,11 @@ Une ligne `unmatched` à l’import peut concerner une pièce déjà au catalogu
 les prix existants sont recherchés par référence normalisée ou EAN, tandis que la
 recherche d’une première offre dans le catalogue de marque utilise la référence
 normalisée. Faire qualifier l’identité avant de classer la pièce hors catalogue.
+Une pièce trouvée seulement par sa référence au catalogue mais déjà dotée d’un
+prix est traitée en UPDATE, avec tous les contrôles. Après le commit, `conflicts`
+compte les créations refusées parce que la pièce avait déjà un prix (migration
+`20270102_pricing_commit_chunk_refus_creation.sql`, zéro tant qu’elle n’est pas
+appliquée). S’il est positif, refaire une simulation avant de reprendre ces lignes.
 À l’activation, `missing` compte une ligne de prix introuvable par marque et
 `pri_ref` ou dont l’identifiant pièce manque. Le résolveur garde une ligne par
 référence même si plusieurs types de prix ou pièces correspondent. Vérifier que

@@ -14,7 +14,11 @@ import {
   toPriDateFrom,
   type ImportRequest,
 } from './price-import.service';
-import type { DryRunReport, ImportLine } from './price-import.dry-run';
+import type {
+  DryRunReport,
+  ExistingPriceRow,
+  ImportLine,
+} from './price-import.dry-run';
 import type { PricingRepository } from './pricing.repository';
 import type { SupplierTruthRepository } from '../../supplier-truth';
 
@@ -117,9 +121,12 @@ describe('PriceImportService.commit', () => {
     return {
       setBatchStatus: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('chunk-1'),
-      commitChunk: jest
-        .fn()
-        .mockResolvedValue({ committed: 1, skipped: 0, missing: 0 }),
+      commitChunk: jest.fn().mockResolvedValue({
+        committed: 1,
+        skipped: 0,
+        missing: 0,
+        conflicts: 0,
+      }),
     };
   }
 
@@ -224,9 +231,12 @@ describe('PriceImportService persists guard-rail triggers (failed_rows)', () => 
       createBatch: jest.fn().mockResolvedValue('batch-1'),
       setBatchStatus: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('chunk-1'),
-      commitChunk: jest
-        .fn()
-        .mockResolvedValue({ committed: 1, skipped: 0, missing: 0 }),
+      commitChunk: jest.fn().mockResolvedValue({
+        committed: 1,
+        skipped: 0,
+        missing: 0,
+        conflicts: 0,
+      }),
     };
     const truth = {
       getSupplierDirectory: jest
@@ -264,5 +274,145 @@ describe('PriceImportService persists guard-rail triggers (failed_rows)', () => 
       'COMMITTED',
       expect.objectContaining({ failed_rows: 2, committed_rows: 1 }),
     );
+  });
+});
+
+/**
+ * Constat du 2027-01-02 : les prix existants sont cherchés par référence ou EAN de
+ * la ligne de prix, l'écriture se fait par numéro de pièce. Une ligne reconnue
+ * seulement par la référence du catalogue était classée première offre et
+ * remplaçait un prix en vente sans contrôle de variation.
+ */
+describe('PriceImportService — piece priced under another reference', () => {
+  const PIECE_ID = 7001;
+  const req: ImportRequest = {
+    supplierId: '71',
+    brandPmId: '380',
+    fileRows: [{ ref: 'CAT1' }],
+    tariffDate: '2027-01-01',
+  };
+  const priced = (over: Partial<ExistingPriceRow> = {}): ExistingPriceRow => ({
+    priPieceIdI: PIECE_ID,
+    priType: '0',
+    achatHtCents: 1000,
+    margePct: 50,
+    venteHtCents: 1500,
+    venteTtcCents: 1920,
+    fraisPortHtCents: 100,
+    fraisSuppHtCents: 0,
+    tvaRate: 0.2,
+    pricingState: 'ACTIVE',
+    qtySold12m: 0,
+    dispo: '1',
+    ...over,
+  });
+
+  function setup(lines: ImportLine[], byPieceId: ExistingPriceRow[]) {
+    const repo = {
+      insertRaw: jest.fn().mockResolvedValue(1),
+      createBatch: jest.fn().mockResolvedValue('batch-1'),
+      setBatchStatus: jest.fn().mockResolvedValue(undefined),
+      createChunk: jest.fn().mockResolvedValue('chunk-1'),
+      commitChunk: jest.fn().mockResolvedValue({
+        committed: 1,
+        skipped: 0,
+        missing: 0,
+        conflicts: 0,
+      }),
+      fetchRules: jest.fn().mockResolvedValue([]),
+      // the price row carries reference "TARIF1", the catalog "CAT1"
+      fetchExistingByBrand: jest
+        .fn()
+        .mockResolvedValue(new Map([['TARIF1', priced()]])),
+      fetchCatalogByBrand: jest
+        .fn()
+        .mockResolvedValue(new Map([['CAT1', { priPieceIdI: PIECE_ID }]])),
+      fetchExistingByPieceIds: jest
+        .fn()
+        .mockResolvedValue(new Map(byPieceId.map((r) => [r.priPieceIdI, r]))),
+    };
+    const svc = new PriceImportService(
+      repo as unknown as PricingRepository,
+      {
+        getSupplierDirectory: jest
+          .fn()
+          .mockResolvedValue(new Map([['DCA', { splId: '71', nom: 'DCA' }]])),
+      } as unknown as SupplierTruthRepository,
+    );
+    jest
+      .spyOn(svc as never, 'buildLines' as never)
+      .mockResolvedValue(lines as never);
+    return { svc, repo };
+  }
+
+  it('handles it as an UPDATE: existing margin and fees kept', async () => {
+    const { svc, repo } = setup([line('CAT1', 1100)], [priced()]);
+    const { report: r } = await svc.dryRun(req);
+    expect(repo.fetchExistingByPieceIds).toHaveBeenCalledWith([PIECE_ID]);
+    expect(r).toMatchObject({ insertedCount: 0, updatedCount: 1 });
+    expect(r.rows[0]).toMatchObject({
+      operation: 'UPDATE',
+      marginSource: 'existing',
+      oldVenteHtCents: 1500,
+      newVenteHtCents: 1650,
+      newVenteTtcCents: 2100, // (1650 + 100 port) x 1.2
+    });
+  });
+
+  it('rejects a change over 30 % and sends nothing to the database', async () => {
+    const big = { ...line('CAT1', 3000), margePct: 50 };
+    const { svc, repo } = setup([big], [priced()]);
+    const { report: r } = await svc.dryRun(req);
+    expect(r.rows[0].rejected).toBe(true);
+    expect(r.rows[0].rejectReason).toContain('DELTA_EXCEEDS_MAX');
+    await svc.commit('batch-1', req);
+    expect(repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  it.each(['FROZEN', 'MANUAL_OVERRIDE'])(
+    'leaves a %s price alone',
+    async (s) => {
+      const { svc } = setup(
+        [line('CAT1', 1100)],
+        [priced({ pricingState: s })],
+      );
+      const { report: r } = await svc.dryRun(req);
+      expect(r.rows[0].skippedState).toBe(s);
+    },
+  );
+
+  it('still creates a real first offer (piece without any price)', async () => {
+    const { svc, repo } = setup([{ ...line('CAT1', 1000), margePct: 50 }], []);
+    await svc.commit('batch-1', req);
+    expect(repo.commitChunk.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({ operation: 'INSERT', piece_id_i: PIECE_ID }),
+    ]);
+  });
+
+  it('does not query by piece when every line matches a price row', async () => {
+    const { svc, repo } = setup([line('TARIF1', 1100)], []);
+    await svc.dryRun(req);
+    expect(repo.fetchExistingByPieceIds).not.toHaveBeenCalled();
+  });
+
+  it('stops the import when the lookup by piece fails', async () => {
+    const { svc, repo } = setup([line('CAT1', 1100)], []);
+    repo.fetchExistingByPieceIds.mockRejectedValue(new Error('read failed'));
+    await expect(svc.commit('batch-1', req)).rejects.toThrow('read failed');
+    expect(repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  it('reports first offers refused by the database', async () => {
+    const { svc, repo } = setup([{ ...line('CAT1', 1000), margePct: 50 }], []);
+    repo.commitChunk.mockResolvedValue({
+      committed: 0,
+      skipped: 0,
+      missing: 0,
+      conflicts: 1,
+    });
+    await expect(svc.commit('batch-1', req)).resolves.toMatchObject({
+      committed: 0,
+      conflicts: 1,
+    });
   });
 });
