@@ -998,7 +998,7 @@ test("le plan lie le passage et le visuel exact à une idée observée", () => {
     assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
   }
 });
-test("capture déjà servie : gardée avec l'accord daté et son crédit, rien d'autre", () => {
+test("un crédit et un accord historique ne valident pas une capture pour une nouvelle remise", () => {
   const base = {
     ...photo("S3"),
     choix: "garder",
@@ -1022,14 +1022,16 @@ test("capture déjà servie : gardée avec l'accord daté et son crédit, rien d
       }).manques.join(),
     );
   };
-  assert.equal(capture({}), false);
-  assert.equal(capture({}, 2), false);
+  assert.equal(capture({}), true);
+  assert.equal(capture({}, 2), true);
   // Hors des quatre pages : R3 filtre à huile, R3 cardan.
   assert.equal(capture({}, 7), true);
   assert.equal(capture({}, 13), true);
   const r1 = { ...base, role: "R1", pg_id: 7 };
   const motifs = (d) => JSON.stringify(review(d.pg_id, [d], [d])[0]);
-  assert.doesNotMatch(motifs(r1), /capture/i);
+  assert.match(motifs(r1), /capture/i);
+  assert.match(motifs({ ...r1, pg_id: 402 }), /capture/i);
+  assert.equal(capture({ momentVideo: undefined }), true);
   assert.match(motifs({ ...r1, pg_id: 13 }), /capture/i);
   for (const champs of [
     { accordCapture: undefined },
@@ -1163,4 +1165,116 @@ test("dossier réel en ligne de commande, du relevé à la remise et aux images 
     "```json videos\n{}\n```\n".repeat(2),
   );
   verifier(1, "--etude", dir);
+});
+
+test("une capture inconnue, remplacée ou refusée reste exclue", () => {
+  const d = {
+    ...photo("S3"),
+    pg_id: 402,
+    choix: "garder",
+    enLigne: "https://exemple.org/nouvelle.jpg",
+    momentVideo: "00:15",
+    capture: true,
+    auteur: "Chaîne",
+    licence: "Creative Commons",
+    licenceLe: "2026-12-31",
+    accordCapture: "Marwane, 2026-12-31",
+  };
+  const autre = {
+    ...d,
+    enLigne: "https://exemple.org/historique.jpg",
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    actif: "autre",
+  };
+  for (const avant of [[], [autre], [{ ...d, statut: "refuse" }]]) {
+    assert.equal(review(402, avant, [d])[0].decision, "revoir");
+  }
+  const inventaire = avec(d).map((x) => ({ ...x, pg_id: 402 }));
+  const etude = { ...etudePour(inventaire), pg_id: 402 };
+  etude.plans[2].capture = true;
+  const r = remise("R3", 402, inventaire, trois, { maintenant, etude });
+  assert.match(r.manques.join(), /capture vidéo/);
+});
+
+test("effacer le minutage ne permet pas de reprendre une capture connue", () => {
+  const d = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/visuel.jpg",
+  };
+  const ancienne = { ...d, momentVideo: "00:15" };
+  const modifiee = {
+    ...d,
+    original: undefined,
+    fichier: undefined,
+    enLigne: d.enLigne + "?width=900",
+  };
+  for (const avant of [ancienne, { ...ancienne, statut: "refuse" }]) {
+    assert.equal(review(7, [avant], [modifiee])[0].motif, "capture vidéo");
+    if (avant.statut === "refuse")
+      assert.match(
+        rendre([...avec(modifiee), avant]).manques.join(),
+        /capture vidéo/,
+      );
+  }
+  assert.equal(
+    review(
+      7,
+      [ancienne],
+      [{ ...d, enLigne: "https://exemple.org/autre.jpg" }],
+    )[0].motif,
+    "capture vidéo",
+  );
+  const archive = { ...ancienne, choix: "image", disponible: false };
+  assert.match(rendre([...avec(d), archive]).manques.join(), /capture vidéo/);
+  const neuve = {
+    ...photo("S3"),
+    enLigne: d.enLigne,
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    actif: "nouvelle",
+    remplacement: "création originale",
+    planche: "comparaison vérifiée",
+  };
+  assert.notEqual(review(7, [ancienne], [neuve])[0].motif, "capture vidéo");
+  assert.deepEqual(rendre([...avec(neuve), archive]).manques, []);
+});
+test("garder ne rétablit pas un original refusé, même sans minutage", () => {
+  const d = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/visuel.jpg",
+  };
+  const refus = { ...d, statut: "refuse" };
+  assert.equal(review(7, [refus], [d])[0].motif, "original refusé");
+  assert.match(rendre([...avec(d), refus]).manques.join(), /original refusé/);
+});
+
+test("revue par entrée standard, inventaire absent, mal délimité ou en double", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "medias-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("verifier-medias.mjs", import.meta.url));
+  writeFileSync(join(dir, "mesures.json"), JSON.stringify({ pg_id: 7 }));
+  const lancer = (doc) => {
+    writeFileSync(join(dir, "00-existant.md"), doc);
+    return spawnSync(process.execPath, [cli, dir], {
+      encoding: "utf8",
+      input: JSON.stringify([a]),
+    });
+  };
+  const vide = lancer("Aucun média existant\n");
+  assert.equal(vide.status, 0, vide.stderr);
+  assert.deepEqual(JSON.parse(vide.stdout), review(7, [], [a]));
+  const debut = "```json medias\n[]\n";
+  const bloc = debut + "```\n";
+  for (const [doc, erreur] of [
+    [debut, /Inventaire mal délimité/],
+    [bloc + bloc, /Plusieurs inventaires/],
+  ]) {
+    const refus = lancer(doc);
+    assert.equal(refus.status, 1);
+    assert.match(refus.stderr, erreur);
+    assert.equal(refus.stdout, "");
+  }
 });

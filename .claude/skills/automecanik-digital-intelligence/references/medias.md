@@ -328,10 +328,12 @@ catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et
 Pour les vidéos étudiées, appliquer le §4. Le minutage va dans le relevé privé.
 La photo de départ doit être indépendante de la vidéo. Un fichier issu d’une capture
 reste exclu après recadrage ou retouche. Le 08 vérifie sa provenance.
-Seule exception, close : les photos tirées de vidéos déjà en ligne au 31 décembre 2026 et toujours servies (R1 et R3
-plaquettes, R1 filtre à huile, R3 démarreur), gardées avec leur crédit (accord de Marwane, 31 décembre 2026). Une photo
-retirée ne revient pas. Noter `choix` « garder »,
-`enLigne`, `auteur`, `licence`, `licenceLe` et `accordCapture` : « Marwane, 2026-12-31 ». Aucune nouvelle capture.
+L’accord historique du 31 décembre 2026 concerne uniquement le maintien sur place de photos
+déjà servies et créditées (R1 et R3 plaquettes, R1 filtre à huile, R3 démarreur).
+Conserver la trace privée de ces décisions. Une photo retirée ne revient pas.
+Pour toute nouvelle remise, le numéro de page, le crédit et `accordCapture` ne prouvent
+pas l’identité du fichier. Signaler la capture au 08 et proposer une création originale
+ou conserver le texte. Ce contrôle ne modifie aucun média déjà publié.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre

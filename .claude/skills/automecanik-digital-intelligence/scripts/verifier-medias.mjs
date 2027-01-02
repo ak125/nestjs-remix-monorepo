@@ -146,20 +146,9 @@ const tailleInconnue = (d) =>
   d.largeur === undefined || d.affichee === undefined;
 
 // Les vidéos étudiées inspirent le plan. Leurs images ne sont jamais des entrées.
-// Exception close : photo déjà servie, gardée avec son crédit (medias.md §7).
-const PAGES_CAPTURES = ["R1:402", "R3:402", "R1:7", "R3:2"];
-const captureGardee = (d) =>
-  PAGES_CAPTURES.includes(`${d.role}:${d.pg_id}`) &&
-  d.choix === "garder" &&
-  d.accordCapture === "Marwane, 2026-12-31" &&
-  text(d.enLigne) &&
-  adresse(d.enLigne) &&
-  ![d.enLigne, d.photoDepart].some(estLienVideo) &&
-  [d.auteur, d.licence, d.licenceLe].every(text);
-
 function captureVideo(d) {
-  if (d.choix === "texte" || d.statut === "refuse") return false;
-  if (captureGardee(d)) return false;
+  if (d.choix === "texte") return false;
+  if (text(d.accordCapture)) return true;
   if ((d.momentVideo != null && d.momentVideo !== "") || d.capture === true)
     return true;
   return [
@@ -167,6 +156,22 @@ function captureVideo(d) {
     d.choix === "image" && d.actif,
     d.choix === "garder" && d.enLigne,
   ].some(estLienVideo);
+}
+
+// Une capture déjà identifiée reste une capture si le minutage disparaît.
+// Pour un remplacement, enLigne désigne l'ancienne image, pas la nouvelle.
+function repererCaptures(dossier) {
+  const identifiants = (d) =>
+    [
+      ...[d.original, d.fichier, d.empreinteDepart].filter(sha),
+      source(d),
+      d.choix === "garder" && page(d.enLigne),
+    ].filter(Boolean);
+  const connues = new Set(dossier.filter(captureVideo).flatMap(identifiants));
+  return (d) =>
+    d.choix !== "texte" &&
+    d.statut !== "refuse" &&
+    (captureVideo(d) || identifiants(d).some((id) => connues.has(id)));
 }
 
 function estLienVideo(v) {
@@ -284,7 +289,7 @@ function correspondance(d, etude, vues, images) {
         text(p.section) &&
         norm(p.section) === norm(d.section) &&
         p.visuel === visuel &&
-        (p.capture === false || captureGardee(d)) &&
+        p.capture === false &&
         inspirationEtudiee(p, vues, images) &&
         [p.passage, p.detail, p.idee].every(text),
     )
@@ -445,6 +450,7 @@ export function review(pgId, previous, proposals) {
     if (known.has(usage(d))) throw Error("Décisions antérieures ambiguës");
     known.set(usage(d), d);
   }
+  const estCapture = repererCaptures([...previous, ...proposals]);
   // Un refus documenté suit la source, y compris après recadrage.
   const refused = new Set(
     [...previous, ...proposals]
@@ -470,17 +476,13 @@ export function review(pgId, previous, proposals) {
     if (bloc.length) result.bloc = bloc;
     if (seen.has(key)) throw Error("Usage dupliqué");
     seen.add(key);
-    if (captureVideo(d))
+    if (estCapture(d))
       return {
         ...result,
         decision: "revoir",
         motif: "capture vidéo",
         conserver: old?.statut,
       };
-    if (d.choix === "garder" && d.statut !== "refuse")
-      return adresse(d.enLigne)
-        ? { ...result, decision: "garder" }
-        : { ...result, decision: "revoir", motif: "image en ligne" };
     if (refused.has(d.original) && d.statut !== "refuse")
       return {
         ...result,
@@ -488,6 +490,10 @@ export function review(pgId, previous, proposals) {
         motif: "original refusé",
         conserver: old?.statut,
       };
+    if (d.choix === "garder" && d.statut !== "refuse")
+      return adresse(d.enLigne)
+        ? { ...result, decision: "garder" }
+        : { ...result, decision: "revoir", motif: "image en ligne" };
     if (old && !isDeepStrictEqual(old, d))
       return { ...result, decision: "revoir", conserver: old.statut };
     const block = reason(d) ?? bloc[0];
@@ -571,8 +577,9 @@ function defauts(d, refuses) {
 function choixImages(role, pgId, inventaire, etude, maintenant) {
   const { vues, manque } = controlerEtude(pgId, etude, maintenant);
   const referencesImages = imagesEtudiees(pgId, etude, maintenant);
+  const estCapture = repererCaptures(inventaire);
   const plan = (d) =>
-    captureVideo(d)
+    estCapture(d)
       ? "capture vidéo"
       : !manque && !correspondance(d, etude, vues, referencesImages)
         ? "passage, détail et inspiration du visuel"
@@ -671,7 +678,7 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
     return ici.map((d, i) => {
       const { causes, notes } = defauts(d, refuses);
       const probleme = plan(d);
-      if (!causes.length && probleme && (!og(d) || captureVideo(d)))
+      if (!causes.length && probleme && (!og(d) || estCapture(d)))
         causes.push(probleme);
       const double = doublon(d);
       if (double) causes.push(double);
@@ -698,6 +705,8 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
         manques.push(`image ${nom} (motif de la garder)`);
       else if (!adresse(gardee.enLigne))
         manques.push(`image ${nom} (adresse de l'image en ligne)`);
+      else if (refuses.has(gardee.original))
+        manques.push(`image ${nom} (original refusé)`);
       else if (double) manques.push(`image ${nom} (${double})`);
       else if (probleme) manques.push(`image ${nom} (${probleme})`);
       else images.push(`${nom} (image d'origine gardée)`);
