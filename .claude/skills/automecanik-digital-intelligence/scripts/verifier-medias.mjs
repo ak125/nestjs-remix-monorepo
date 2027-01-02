@@ -75,6 +75,7 @@ const nomme = (v) =>
 // Pour une licence seulement, la version peut manquer : il doit rester son nom.
 const licenceNommee = (v) =>
   text(v) &&
+  !/\b(tous droits reserves|all rights reserved)\b/.test(sansAccent(v)) &&
   nomme(
     sansAccent(v)
       .replace(/\bversion( n est)? (inconnue|(non|pas|a) \w+)/g, "")
@@ -177,41 +178,57 @@ function captureVideo(d) {
   ].some(estLienVideo);
 }
 
-// Une capture déjà identifiée reste une capture si le minutage disparaît.
-// Pour un remplacement, enLigne désigne l'ancienne image, pas la nouvelle.
-// Un plan qui déclare la capture vaut pour ce visuel, même si un autre plan dit le contraire.
+// Une photo et ses dérivés partagent le signalement. Pour une remplaçante,
+// enLigne identifie l'ancienne image. Une simple inspiration ne crée aucun lien.
+function identifiantsImage(d) {
+  const depart = source(d);
+  return [
+    ...[d.original, d.fichier, !sansDepart(d) && d.empreinteDepart].filter(sha),
+    depart,
+    d.choix === "garder" && page(d.enLigne),
+  ].filter(Boolean);
+}
+
+function memeImage(dossier, critere, signales = []) {
+  const connues = new Set(signales);
+  const liens = new Map();
+  for (const d of dossier) {
+    if (d.choix === "texte") continue;
+    const ids = identifiantsImage(d);
+    const signaler = critere(d);
+    for (const id of ids) {
+      if (signaler) connues.add(id);
+      if (!liens.has(id)) liens.set(id, []);
+      liens.get(id).push(...ids);
+    }
+  }
+  // Le parcours du Set visite aussi les identifiants ajoutés, quel que soit
+  // l'ordre des lignes (ex. adresse du plan → original → fichier de scène).
+  for (const id of connues) {
+    for (const alias of liens.get(id) ?? []) connues.add(alias);
+  }
+  return (d) => identifiantsImage(d).some((id) => connues.has(id));
+}
+
 function repererCaptures(dossier, etude) {
-  const identifiants = (d) =>
-    [
-      ...[d.original, d.fichier, d.empreinteDepart].filter(sha),
-      source(d),
-      d.choix === "garder" && page(d.enLigne),
-    ].filter(Boolean);
   const plans = Array.isArray(etude?.plans) ? etude.plans : [];
-  const connues = new Set([
-    ...dossier.filter(captureVideo).flatMap(identifiants),
+  const scenes = Array.isArray(etude?.scenes) ? etude.scenes : [];
+  const connue = memeImage(dossier, captureVideo, [
     ...plans
       .filter((p) => p?.capture)
       .map((p) => (sha(p.visuel) ? p.visuel : page(p.visuel)))
       .filter(Boolean),
+    ...scenes
+      .filter((s) => s?.capture)
+      .map((s) => s.imageCle)
+      .filter(sha),
   ]);
   return (d) =>
     d.choix !== "texte" &&
     d.statut !== "refuse" &&
-    (captureVideo(d) || identifiants(d).some((id) => connues.has(id)));
+    (captureVideo(d) || connue(d));
 }
 
-// La même image : mêmes octets (source ou fichier) ou, pour « garder », même adresse servie.
-// Ailleurs, enLigne désigne l'image à remplacer, pas celle de la ligne.
-function memeImage(dossier, critere) {
-  const identite = (d) =>
-    [
-      ...[d.original, d.fichier].filter(sha),
-      d.choix === "garder" && page(d.enLigne),
-    ].filter(Boolean);
-  const connues = new Set(dossier.filter(critere).flatMap(identite));
-  return (d) => identite(d).some((c) => connues.has(c));
-}
 const repererRefus = (dossier) =>
   memeImage(dossier, (d) => d.statut === "refuse");
 const repererRetraits = (dossier) =>
@@ -222,7 +239,7 @@ function estLienVideo(v) {
   return (
     /\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v) ||
     (adresse(v) &&
-      /(^|\.)(youtu\.be|youtube\.com|vimeo\.com|tiktok\.com)$/i.test(
+      /(^|\.)(youtu\.be|youtube(?:-nocookie)?\.com|vimeo\.com|tiktok\.com)$/i.test(
         new URL(v).hostname,
       ))
   );
@@ -275,7 +292,10 @@ function inspirationEtudiee(plan, vues, images) {
 function cleVideo(url) {
   if (!text(url) || !adresse(url)) return null;
   const u = new URL(url);
-  if (/(^|\.)youtube\.com$/.test(u.hostname) || u.hostname === "youtu.be") {
+  if (
+    /(^|\.)youtube(?:-nocookie)?\.com$/.test(u.hostname) ||
+    u.hostname === "youtu.be"
+  ) {
     const id =
       u.hostname === "youtu.be"
         ? u.pathname.slice(1)
@@ -283,7 +303,12 @@ function cleVideo(url) {
           u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
     return id ? "youtube:" + id : null;
   }
-  return u.origin + u.pathname.replace(/\/$/, "");
+  // Certains hébergeurs portent l'identifiant de la vidéo dans la requête.
+  for (const nom of [...u.searchParams.keys()]) {
+    if (/^(?:t|start|end|utm_.*)$/i.test(nom)) u.searchParams.delete(nom);
+  }
+  u.searchParams.sort();
+  return u.origin + u.pathname.replace(/\/$/, "") + u.search;
 }
 
 export function controlerEtude(pgId, etude, maintenant = Date.now()) {
@@ -291,8 +316,6 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
   if (
     !Number.isSafeInteger(pgId) ||
     etude?.pg_id !== pgId ||
-    !text(etude.selection) ||
-    !text(etude.arret) ||
     !Array.isArray(etude.videos)
   )
     return { vues, manque: "étude vidéo de la gamme (sélection et arrêt)" };
@@ -312,6 +335,9 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
       continue;
     if (!vues.has(cle)) vues.set(cle, v.langue);
   }
+  // Une observation suffit au brief image. La page et le film exigent l'étude complète.
+  if (!text(etude.selection) || !text(etude.arret))
+    return { vues, manque: "étude vidéo de la gamme (sélection et arrêt)" };
   const langues = new Set(vues.values());
   return {
     vues,
@@ -875,16 +901,19 @@ export function remise(
   return { ligne, manques };
 }
 
-function lireDossier(dir) {
-  const mesures = JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8"));
+function lireInventaire(dir) {
   const doc = readFileSync(join(dir, "00-existant.md"), "utf8");
   const blocks = [...doc.matchAll(/^```json medias\r?\n([\s\S]*?)^```\s*$/gm)];
   if ((doc.match(/^```json medias/gm) ?? []).length !== blocks.length)
     throw Error("Inventaire mal délimité");
   if (blocks.length > 1) throw Error("Plusieurs inventaires");
+  return blocks.length ? JSON.parse(blocks[0][1]) : [];
+}
+
+function lireDossier(dir) {
   return {
-    mesures,
-    inventaire: blocks.length ? JSON.parse(blocks[0][1]) : [],
+    mesures: JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8")),
+    inventaire: lireInventaire(dir),
   };
 }
 
@@ -920,6 +949,11 @@ if (import.meta.main) {
         erreurs.push("image ou vidéo étudiée pour le bloc");
     } else if (manque) erreurs.push(manque);
     if (!manque && process.argv[2] === "--avant-rendu") {
+      const inventaire = lireInventaire(dir);
+      const capture = repererCaptures(inventaire, etude);
+      const refusee = repererRefus(inventaire);
+      const retiree = repererRetraits(inventaire);
+      const interdite = (d) => capture(d) || refusee(d) || retiree(d);
       if (
         !text(etude.presentation) ||
         etude.imagesMontrees !== true ||
@@ -929,6 +963,7 @@ if (import.meta.main) {
           (s) =>
             sha(s?.imageCle) &&
             s.capture === false &&
+            !interdite({ fichier: s.imageCle }) &&
             s.droits === "verifies" &&
             inspirationEtudiee(s, vues, images) &&
             [s.vue, s.duree, s.texte, s.preuve].every(text),

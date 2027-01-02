@@ -74,8 +74,11 @@ node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs
 node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --avant-rendu <dossier>
 ```
 
-Le 08 montre à Marwane le découpage et les images clés originales avant rendu. Un échec
-suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
+Le 08 montre à Marwane le découpage et les images clés originales avant rendu.
+Le contrôle recoupe les plans, les scènes et l’inventaire de `00-existant.md`, même
+si le film ne reprend aucune image de page. Une capture, une photo refusée ou
+retirée et leurs dérivés sont exclus des blocs, des photos de départ et des images clés.
+Un échec suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
 et les alertes. Respecter les exceptions de [pages-r.md](pages-r.md) pour le titre seul et
 la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle ne vaut accord.
 
@@ -189,7 +192,9 @@ et 24 décembre 2026. Demander d’abord si un média sert (§6). **Volet image.
 qui explique le mieux ce bloc, indépendamment du film. Pour préparer une image seule,
 contrôler le relevé de ses inspirations avant le brief avec
 `node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude-images <dossier>`.
-Ce contrôle ne dispense ni des références réelles ci-dessous ni de l’étude de gamme pour la remise d’une page.
+Une seule observation documentée d’image ou de vidéo suffit pour ce brief, sans
+les champs `selection` et `arret`. Les références réelles ci-dessous restent exigées.
+La remise de page et le film exigent toujours l’étude complète de la gamme.
 Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
 Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
 cadrage issue d’une image ou d’une vidéo observée. Décrire l’idée à Codex avec ses propres mots.
