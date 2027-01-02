@@ -40,6 +40,7 @@ describe('resolveBuildIdentity', () => {
     // Dockerfile : `ARG GIT_SHA=""` quand le build ne passe pas l'argument.
     ['GIT_SHA vide', { GIT_SHA: '' }],
     ['les deux vides', { GIT_SHA: '', SOURCE_COMMIT: '' }],
+    ['clés présentes à undefined', { GIT_SHA: undefined }],
   ])('%s : absente', (_l, env) => {
     expect(resolveBuildIdentity(env)).toEqual({
       sha: null,
@@ -63,6 +64,15 @@ describe('resolveBuildIdentity', () => {
     expect(
       resolveBuildIdentity({ GIT_SHA: SHA_A, SOURCE_COMMIT: SHA_B }),
     ).toEqual({ sha: null, problem: 'build identity divergent' });
+  });
+
+  it('sérialise toujours sha et problem, null compris', () => {
+    expect(JSON.stringify(resolveBuildIdentity({ GIT_SHA: SHA_A }))).toBe(
+      `{"sha":"${SHA_A}","problem":null}`,
+    );
+    expect(JSON.stringify(resolveBuildIdentity({}))).toBe(
+      '{"sha":null,"problem":"build identity absent"}',
+    );
   });
 
   it('lit process.env par défaut', () => {

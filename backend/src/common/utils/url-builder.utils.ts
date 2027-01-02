@@ -138,8 +138,8 @@ export function buildConstructeurTypeUrl(
  */
 export function extractIdFromSlug(slug: string): number | null {
   if (!slug) return null;
-  const match = slug.match(/-(\d+)$/);
-  return match ? parseInt(match[1], 10) : null;
+  const id = slug.match(/-(\d+)$/)?.[1];
+  return id === undefined ? null : parseInt(id, 10);
 }
 
 /**

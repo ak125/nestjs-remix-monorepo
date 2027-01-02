@@ -552,7 +552,7 @@ describe('SeoMonitoringController — GET timeseries/ga4', () => {
     expect(res.to).toBe('2026-10-07');
 
     expect(ga4Calls(calls)).toHaveLength(1);
-    expect(ga4Calls(calls)[0].ops).toEqual([
+    expect(ga4Calls(calls)[0]?.ops).toEqual([
       [
         'select',
         [
@@ -774,7 +774,7 @@ describe('SeoMonitoringController — GET timeseries/ga4', () => {
     expect(
       Math.round((Date.parse(res.to) - Date.parse(res.from)) / 86_400_000),
     ).toBe(90);
-    expect(ga4Calls(calls)[0].ops).toContainEqual(['gte', ['date', res.from]]);
+    expect(ga4Calls(calls)[0]?.ops).toContainEqual(['gte', ['date', res.from]]);
   });
 
   it.each([

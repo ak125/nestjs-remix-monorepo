@@ -189,12 +189,13 @@ export class Ga4DailyFetcherService {
       return result;
     }
 
+    const expectedPages = options.pagePathPatterns?.length;
     const runId = dryRun
       ? DRY_RUN_ID
       : await this.runsService.logStarted(this.supabase, {
           source: 'ga4',
           scope: `${property}@${options.date}`,
-          expectedPages: options.pagePathPatterns?.length,
+          ...(expectedPages === undefined ? {} : { expectedPages }),
           extra: { runtime: runtimeIdentity() },
         });
     result.runId = runId;
@@ -414,8 +415,8 @@ export class Ga4DailyFetcherService {
       result.durationSeconds = (Date.now() - startedAt) / 1000;
       const extra = { ...baseExtra, dates: this.journalDates(result) };
       if (!dryRun) {
-        if (dates.failed.length > 0) {
-          const first = dates.failed[0];
+        const first = dates.failed[0];
+        if (first !== undefined) {
           await this.runsService.logFailed(this.supabase, {
             runId,
             source: 'ga4',

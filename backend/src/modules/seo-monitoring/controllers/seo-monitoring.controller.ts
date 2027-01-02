@@ -249,7 +249,7 @@ export class SeoMonitoringController {
       },
       { clicks: 0, impressions: 0, position_sum: 0 },
     );
-    const lastDataDate = daily.length ? daily[daily.length - 1].date : null;
+    const lastDataDate = daily[daily.length - 1]?.date ?? null;
     const expectedFrom =
       dateFrom > this.gscExpectedFrom ? dateFrom : this.gscExpectedFrom;
     const expectedTo =
@@ -409,7 +409,7 @@ export class SeoMonitoringController {
         exhaustive: !boundReached,
         rows_read: rowsRead,
         days_present: daily.length,
-        last_data_date: daily.length ? daily[daily.length - 1].date : null,
+        last_data_date: daily[daily.length - 1]?.date ?? null,
       },
     };
   }
@@ -518,14 +518,20 @@ export class SeoMonitoringController {
   async runGsc(@Body() body: { date?: string; dryRun?: boolean }) {
     const date =
       body.date ?? new Date(Date.now() - 86_400_000).toISOString().slice(0, 10); // J-1 par défaut
-    return this.gscFetcher.fetchAndPersist({ date, dryRun: body.dryRun });
+    return this.gscFetcher.fetchAndPersist({
+      date,
+      ...(body.dryRun === undefined ? {} : { dryRun: body.dryRun }),
+    });
   }
 
   @Post('run/ga4')
   async runGa4(@Body() body: { date?: string; dryRun?: boolean }) {
     const date =
       body.date ?? new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    return this.ga4Fetcher.fetchAndPersist({ date, dryRun: body.dryRun });
+    return this.ga4Fetcher.fetchAndPersist({
+      date,
+      ...(body.dryRun === undefined ? {} : { dryRun: body.dryRun }),
+    });
   }
 
   // ─── Phase 2 — On-page audit findings ────────────────────────────────
@@ -573,9 +579,11 @@ export class SeoMonitoringController {
     },
   ) {
     return this.rContentAuditor.audit({
-      sources: body.sources,
-      thinContentThreshold: body.thinContentThreshold,
-      dryRun: body.dryRun,
+      ...(body.sources === undefined ? {} : { sources: body.sources }),
+      ...(body.thinContentThreshold === undefined
+        ? {}
+        : { thinContentThreshold: body.thinContentThreshold }),
+      ...(body.dryRun === undefined ? {} : { dryRun: body.dryRun }),
     });
   }
 }

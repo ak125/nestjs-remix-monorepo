@@ -85,7 +85,7 @@ describe('Search Analytics — forme réelle (capture 2026-09-11)', () => {
     expect(propertyTotalDay.responseAggregationType).toBe('byProperty');
     expect(propertyTotalDay.rows).toHaveLength(1);
     const row = propertyTotalDay.rows[0];
-    expect('keys' in row).toBe(false);
+    expect(row).not.toHaveProperty('keys');
     expect(
       GSCDailyPropertyTotalRowSchema.safeParse({ date: CAPTURE_DAY, ...row })
         .success,

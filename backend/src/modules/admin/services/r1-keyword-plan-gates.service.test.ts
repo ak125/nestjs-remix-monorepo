@@ -124,7 +124,7 @@ describe('R1KeywordPlanGatesService.runR1Gates — RG5 FAQ', () => {
 
     const { gateReport } = await gates.runR1Gates(ROW);
 
-    expect(gateReport.RG5_FAQ_DEDUP.status).toBe('pass');
+    expect(gateReport.RG5_FAQ_DEDUP?.status).toBe('pass');
   });
 
   it('FAQ R1 illisible → erreur, jamais « pass »', async () => {

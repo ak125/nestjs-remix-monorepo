@@ -109,6 +109,76 @@ describe('CruxAlerterService', () => {
       const r = svc.evaluateDelta('lcp', 2000, [0, 0, 0, 0]);
       expect(r.severity).toBeNull();
     });
+
+    it.each<[string, number[], number]>([
+      ['even count → mean of the two middle values', [4, 1, 3, 2], 2.5],
+      ['odd count → middle value', [50, 10, 40, 20, 30], 30],
+      ['numeric order, not lexical', [900, 10000, 1000, 2000], 1500],
+      ['duplicates count individually', [5, 1, 5, 2, 5], 5],
+      ['duplicates around the middle', [7, 7, 9, 1], 7],
+      ['zeros and negatives are kept', [-100, 200, 0, 100], 50],
+      ['non-finite dropped, odd remainder', [NaN, 30, Infinity, 10, 20], 20],
+      ['non-finite dropped, even remainder', [NaN, 30, -Infinity, 10], 20],
+      ['single finite value left', [NaN, Infinity, -Infinity, 40], 40],
+      ['CLS median is not rounded', [0.3, 0.1, 0.2, 0.15], (0.15 + 0.2) / 2],
+    ])('median: %s', (_label, baseline, expected) => {
+      expect(svc.evaluateDelta('cls', expected, baseline)).toEqual({
+        severity: null,
+        baselineMedian: expected,
+        deltaPct: 0,
+      });
+    });
+
+    it('no finite value → everything null', () => {
+      expect(
+        svc.evaluateDelta('lcp', 3000, [NaN, Infinity, -Infinity, NaN]),
+      ).toEqual({ severity: null, baselineMedian: null, deltaPct: null });
+    });
+
+    it.each<[string, number[], number]>([
+      ['zero', [0, 0, 0, 0], 0],
+      ['negative', [-40, -10, -30, -20], -25],
+    ])('%s median is reported, without Δ%%', (_label, baseline, expected) => {
+      expect(svc.evaluateDelta('lcp', 3000, baseline)).toEqual({
+        severity: null,
+        baselineMedian: expected,
+        deltaPct: null,
+      });
+    });
+
+    it.each<[string, number[]]>([
+      ['empty', []],
+      ['three values', [1800, 1800, 1800]],
+    ])('history too short (%s) → everything null', (_label, baseline) => {
+      expect(svc.evaluateDelta('lcp', 3000, baseline)).toEqual({
+        severity: null,
+        baselineMedian: null,
+        deltaPct: null,
+      });
+    });
+
+    it('history length is checked before non-finite values are dropped', () => {
+      const r = svc.evaluateDelta('lcp', 3000, [1800, NaN, NaN, NaN]);
+      expect(r.severity).toBe('CRIT');
+      expect(r.baselineMedian).toBe(1800);
+    });
+
+    it('does not reorder or modify the baseline', () => {
+      const baseline = [2000, NaN, 1600, 1800, 1700];
+      svc.evaluateDelta('lcp', 2100, baseline);
+      expect(baseline).toEqual([2000, NaN, 1600, 1800, 1700]);
+    });
+
+    it('severity follows the median of an unsorted baseline', () => {
+      // median 2000 ; WARN from 2300 (+15%), CRIT from 2600 (+30%)
+      const baseline = [2100, 1000, 9000, 1900];
+      const severity = (current: number) =>
+        svc.evaluateDelta('lcp', current, baseline).severity;
+      expect(severity(2299)).toBeNull();
+      expect(severity(2300)).toBe('WARN');
+      expect(severity(2599)).toBe('WARN');
+      expect(severity(2600)).toBe('CRIT');
+    });
   });
 
   describe('transitionState — state machine', () => {

@@ -20,8 +20,8 @@ import { google } from 'googleapis';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
 
 export interface GoogleSAReadiness {
-  gsc: { ready: boolean; reason?: string };
-  ga4: { ready: boolean; reason?: string };
+  gsc: { ready: boolean; reason?: string | undefined };
+  ga4: { ready: boolean; reason?: string | undefined };
 }
 
 @Injectable()

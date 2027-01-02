@@ -50,7 +50,7 @@ const lokiBody = (
 
 describe('SeoKpiController — sans commande shell, entrées validées', () => {
   let app: INestApplication;
-  let fetchMock: jest.SpyInstance;
+  let fetchMock: jest.SpiedFunction<typeof fetch>;
   const savedEnv = {
     LOKI_URL: process.env.LOKI_URL,
     SITEMAP_URL: process.env.SITEMAP_URL,
@@ -66,16 +66,28 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
     }
   };
 
-  /** Appels sortants reçus : cible sans paramètres, paramètres, options. */
-  const outgoingCalls = () =>
-    fetchMock.mock.calls.map(([target, init]) => {
-      const url = new URL(String(target));
-      return {
-        target: `${url.origin}${url.pathname}`,
-        params: Object.fromEntries(url.searchParams),
-        init: init as RequestInit,
-      };
-    });
+  /**
+   * Appel sortant reçu à ce rang (0 = premier) : cible sans paramètres,
+   * paramètres, options. Un appel ou des options absents font échouer le test.
+   */
+  const outgoingCall = (rank: number) => {
+    const call = fetchMock.mock.calls[rank];
+    if (!call) {
+      throw new Error(
+        `Appel sortant ${rank} absent (${fetchMock.mock.calls.length} reçu(s))`,
+      );
+    }
+    const [target, init] = call;
+    if (!init) {
+      throw new Error(`Appel sortant ${rank} sans options`);
+    }
+    const url = new URL(String(target));
+    return {
+      target: `${url.origin}${url.pathname}`,
+      params: Object.fromEntries(url.searchParams),
+      init,
+    };
+  };
 
   beforeAll(async () => {
     process.env.LOKI_URL = LOKI_BASE;
@@ -153,7 +165,8 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
         },
       });
 
-      const [sitemapCall, lokiCall] = outgoingCalls();
+      const sitemapCall = outgoingCall(0);
+      const lokiCall = outgoingCall(1);
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(sitemapCall.target).toBe(SITEMAP);
       expect(sitemapCall.params).toEqual({});
@@ -183,7 +196,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
         expect(res.status).toBe(200);
         expect(res.body.data.timeWindow).toBe(timeWindow);
         expect(res.body.data.crawl.status).toBe('excellent');
-        expect(outgoingCalls()[1].params.query).toContain(`[${timeWindow}]`);
+        expect(outgoingCall(1).params.query).toContain(`[${timeWindow}]`);
       },
     );
 
@@ -276,7 +289,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
           totalUrls: 2,
         });
         expect(fetchMock).toHaveBeenCalledTimes(2);
-        expect(outgoingCalls()[0].target).toBe(DEFAULT_SITEMAP);
+        expect(outgoingCall(0).target).toBe(DEFAULT_SITEMAP);
       } finally {
         process.env.SITEMAP_URL = configured;
       }
@@ -312,7 +325,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
         },
       });
 
-      const [lokiCall] = outgoingCalls();
+      const lokiCall = outgoingCall(0);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(lokiCall.target).toBe(`${LOKI_BASE}/loki/api/v1/query`);
       expect(lokiCall.params.query).toBe(
@@ -332,7 +345,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.timeWindow).toBe('72h');
-      expect(outgoingCalls()[0].params.query).toMatch(/^topk\(10, .*\[72h\]/);
+      expect(outgoingCall(0).params.query).toMatch(/^topk\(10, .*\[72h\]/);
     });
 
     it.each([['1'], ['50']])('accepte la borne limit=%s', async (limit) => {
@@ -343,7 +356,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
         .query({ limit });
 
       expect(res.status).toBe(200);
-      expect(outgoingCalls()[0].params.query).toContain(`topk(${limit}, `);
+      expect(outgoingCall(0).params.query).toContain(`topk(${limit}, `);
     });
 
     it.each([['0'], ['51'], ['-1'], ['1.5'], ['05'], ['abc'], ['']])(
@@ -438,7 +451,7 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
           ],
         },
       });
-      expect(outgoingCalls()[0].params.query).toBe(
+      expect(outgoingCall(0).params.query).toBe(
         'topk(2, sum by (path) (count_over_time({job="caddy-access"} | json | bot != "" | __error__="" [24h])))',
       );
       expectNoProcessLaunched();
@@ -456,8 +469,8 @@ describe('SeoKpiController — sans commande shell, entrées validées', () => {
 
       expect(byDefault.status).toBe(200);
       expect(atMax.status).toBe(200);
-      expect(outgoingCalls()[0].params.query).toMatch(/^topk\(20, .*\[72h\]/);
-      expect(outgoingCalls()[1].params.query).toMatch(/^topk\(100, /);
+      expect(outgoingCall(0).params.query).toMatch(/^topk\(20, .*\[72h\]/);
+      expect(outgoingCall(1).params.query).toMatch(/^topk\(100, /);
     });
 
     it.each([['0'], ['101'], ['1000'], ['abc']])(

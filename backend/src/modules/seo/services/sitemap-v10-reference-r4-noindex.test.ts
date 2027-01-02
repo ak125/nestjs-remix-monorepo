@@ -60,11 +60,22 @@ function buildService(
 
 async function locs(file: string): Promise<string[]> {
   const xml = await fs.readFile(file, 'utf8');
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => {
+    const loc = m[1];
+    // Échec explicite : une balise sans URL capturée ne doit jamais être ignorée.
+    if (loc === undefined) {
+      throw new Error('Balise <loc> sans URL capturée');
+    }
+    return loc;
+  });
 }
 
-const LISTED = ['capteur-de-pluie', 'volant-moteur'];
-const OTHERS = ['soupape-d-admission', 'disque-de-frein', 'plaquette-de-frein'];
+const LISTED: [string, string] = ['capteur-de-pluie', 'volant-moteur'];
+const OTHERS: [string, string, string] = [
+  'soupape-d-admission',
+  'disque-de-frein',
+  'plaquette-de-frein',
+];
 const rows = [OTHERS[0], LISTED[0], OTHERS[1], LISTED[1], OTHERS[2]].map(
   (slug, i) => ({ slug, updated_at: `2026-11-2${i}T00:00:00Z` }),
 );

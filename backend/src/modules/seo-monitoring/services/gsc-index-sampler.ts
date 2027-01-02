@@ -62,11 +62,12 @@ export function allocateStratifiedSample(
       const pool = pools[strate];
       if (!pool) continue;
       let i = cursors[strate] ?? 0;
+      let url = pool[i];
       // avance jusqu'à une URL non encore prise
-      while (i < pool.length && seen.has(pool[i])) i++;
-      if (i < pool.length) {
-        seen.add(pool[i]);
-        out.push({ url: pool[i], strate });
+      while (url !== undefined && seen.has(url)) url = pool[++i];
+      if (url !== undefined) {
+        seen.add(url);
+        out.push({ url, strate });
         cursors[strate] = i + 1;
         progressed = true;
       } else {

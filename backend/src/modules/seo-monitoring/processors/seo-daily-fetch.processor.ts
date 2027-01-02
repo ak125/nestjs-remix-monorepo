@@ -59,7 +59,7 @@ export interface SeoDailyFetchPerSourceResult {
   status: 'ok' | 'skipped' | 'failed';
   rowsInserted: number;
   durationSeconds: number;
-  message?: string;
+  message?: string | undefined;
 }
 
 export interface SeoDailyFetchResult {

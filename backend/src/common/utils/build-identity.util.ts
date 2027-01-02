@@ -33,7 +33,7 @@ export function resolveBuildIdentity(
   const distinct = new Set(declared);
   if (distinct.size > 1)
     return { sha: null, problem: 'build identity divergent' };
-  if (distinct.size === 0)
-    return { sha: null, problem: 'build identity absent' };
-  return { sha: [...distinct][0], problem: null };
+  const [sha] = distinct;
+  if (sha === undefined) return { sha: null, problem: 'build identity absent' };
+  return { sha, problem: null };
 }

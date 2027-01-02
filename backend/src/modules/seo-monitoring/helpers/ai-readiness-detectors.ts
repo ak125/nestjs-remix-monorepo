@@ -1,12 +1,11 @@
 export function detectExtractableTldr(html: string): 0 | 1 {
   const HEAD_WINDOW = 1000;
   const head = html.slice(0, HEAD_WINDOW);
-  const pMatch = head.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
-  if (!pMatch) return 0;
+  let text = head.match(/<p[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+  if (text === undefined) return 0;
   // Strip nested tags safely (loop until stable). Single-pass `.replace`
   // misses inputs like "<<script>script>" — flagged as
   // js/incomplete-multi-character-sanitization by CodeQL.
-  let text = pMatch[1];
   let prev: string;
   do {
     prev = text;
@@ -21,8 +20,10 @@ export function detectFaqSchema(html: string): 0 | 1 {
     /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let match: RegExpExecArray | null;
   while ((match = ldRegex.exec(html)) !== null) {
+    const json = match[1];
+    if (json === undefined) continue;
     try {
-      const parsed = JSON.parse(match[1]);
+      const parsed = JSON.parse(json);
       if (hasFaqPage(parsed)) return 1;
     } catch {
       // ignore invalid JSON-LD
@@ -49,6 +50,7 @@ export function detectVisibleSources(html: string, ownHostname: string): 0 | 1 {
   let match: RegExpExecArray | null;
   while ((match = aRegex.exec(stripped)) !== null) {
     const href = match[1];
+    if (href === undefined) continue;
     if (href.startsWith('/') || href.startsWith('#')) continue;
     try {
       const url = new URL(href);
