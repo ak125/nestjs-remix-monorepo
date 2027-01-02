@@ -113,6 +113,7 @@ function buildCarSchema(vehicle: VehicleData, canonicalUrl: string) {
 /**
  * Génère le schéma Product principal avec refs OEM.
  * `sellablePieces` est non vide : l'agrégat ne décrit que des offres réelles.
+ * Il ne contient aucun accessoire : le Product porte le nom de la gamme.
  */
 function buildProductSchema(
   params: SchemaParams,
@@ -334,6 +335,8 @@ export function buildPiecesProductSchema(params: SchemaParams) {
   // Sans pièce achetable, la page ne publie ni Product ni liste d'offres.
   const sellablePieces = selectSellablePieces(pieces);
   const hasOffers = sellablePieces.length > 0;
+  // Les accessoires gardent leur offre, sous leur nom, dans la liste.
+  const mainPieces = sellablePieces.filter((piece) => !piece.isAccessory);
 
   // Refs OEM
   const oemRefsArray = oemRefs?.oemRefs || oemRefsSeo || [];
@@ -352,12 +355,16 @@ export function buildPiecesProductSchema(params: SchemaParams) {
       buildCarSchema(vehicle, canonicalUrl),
       ...(hasOffers
         ? [
-            buildProductSchema(
-              params,
-              sellablePieces,
-              oemRefsArray,
-              relatedProducts,
-            ),
+            ...(mainPieces.length > 0
+              ? [
+                  buildProductSchema(
+                    params,
+                    mainPieces,
+                    oemRefsArray,
+                    relatedProducts,
+                  ),
+                ]
+              : []),
             buildItemListSchema(
               sellablePieces,
               gamme,

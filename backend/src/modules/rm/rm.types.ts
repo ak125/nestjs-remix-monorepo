@@ -143,6 +143,8 @@ export interface RmProductV2 extends RmProduct {
   image: string;
   filtre_gamme: string;
   is_accessory: boolean;
+  /** Famille d'accessoires, hors du prix « dès ». Posé en sortie de l'API. */
+  accessory_family?: boolean;
 }
 
 /**

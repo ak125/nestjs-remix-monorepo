@@ -1,4 +1,8 @@
-import { classifyPageV2Result } from '../../../src/modules/rm/utils/page-v2-response';
+import {
+  classifyPageV2Result,
+  isAccessoryFamily,
+  mainPartMinPrice,
+} from '../../../src/modules/rm/utils/page-v2-response';
 
 describe('classifyPageV2Result', () => {
   it('ok when success', () => {
@@ -33,5 +37,41 @@ describe('classifyPageV2Result', () => {
     expect(
       classifyPageV2Result({ success: false, error: { message: 'no code' } }),
     ).toBe('error');
+  });
+});
+
+describe('isAccessoryFamily', () => {
+  it.each([
+    ['Accessoires de plaquette', true],
+    ['Accessoires mâchoire de frein', true],
+    [' accessoire de frein', true],
+    ['Plaquettes de frein', false],
+    ["Galet tendeur de courroie d'accessoire", false],
+    ['Accessoirisé', false],
+    ['', false],
+    [null, false],
+    [undefined, false],
+  ])('%s → %s', (family, expected) => {
+    expect(isAccessoryFamily(family)).toBe(expected);
+  });
+});
+
+describe('mainPartMinPrice', () => {
+  it('ignore les accessoires et les prix à zéro', () => {
+    expect(
+      mainPartMinPrice([
+        { price_ttc: 0, filtre_gamme: 'Plaquettes de frein' },
+        { price_ttc: 36.11, filtre_gamme: 'Plaquettes de frein' },
+        { price_ttc: 7.31, filtre_gamme: 'Accessoires de plaquette' },
+      ]),
+    ).toBe(36.11);
+  });
+  it('null sans vraie pièce vendable', () => {
+    expect(
+      mainPartMinPrice([
+        { price_ttc: 7.31, filtre_gamme: 'Accessoires de plaquette' },
+      ]),
+    ).toBeNull();
+    expect(mainPartMinPrice([])).toBeNull();
   });
 });

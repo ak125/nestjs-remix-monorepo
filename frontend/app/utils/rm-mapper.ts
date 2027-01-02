@@ -103,6 +103,7 @@ function mapRmV2ProductsToPieceData(products: RmProductV2[]): PieceData[] {
     side: p.piece_position || undefined,
     image: p.image || undefined,
     matchKind: 0,
+    ...(p.accessory_family && { isAccessory: true }),
   }));
 }
 
@@ -290,7 +291,10 @@ export function mapRmV2ToLoaderData(
   // Calculate prices
   // 0 = aucun prix : l'en-tête et la barre d'outils n'affichent alors aucun « dès ».
   const priceStats = calculatePriceStats(pieces);
-  const minPrice = rmV2.minPrice || (priceStats.minPrice ?? 0);
+  // Le repli écarte aussi les accessoires : une page qui n'a qu'eux n'annonce rien.
+  const minPrice =
+    rmV2.minPrice ||
+    (calculatePriceStats(pieces.filter((p) => !p.isAccessory)).minPrice ?? 0);
   const maxPrice = priceStats.maxPrice ?? 0;
 
   // Default performance
