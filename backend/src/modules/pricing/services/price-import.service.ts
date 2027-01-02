@@ -7,12 +7,7 @@
  *
  * Logs carry correlation IDs (batchId/rawId) per the observability contract.
  */
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { centsToEur } from './pricing-formula.service';
 import {
@@ -21,13 +16,10 @@ import {
   ProfileError,
 } from './supplier-profile.service';
 import {
-  APPROVABLE_REASONS,
   computeDryRun,
-  type ApprovedDelta,
   type CatalogPiece,
   type DryRunOptions,
   type DryRunReport,
-  type DryRunRow,
   type ExistingPriceRow,
   type ImportLine,
 } from './price-import.dry-run';
@@ -76,26 +68,6 @@ export interface ImportRequest {
   tariffDate?: string;
 }
 
-/** One price change above the limit, as shown by the dry-run. */
-export interface DeltaApprovalLine extends ApprovedDelta {
-  pieceIdI: number;
-}
-
-/**
- * Owner agreement to go past the 30 % limit. It names the exact lines and the
- * exact simulation (`batchId` of the commit + `projectionChecksum`): any change in
- * the file, the options or the prices in base voids it. The service checks this
- * link; that the agreement was really given is attested by the operator, and
- * `approvedBy` / `reference` are kept on the batch.
- */
-export interface DeltaApproval {
-  approvedBy: string;
-  /** Where the agreement can be read (date and place of the owner's message). */
-  reference: string;
-  projectionChecksum: string;
-  lines: DeltaApprovalLine[];
-}
-
 const TARIFF_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
@@ -120,8 +92,18 @@ export function toPriDateFrom(tariffDate: string | undefined): string {
   return iso;
 }
 
-/** Refuses request options that would loosen a price guard (stricter ones are fine). */
-export function assertNoLoosenedGuard(options: DryRunOptions = {}): void {
+/**
+ * Refuses a request that would loosen a price guard (stricter options are fine).
+ * There is no exception to the variation limit: a request can only DECLARE an owner
+ * agreement, the service cannot verify it. Lines above the limit stay in review.
+ */
+export function assertNoLoosenedGuard(req: ImportRequest): void {
+  if ('deltaApproval' in req) {
+    throw new BadRequestException(
+      'deltaApproval is not supported: lines above the variation limit stay in review',
+    );
+  }
+  const options = req.options ?? {};
   const inv = options.invariants ?? {};
   const above = (v: unknown, max: number) =>
     v != null && !(typeof v === 'number' && v >= 0 && v <= max);
@@ -134,85 +116,9 @@ export function assertNoLoosenedGuard(options: DryRunOptions = {}): void {
   if (refused.length > 0) {
     throw new BadRequestException(
       `options.invariants.${refused.join(', ')}: a price guard cannot be loosened by an option. ` +
-        'Above the variation limit, commit with deltaApproval (exact lines of the simulation)',
+        'Lines above the variation limit stay in review',
     );
   }
-}
-
-const isApprovable = (r: DryRunRow): boolean =>
-  r.rejected === true &&
-  (r.rejectReason ?? '')
-    .split(',')
-    .every((c) => APPROVABLE_REASONS.includes(c));
-
-/** Pure: the lines only an owner agreement can let through. */
-export function linesNeedingApproval(
-  report: Pick<DryRunReport, 'rows'>,
-): DeltaApprovalLine[] {
-  return report.rows.filter(isApprovable).map((r) => ({
-    pieceIdI: r.priPieceIdI!,
-    oldVenteHtCents: r.oldVenteHtCents!,
-    newVenteHtCents: r.newVenteHtCents!,
-  }));
-}
-
-/** Pure: fingerprint of everything a simulation would write or refuse. */
-export function projectionChecksum(
-  report: Pick<DryRunReport, 'rows'>,
-  activate: boolean,
-): string {
-  const rows = report.rows.map((r) => [
-    r.key,
-    r.priPieceIdI ?? null,
-    r.operation ?? null,
-    r.achatHtCents ?? null,
-    r.grosHtCents ?? null,
-    r.remisePct ?? null,
-    r.appliedMargePct ?? null,
-    r.oldVenteHtCents ?? null,
-    r.newVenteHtCents ?? null,
-    r.newVenteTtcCents ?? null,
-    r.rejectReason ?? null,
-    r.skippedState ?? null,
-    r.duplicate ?? false,
-  ]);
-  return createHash('sha256')
-    .update(JSON.stringify({ activate, rows }))
-    .digest('hex');
-}
-
-/**
- * Pure: the approved changes, or a refusal. The simulation must be the approved
- * one and each line must be one that needs the approval, at the same amounts.
- */
-export function resolveApprovedDeltas(
-  base: Pick<DryRunReport, 'rows'>,
-  checksum: string,
-  approval: DeltaApproval,
-): Map<number, ApprovedDelta> {
-  if (approval.projectionChecksum !== checksum) {
-    throw new ConflictException(
-      'deltaApproval: prices, file or options changed since the approved simulation. Run a new dry-run',
-    );
-  }
-  const needed = new Map(
-    linesNeedingApproval(base).map((l) => [l.pieceIdI, l]),
-  );
-  const approved = new Map<number, ApprovedDelta>();
-  for (const l of approval.lines) {
-    const n = needed.get(l.pieceIdI);
-    if (
-      !n ||
-      n.oldVenteHtCents !== l.oldVenteHtCents ||
-      n.newVenteHtCents !== l.newVenteHtCents
-    ) {
-      throw new ConflictException(
-        `deltaApproval: piece ${l.pieceIdI} does not match a line of the simulation awaiting approval`,
-      );
-    }
-    approved.set(l.pieceIdI, n);
-  }
-  return approved;
 }
 
 /**
@@ -353,7 +259,6 @@ export class PriceImportService {
   private async computeReport(
     req: ImportRequest,
     lines: ImportLine[],
-    approval?: DeltaApproval,
   ): Promise<DryRunReport> {
     const existing = await this.repo.fetchExistingByBrand(req.brandPmId);
     const needCatalog = lines.some(
@@ -368,16 +273,8 @@ export class PriceImportService {
       ...req.options,
       activate: req.activate ?? false, // preview reflects the activation mode (default PENDING)
       resolveGridVenteHt: this.makeGridResolver(rules),
-      approvedDeltas: undefined, // never taken from the request
     };
-    const base = computeDryRun(lines, existing, catalog, opts);
-    if (!approval) return base;
-    const approvedDeltas = resolveApprovedDeltas(
-      base,
-      projectionChecksum(base, opts.activate ?? false),
-      approval,
-    );
-    return computeDryRun(lines, existing, catalog, { ...opts, approvedDeltas });
+    return computeDryRun(lines, existing, catalog, opts);
   }
 
   /**
@@ -413,50 +310,11 @@ export class PriceImportService {
     }
   }
 
-  /**
-   * The approval must name the batch of its own simulation: same supplier, same
-   * file, not committed yet, same projection. Nothing is written before this check.
-   */
-  private async checkApproval(
-    batchId: string,
-    req: ImportRequest,
-    approval: DeltaApproval,
-  ): Promise<void> {
-    const filled = (v: unknown) => typeof v === 'string' && v.trim() !== '';
-    if (
-      !filled(approval.approvedBy) ||
-      !filled(approval.reference) ||
-      !filled(approval.projectionChecksum) ||
-      !Array.isArray(approval.lines) ||
-      approval.lines.length === 0
-    ) {
-      throw new BadRequestException(
-        'deltaApproval requires approvedBy, reference, projectionChecksum and lines',
-      );
-    }
-    const batch = await this.repo.getBatchSummary(batchId);
-    if (
-      !batch ||
-      batch.status !== 'DRY_RUN_OK' ||
-      batch.supplierId !== req.supplierId ||
-      batch.sourceFileHash !== this.hashRows(req.fileRows) ||
-      batch.checksum !== approval.projectionChecksum
-    ) {
-      throw new ConflictException(
-        `deltaApproval: batch ${batchId} is not the approved simulation of this file`,
-      );
-    }
-  }
-
   /** Dry-run: persist RAW, open a batch, compute the report. No price writes. */
-  async dryRun(req: ImportRequest): Promise<{
-    batchId: string;
-    report: DryRunReport;
-    /** To quote in `deltaApproval`, with the approved lines. */
-    projectionChecksum: string;
-    needingApproval: DeltaApprovalLine[];
-  }> {
-    assertNoLoosenedGuard(req.options);
+  async dryRun(
+    req: ImportRequest,
+  ): Promise<{ batchId: string; report: DryRunReport }> {
+    assertNoLoosenedGuard(req);
     const sourceHash = this.hashRows(req.fileRows);
     const lines = await this.buildLines(req);
     const rawId = await this.repo.insertRaw({
@@ -474,29 +332,27 @@ export class PriceImportService {
       operator: req.operator ?? null,
     });
     const report = await this.computeReport(req, lines);
-    const checksum = projectionChecksum(report, req.activate ?? false);
-    const needingApproval = linesNeedingApproval(report);
     // failed_rows = lignes refusées par le garde-fou des prix : état lu par le
     // producteur du rapport du matin (price-guard-signal.core, mandat EI).
     await this.repo.setBatchStatus(batchId, 'DRY_RUN_OK', {
-      checksum, // the file itself is identified by source_file_hash
+      checksum: sourceHash,
       failed_rows: countInvariantRejections(report),
     });
     this.logger.log(
       `[PRICING_IMPORT] dry-run batchId=${batchId} rawId=${rawId} matched=${report.matchedCount} ` +
         `(insert=${report.insertedCount} update=${report.updatedCount}) unmatched=${report.unmatchedCount} ` +
-        `rejected=${report.rejectedCount} outliers=${report.outlierCount} divergent=${report.divergentCount} duplicates=${report.duplicateCount} needingApproval=${needingApproval.length} activated=${report.activatedCount} ` +
+        `rejected=${report.rejectedCount} outliers=${report.outlierCount} divergent=${report.divergentCount} duplicates=${report.duplicateCount} activated=${report.activatedCount} ` +
         `ΔventeHT_cents=${report.totalDeltaVenteHtCents} ΔCA_cents=${report.estimatedRevenueDeltaCents}`,
     );
-    return { batchId, report, projectionChecksum: checksum, needingApproval };
+    return { batchId, report };
   }
 
   /** Commit: chunked atomic upsert under the COMMITTING mutex. */
   async commit(
     batchId: string,
-    req: ImportRequest & { deltaApproval?: DeltaApproval },
+    req: ImportRequest,
   ): Promise<CommitChunkResult> {
-    assertNoLoosenedGuard(req.options);
+    assertNoLoosenedGuard(req);
     // Tariff date and real supplier are written on every committed row: refuse
     // the commit before any write when either is missing (no default value).
     const dateFrom = toPriDateFrom(req.tariffDate);
@@ -507,11 +363,8 @@ export class PriceImportService {
       );
     }
 
-    const approval = req.deltaApproval;
-    if (approval) await this.checkApproval(batchId, req, approval);
-
     const lines = await this.buildLines(req);
-    const report = await this.computeReport(req, lines, approval);
+    const report = await this.computeReport(req, lines);
 
     const payloads = buildCommitPayloads(report, req.brandPmId, {
       frs,
@@ -520,22 +373,7 @@ export class PriceImportService {
     await this.repo.assertCommitChecksDeployed(req.supplierId);
 
     // Acquire the per-supplier mutex (partial unique index rejects a concurrent one).
-    // An approval is recorded on the batch before the first price is written.
-    const approvalTrace = approval
-      ? `dérogation variation : ${approval.approvedBy.trim()} (${approval.reference.trim()}), ${approval.lines.length} pièce(s)`
-      : null;
-    await this.repo.setBatchStatus(
-      batchId,
-      'COMMITTING',
-      approvalTrace
-        ? {
-            operator: [req.operator, approvalTrace].filter(Boolean).join(' | '),
-          }
-        : {},
-    );
-    if (approvalTrace) {
-      this.logger.warn(`[PRICING_IMPORT] batchId=${batchId} ${approvalTrace}`);
-    }
+    await this.repo.setBatchStatus(batchId, 'COMMITTING');
     const totals = { committed: 0, skipped: 0, missing: 0, conflicts: 0 };
     try {
       for (let seq = 0, i = 0; i < payloads.length; i += CHUNK_SIZE, seq++) {

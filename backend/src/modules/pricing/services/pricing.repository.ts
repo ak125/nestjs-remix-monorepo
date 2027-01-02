@@ -131,8 +131,6 @@ export interface BatchSummary {
   supplierId: string | null;
   operation: string | null;
   failedRows: number | null;
-  sourceFileHash: string | null;
-  checksum: string | null;
 }
 
 export interface CommitRowPayload {
@@ -160,6 +158,12 @@ export interface CommitRowPayload {
   /** UPDATE only: price state used for the computation, checked under lock. */
   expected?: ExpectedPriceState;
 }
+
+/**
+ * Version returned by the `pricing_commit_chunk` that checks the expected price
+ * state under lock (migration 20270102_pricing_commit_chunk_refus_creation).
+ */
+export const COMMIT_CHECKS_VERSION = 'expected-price-state.v1';
 
 /** Row counts returned by `pricing_commit_chunk`. */
 export interface CommitChunkResult {
@@ -463,13 +467,14 @@ export class PricingRepository extends SupabaseBaseService {
       p_activate: input.activate ?? false,
     });
     if (error) throw error;
-    const res = data as CommitChunkResult | null;
-    if (typeof res?.conflicts !== 'number') {
+    const res = data as (CommitChunkResult & { checks?: string }) | null;
+    if (res?.checks !== COMMIT_CHECKS_VERSION) {
       throw new Error(
-        'pricing_commit_chunk does not report refused rows: migration 20270102_pricing_commit_chunk_refus_creation is not applied, price import stopped',
+        'pricing_commit_chunk does not check the expected price state: migration 20270102_pricing_commit_chunk_refus_creation is not applied, price import stopped',
       );
     }
-    return res;
+    const { committed, skipped, missing, conflicts } = res;
+    return { committed, skipped, missing, conflicts };
   }
 
   /**
@@ -687,9 +692,7 @@ export class PricingRepository extends SupabaseBaseService {
   async getBatchSummary(batchId: string): Promise<BatchSummary | null> {
     const { data, error } = await this.supabase
       .from('price_import_batches')
-      .select(
-        'batch_id, status, supplier_id, operation, failed_rows, source_file_hash, checksum',
-      )
+      .select('batch_id, status, supplier_id, operation, failed_rows')
       .eq('batch_id', batchId)
       .maybeSingle();
     if (error) throw error;
@@ -701,8 +704,6 @@ export class PricingRepository extends SupabaseBaseService {
       supplierId: (r.supplier_id as string | null) ?? null,
       operation: (r.operation as string | null) ?? null,
       failedRows: r.failed_rows == null ? null : Number(r.failed_rows),
-      sourceFileHash: (r.source_file_hash as string | null) ?? null,
-      checksum: (r.checksum as string | null) ?? null,
     };
   }
 

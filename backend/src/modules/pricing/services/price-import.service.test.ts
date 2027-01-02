@@ -497,8 +497,8 @@ describe('PriceImportService — piece priced under another reference', () => {
   });
 });
 
-/** Above 30 %, only the exact lines of the approved simulation go through. */
-describe('PriceImportService — owner approval of a price change above 30 %', () => {
+/** Above 30 %, nothing in a request lets a line through: it stays in review. */
+describe('PriceImportService — no exception above 30 %', () => {
   const PIECE = 42;
   const fileRows = [{ ref: 'A1', achat: '180' }];
   const req: ImportRequest = {
@@ -509,27 +509,28 @@ describe('PriceImportService — owner approval of a price change above 30 %', (
     tariffDate: '2027-01-01',
   };
 
+  const other = line('B2', 11000);
+
   function setup(venteHtCents = 10000) {
-    const batches = new Map<string, Record<string, unknown>>();
-    const current = { venteHtCents };
+    const at = (priPieceIdI: number, vente: number): ExistingPriceRow => ({
+      priPieceIdI,
+      priType: '0',
+      achatHtCents: 10000,
+      margePct: 0,
+      venteHtCents: vente,
+      venteTtcCents: 12000,
+      fraisPortHtCents: 0,
+      fraisSuppHtCents: 0,
+      tvaRate: 0.2,
+      pricingState: 'ACTIVE',
+      qtySold12m: 0,
+      dispo: '1',
+      expected: {} as ExistingPriceRow['expected'],
+    });
     const repo = {
       insertRaw: jest.fn().mockResolvedValue(1),
-      createBatch: jest.fn(
-        async (b: { supplierId: string; sourceFileHash: string }) => {
-          batches.set('b1', { ...b, batchId: 'b1', status: 'UPLOADED' });
-          return 'b1';
-        },
-      ),
-      setBatchStatus: jest.fn(
-        async (
-          id: string,
-          status: string,
-          extra: Record<string, unknown> = {},
-        ) => {
-          batches.set(id, { ...batches.get(id), status, ...extra });
-        },
-      ),
-      getBatchSummary: jest.fn(async (id: string) => batches.get(id) ?? null),
+      createBatch: jest.fn().mockResolvedValue('b1'),
+      setBatchStatus: jest.fn().mockResolvedValue(undefined),
       assertCommitChecksDeployed: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('c1'),
       commitChunk: jest.fn().mockResolvedValue({
@@ -539,29 +540,11 @@ describe('PriceImportService — owner approval of a price change above 30 %', (
         conflicts: 0,
       }),
       fetchRules: jest.fn().mockResolvedValue([]),
-      fetchProfiles: jest.fn(),
-      fetchExistingByBrand: jest.fn(
-        async () =>
-          new Map([
-            [
-              'A1',
-              {
-                priPieceIdI: PIECE,
-                priType: '0',
-                achatHtCents: 10000,
-                margePct: 0,
-                venteHtCents: current.venteHtCents,
-                venteTtcCents: 12000,
-                fraisPortHtCents: 0,
-                fraisSuppHtCents: 0,
-                tvaRate: 0.2,
-                pricingState: 'ACTIVE',
-                qtySold12m: 0,
-                dispo: '1',
-                expected: {} as ExistingPriceRow['expected'],
-              },
-            ],
-          ]),
+      fetchExistingByBrand: jest.fn().mockResolvedValue(
+        new Map([
+          ['A1', at(PIECE, venteHtCents)],
+          ['B2', at(43, 10000)],
+        ]),
       ),
     };
     const svc = new PriceImportService(
@@ -575,15 +558,8 @@ describe('PriceImportService — owner approval of a price change above 30 %', (
     jest
       .spyOn(svc as never, 'buildLines' as never)
       .mockResolvedValue([line('A1', 18000)] as never);
-    return { svc, repo, batches, current };
+    return { svc, repo };
   }
-
-  const approve = (d: Awaited<ReturnType<PriceImportService['dryRun']>>) => ({
-    approvedBy: 'owner',
-    reference: 'message du 2027-01-02',
-    projectionChecksum: d.projectionChecksum,
-    lines: d.needingApproval,
-  });
 
   it.each([
     { allowDeltaOverride: true },
@@ -601,76 +577,57 @@ describe('PriceImportService — owner approval of a price change above 30 %', (
     expect(repo.commitChunk).not.toHaveBeenCalled();
   });
 
-  it('ignores approved changes smuggled in the options', async () => {
-    const { svc } = setup();
-    const { report: r } = await svc.dryRun({
-      ...req,
-      options: {
-        approvedDeltas: new Map([
-          [PIECE, { oldVenteHtCents: 10000, newVenteHtCents: 18000 }],
-        ]),
-      },
-    });
-    expect(r.rows[0].rejectReason).toBe('DELTA_EXCEEDS_MAX');
-  });
+  const over = {
+    pieceIdI: PIECE,
+    oldVenteHtCents: 10000,
+    newVenteHtCents: 18000,
+  };
+  const declared = {
+    approvedBy: 'owner',
+    reference: 'message du 2027-01-02',
+    lines: [over],
+  };
 
-  it('writes nothing without approval, and the approved line with it', async () => {
+  it.each([
+    ['a free identity and reference', 'b1', declared],
+    ['the same declaration on a second batch', 'b2', declared],
+    [
+      'another selection of lines',
+      'b1',
+      { ...declared, lines: [{ ...over, pieceIdI: 43 }] },
+    ],
+  ])('refuses a declared agreement: %s', async (_, batch, deltaApproval) => {
     const { svc, repo } = setup();
-    const d = await svc.dryRun(req);
-    expect(d.needingApproval).toEqual([
-      { pieceIdI: PIECE, oldVenteHtCents: 10000, newVenteHtCents: 18000 },
-    ]);
-    await svc.commit('b1', { ...req, deltaApproval: approve(d) });
-    expect(repo.commitChunk.mock.calls[0][0].rows).toEqual([
-      expect.objectContaining({ piece_id_i: PIECE, vente_ht: 180 }),
-    ]);
-    expect(repo.setBatchStatus).toHaveBeenCalledWith('b1', 'COMMITTING', {
-      operator: expect.stringContaining('owner (message du 2027-01-02)'),
-    });
-
-    const without = setup();
-    await without.svc.dryRun(req);
-    await without.svc.commit('b1', req);
-    expect(without.repo.commitChunk).not.toHaveBeenCalled();
-  });
-
-  it('a price at 0 needs the approval too', async () => {
-    const { svc } = setup(0);
-    const d = await svc.dryRun(req);
-    expect(d.report.rows[0].rejectReason).toBe('PREVIOUS_PRICE_ZERO');
-    expect(d.needingApproval).toHaveLength(1);
-  });
-
-  it('is void when the price in base changed since the simulation', async () => {
-    const { svc, repo, current } = setup();
-    const d = await svc.dryRun(req);
-    current.venteHtCents = 9000;
+    await svc.dryRun(req);
+    repo.setBatchStatus.mockClear();
     await expect(
-      svc.commit('b1', { ...req, deltaApproval: approve(d) }),
-    ).rejects.toThrow('changed since the approved simulation');
+      svc.commit(batch, { ...req, deltaApproval } as ImportRequest),
+    ).rejects.toThrow('deltaApproval is not supported');
+    await expect(
+      svc.dryRun({ ...req, deltaApproval } as ImportRequest),
+    ).rejects.toThrow(BadRequestException);
+    expect(repo.setBatchStatus).not.toHaveBeenCalled();
     expect(repo.commitChunk).not.toHaveBeenCalled();
   });
 
-  it('is refused for another file, supplier, batch, amount or piece', async () => {
+  it('keeps the line in review and writes the others normally', async () => {
     const { svc, repo } = setup();
-    const d = await svc.dryRun(req);
-    const ok = approve(d);
-    const line0 = ok.lines[0];
-    const tries: Array<[string, ImportRequest, typeof ok]> = [
-      ['b1', { ...req, fileRows: [{ ref: 'A1', achat: '181' }] }, ok],
-      ['b1', { ...req, supplierId: '19' }, ok],
-      ['other', req, ok],
-      ['b1', req, { ...ok, lines: [{ ...line0, newVenteHtCents: 20000 }] }],
-      ['b1', req, { ...ok, lines: [{ ...line0, pieceIdI: 43 }] }],
-      ['b1', req, { ...ok, lines: [] }],
-      ['b1', req, { ...ok, approvedBy: ' ' }],
-      ['b1', req, { ...ok, reference: '' }],
-    ];
-    for (const [batch, r, deltaApproval] of tries) {
-      await expect(
-        svc.commit(batch, { ...r, deltaApproval }),
-      ).rejects.toThrow();
-    }
+    jest
+      .spyOn(svc as never, 'buildLines' as never)
+      .mockResolvedValue([line('A1', 18000), other] as never);
+    const { report: r } = await svc.dryRun(req);
+    expect(r.rows[0].rejectReason).toBe('DELTA_EXCEEDS_MAX');
+    await svc.commit('b1', req);
+    const sent = repo.commitChunk.mock.calls[0][0].rows;
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ piece_id_i: 43, vente_ht: 110 });
+  });
+
+  it('keeps a price at 0 in review', async () => {
+    const { svc, repo } = setup(0);
+    const { report: r } = await svc.dryRun(req);
+    expect(r.rows[0].rejectReason).toBe('PREVIOUS_PRICE_ZERO');
+    await svc.commit('b1', req);
     expect(repo.commitChunk).not.toHaveBeenCalled();
   });
 });

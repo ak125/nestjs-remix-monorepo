@@ -3,7 +3,7 @@
  * The fake client returns unordered rows when no order is requested, as the
  * database may do: a page read without an order can miss a row.
  */
-import { PricingRepository } from './pricing.repository';
+import { COMMIT_CHECKS_VERSION, PricingRepository } from './pricing.repository';
 
 type Row = Record<string, unknown>;
 
@@ -143,14 +143,23 @@ describe('PricingRepository.commitChunk', () => {
 
   it('returns the refused first offers', async () => {
     const res = { committed: 1, skipped: 0, missing: 0, conflicts: 2 };
-    await expect(withRpc(res).commitChunk(input)).resolves.toEqual(res);
+    await expect(
+      withRpc({ ...res, checks: COMMIT_CHECKS_VERSION }).commitChunk(input),
+    ).resolves.toEqual(res);
   });
 
-  it('stops when the deployed function does not report refused rows', async () => {
-    const old = withRpc({ committed: 0, skipped: 0, missing: 0 });
-    await expect(old.assertCommitChecksDeployed('71')).rejects.toThrow(
-      'is not applied',
-    );
-    await expect(old.commitChunk(input)).rejects.toThrow('is not applied');
-  });
+  it.each([
+    ['served before the migration', {}],
+    ['draft that counted conflicts only', { conflicts: 0 }],
+    ['another version', { conflicts: 0, checks: 'expected-price-state.v0' }],
+  ])(
+    'stops when the deployed function is not the expected one: %s',
+    async (_, r) => {
+      const old = withRpc({ committed: 0, skipped: 0, missing: 0, ...r });
+      await expect(old.assertCommitChecksDeployed('71')).rejects.toThrow(
+        'is not applied',
+      );
+      await expect(old.commitChunk(input)).rejects.toThrow('is not applied');
+    },
+  );
 });

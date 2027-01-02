@@ -419,15 +419,12 @@ seuils valent 30 % par défaut et se déclenchent strictement au-delà, à la ha
 comme à la baisse. Le signalement seul n’écarte pas la ligne du commit.
 Aucune option de la requête ne peut assouplir un garde-fou (`allowDeltaOverride`,
 `deltaMaxPct` au-dessus de 30, `maxMargePct` au-dessus de 600, `tvaWhitelist`) : elle
-est refusée. L’accord de Marwane reste requis au-delà de 30 % (§7). La simulation
-rend les lignes concernées (`needingApproval`) et son empreinte
-(`projectionChecksum`). Après cet accord, et pour les seules lignes qu’il couvre, les
-recopier au commit dans `deltaApproval` `{ approvedBy, reference, projectionChecksum,
-lines }` ; `reference` dit où l’accord se lit. Le service vérifie le lot, le fichier,
-l’empreinte, la pièce et les deux montants, et inscrit l’accord sur le lot. Il ne
-peut pas vérifier que Marwane l’a réellement donné : l’opérateur en répond.
+est refusée, comme toute déclaration d’accord dans la requête (`deltaApproval`), car
+le service ne peut pas la vérifier. Au-delà de 30 %, la ligne reste en revue et les
+autres passent normalement : l’import ne sait pas encore appliquer l’accord de
+Marwane, requis au §7.
 Sur une offre existante à ancien prix nul, le pourcentage est indéfini : la ligne est
-rejetée (`PREVIOUS_PRICE_ZERO`) jusqu’au même accord. Comparer alors prix et marge en euros. Pour un `FIX_FEED`,
+rejetée (`PREVIOUS_PRICE_ZERO`) et reste en revue. Comparer alors prix et marge en euros. Pour un `FIX_FEED`,
 confirmer l’identité selon le §2 et le net exact. Corriger les lignes vérifiées ou
 écarter les lignes à reprendre, puis simuler
 à nouveau la sélection exacte avant de la faire approuver.

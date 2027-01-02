@@ -25,8 +25,8 @@
 -- SÛRETÉ : CREATE OR REPLACE à signature identique, droits et search_path
 --   conservés, aucune donnée modifiée. Le backend antérieur n'envoie pas
 --   'expected' : ses mises à jour sont refusées, pas écrites sans contrôle. Le
---   nouveau backend s'arrête si la fonction ne renvoie pas 'conflicts' (migration
---   absente ou annulée). 30 s suffisent : aucune table
+--   nouveau backend s'arrête si la fonction ne renvoie pas la version de contrôle
+--   attendue dans 'checks' (migration absente, annulée ou autre version). 30 s suffisent : aucune table
 --   n'est lue ni verrouillée.
 --
 -- PRÉPARÉE, NON APPLIQUÉE. Zone prix : accord de Marwane requis.
@@ -194,7 +194,7 @@ BEGIN
 
   UPDATE price_import_batch_chunks SET status = 'COMMITTED' WHERE chunk_id = p_chunk_id;
 
-  RETURN jsonb_build_object('committed', v_committed, 'skipped', v_skipped, 'missing', v_missing, 'conflicts', v_conflicts);
+  RETURN jsonb_build_object('committed', v_committed, 'skipped', v_skipped, 'missing', v_missing, 'conflicts', v_conflicts, 'checks', 'expected-price-state.v1');
 EXCEPTION WHEN OTHERS THEN
   UPDATE price_import_batch_chunks SET status = 'FAILED' WHERE chunk_id = p_chunk_id;
   RAISE;

@@ -41,12 +41,6 @@ export type Operation = 'INSERT' | 'UPDATE';
 export const DIVERGENT_TARGET = 'DIVERGENT_TARGET';
 /** The current sale price is 0: a percentage is undefined, review in euros required. */
 export const PREVIOUS_PRICE_ZERO = 'PREVIOUS_PRICE_ZERO';
-/** Reject reasons an owner approval can lift, line by line (nothing else can). */
-export const APPROVABLE_REASONS: readonly string[] = [
-  'DELTA_EXCEEDS_MAX',
-  PREVIOUS_PRICE_ZERO,
-];
-
 /**
  * Price state read for the computation, sent back with an UPDATE: the database
  * refuses the row if any of these values changed before the write.
@@ -59,12 +53,6 @@ export interface ExpectedPriceState {
   frais_port_ht: number | string | null;
   frais_supp_ht: number | string | null;
   tva: number | string | null;
-}
-
-/** One price change approved by the owner: this piece, from this price, to this one. */
-export interface ApprovedDelta {
-  oldVenteHtCents: number;
-  newVenteHtCents: number;
 }
 
 export interface ImportLine {
@@ -129,8 +117,6 @@ export interface DryRunRow {
   skippedState?: string;
   /** Strict repetition of a line already kept for the same piece: not written again. */
   duplicate?: boolean;
-  /** Change above the limit, accepted because the owner approved these exact amounts. */
-  deltaApproved?: boolean;
 }
 
 export interface DryRunReport {
@@ -162,8 +148,6 @@ export interface DryRunOptions {
    * preview's activatedCount truthful instead of always predicting activation.
    */
   activate?: boolean;
-  /** Owner-approved changes by piece id. Set by the service only, never from a request. */
-  approvedDeltas?: ReadonlyMap<number, ApprovedDelta>;
   /**
    * L4 grid resolver → the final floored/capped vente_HT (cents) for a cost, or
    * null if no rule matches. Used for APPLY_GRID and for INSERT rows lacking a
@@ -356,12 +340,6 @@ export function computeDryRun(
       ? newVenteHtCents - existing.venteHtCents
       : newVenteHtCents;
 
-    const approved = opts.approvedDeltas?.get(priPieceIdI);
-    const deltaApproved =
-      !!existing &&
-      approved?.oldVenteHtCents === existing.venteHtCents &&
-      approved.newVenteHtCents === newVenteHtCents;
-
     const reasons: string[] = validatePriceChain(
       {
         achatHtCents: line.achatHtCents,
@@ -372,9 +350,9 @@ export function computeDryRun(
         // Delta guard only applies to UPDATE (an INSERT has no prior price).
         currentVenteHtCents: existing?.venteHtCents,
       },
-      { ...opts.invariants, allowDeltaOverride: deltaApproved },
+      { ...opts.invariants, allowDeltaOverride: false },
     ).map((v) => v.code);
-    if (existing && existing.venteHtCents <= 0 && !deltaApproved) {
+    if (existing && existing.venteHtCents <= 0) {
       reasons.push(PREVIOUS_PRICE_ZERO);
     }
 
@@ -396,7 +374,6 @@ export function computeDryRun(
       grosHtCents: line.grosHtCents,
       remisePct: line.remisePct,
       expected: existing?.expected,
-      deltaApproved,
       oldVenteHtCents: existing?.venteHtCents,
       newVenteHtCents,
       oldVenteTtcCents: existing?.venteTtcCents,

@@ -223,7 +223,7 @@ Examiner les rejets et les volumes INSERT / UPDATE. `outlier` signale une
 variation de vente HT. `DELTA_EXCEEDS_MAX` rejette la ligne. Ces seuils sont
 distincts, tous deux à 30 % par défaut sur un ancien prix HT positif. Aucune
 option ne lève ce rejet. Au-delà de 30 %, ou à ancien prix nul (revue en euros), le
-GO de Marwane reste requis, puis `deltaApproval` au commit (runbook §4).
+GO de Marwane reste requis et l’import garde la ligne en revue (runbook §4).
 
 Pour chaque pièce en vente, rattacher aux ventes HT du rapport le net d’achat et
 les remises justifiés pour l’offre retenue. Calculer deux marges unitaires en euros
