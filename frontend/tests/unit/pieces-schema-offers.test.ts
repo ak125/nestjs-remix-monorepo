@@ -221,6 +221,35 @@ describe("balisage R2 — offres alignées sur l'affichage, sans disponibilité"
     expectNoAvailability(pieces);
   });
 
+  it("accessoire moins cher → hors de l'agrégat, offre gardée sous son nom", () => {
+    const pieces = [
+      piece(1, 5.82, undefined, { isAccessory: true }),
+      piece(2, 18.71),
+      piece(3, 77.27),
+    ];
+    const product = node(pieces, "Product");
+
+    expect(product?.sku).toBe("REF-2");
+    expect(product?.offers).toMatchObject({
+      lowPrice: 18.71,
+      highPrice: 77.27,
+      offerCount: 2,
+    });
+    expect(listOffers(pieces).map((o: Node) => o.price)).toEqual([
+      5.82, 18.71, 77.27,
+    ]);
+  });
+
+  it("que des accessoires → pas de Product au nom de la gamme, liste gardée", () => {
+    const pieces = [piece(1, 5.82, undefined, { isAccessory: true })];
+
+    expect(node(pieces, "Product")).toBeUndefined();
+    expect(listOffers(pieces)).toHaveLength(1);
+    expect(node(pieces, "CollectionPage")?.mainEntity).toEqual({
+      "@id": `${CANONICAL}#list`,
+    });
+  });
+
   it("page témoin (9 articles achetables, 2 indisponibles) → 9 offres, de 50 à 499 €", () => {
     const pieces = [
       ...[499, 137, 171, 184, 194, 230, 257, 329, 50].map((price, i) =>

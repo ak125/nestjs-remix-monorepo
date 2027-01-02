@@ -270,3 +270,28 @@ describe('RmBuilderService.getPageCompleteV2 — échec SEO sans contenu de repl
     expect(templateCache.get).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('RmBuilderService — prix transmis à la description Google', () => {
+  it.each([
+    ["la plaquette la moins chère, pas l'accessoire", 18.71, 18.71],
+    ['aucun prix si seuls des accessoires en ont un', 0, undefined],
+  ])('%s', async (_label, platePrice, expected) => {
+    const processTemplates = jest.fn().mockResolvedValue(processedSeo);
+    const { service, callRpc } = buildService(processTemplates);
+    callRpc.mockResolvedValue({
+      data: {
+        ...rpcData({}),
+        minPrice: 5.82,
+        products: [
+          { price_ttc: platePrice, filtre_gamme: 'Plaquettes de frein' },
+          { price_ttc: 5.82, filtre_gamme: 'Accessoires de plaquette' },
+        ],
+      },
+      error: null,
+    });
+
+    await service.getPageCompleteV2({ gamme_id: 402, vehicle_id: 15547 });
+
+    expect(processTemplates.mock.calls[0][1].min_price).toBe(expected);
+  });
+});

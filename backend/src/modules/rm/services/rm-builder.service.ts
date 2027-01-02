@@ -13,7 +13,10 @@ import {
   CACHE_STRATEGIES,
   getCacheKey,
 } from '../../../config/cache-ttl.config';
-import { classifyPageV2Result } from '../utils/page-v2-response';
+import {
+  classifyPageV2Result,
+  mainPartMinPrice,
+} from '../utils/page-v2-response';
 import {
   RmProduct,
   RmListing,
@@ -673,7 +676,7 @@ export class RmBuilderService extends SupabaseBaseService {
             type_alias: seoCtx.type_alias || '',
             gamme_name: result.gamme?.pg_name || '',
             gamme_alias: result.gamme?.pg_alias || '',
-            min_price: result.minPrice ?? undefined,
+            min_price: mainPartMinPrice(result.products ?? []) ?? undefined,
             count: result.count,
             power_ps: seoCtx.type_power_ps || '',
             // Noms d'affichage du titre R2 (mandat DW, complément 2) : clés

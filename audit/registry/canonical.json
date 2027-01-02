@@ -45083,6 +45083,28 @@
         "manual"
       ],
       "domain": "D1",
+      "id": "backend/src/modules/catalog/services/__tests__/seo-template-price-cache.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/catalog/services/seo-template.service.ts"
+      ],
+      "kind": "test",
+      "loc": 65,
+      "owner": "@ak125/catalog-team",
+      "path": "backend/src/modules/catalog/services/__tests__/seo-template-price-cache.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D1",
       "id": "backend/src/modules/catalog/services/__tests__/seo-template-r2-title-trial.test.ts",
       "importedBy": [],
       "imports": [
@@ -45654,6 +45676,7 @@
       "importedBy": [
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/services/__tests__/seo-template-di.test.ts",
+        "backend/src/modules/catalog/services/__tests__/seo-template-price-cache.test.ts",
         "backend/src/modules/catalog/services/__tests__/seo-template-r2-title-trial.test.ts",
         "backend/src/modules/catalog/services/__tests__/seo-template-residual-markers.test.ts",
         "backend/src/modules/catalog/services/__tests__/seo-template-switch.test.ts",
@@ -45669,7 +45692,7 @@
         "backend/src/modules/seo/services/seo-placeholder-events.service.ts"
       ],
       "kind": "service",
-      "loc": 770,
+      "loc": 772,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/seo-template.service.ts",
       "risk": "high",
@@ -57950,7 +57973,7 @@
         "backend/src/modules/rm/controllers/rm.controller.ts"
       ],
       "kind": "test",
-      "loc": 75,
+      "loc": 144,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/controllers/rm-prices.controller.test.ts",
       "risk": "medium",
@@ -58062,7 +58085,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 316,
+      "loc": 318,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/rm.types.ts",
       "risk": "medium",
@@ -58136,7 +58159,7 @@
         "backend/src/modules/rm/services/rm-builder.service.ts"
       ],
       "kind": "test",
-      "loc": 273,
+      "loc": 298,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts",
       "risk": "medium",
@@ -58268,7 +58291,7 @@
         "backend/src/modules/seo-shadow-observatory/seo-shadow-observatory.service.ts"
       ],
       "kind": "service",
-      "loc": 1003,
+      "loc": 1006,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/services/rm-builder.service.ts",
       "risk": "medium",
@@ -58322,7 +58345,7 @@
         "backend/src/modules/rm/rm.types.ts"
       ],
       "kind": "service",
-      "loc": 91,
+      "loc": 142,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/utils/page-v2-response.ts",
       "risk": "medium",
@@ -77947,7 +77970,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 38,
+      "loc": 78,
       "owner": "@ak125",
       "path": "backend/tests/unit/rm/page-v2-response.test.ts",
       "risk": "medium",
@@ -99964,7 +99987,7 @@
         "frontend/app/services/common/errors.ts"
       ],
       "kind": "service",
-      "loc": 288,
+      "loc": 290,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/rm-api.service.ts",
       "risk": "low",
@@ -100623,7 +100646,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 232,
+      "loc": 234,
       "owner": "__unassigned__",
       "path": "frontend/app/types/pieces-route.types.ts",
       "risk": "low",
@@ -102128,7 +102151,7 @@
         "~/utils/pieces-route.utils"
       ],
       "kind": "service",
-      "loc": 346,
+      "loc": 350,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/rm-mapper.ts",
       "risk": "medium",
@@ -102404,7 +102427,7 @@
         "frontend/app/utils/stock.utils.ts"
       ],
       "kind": "service",
-      "loc": 388,
+      "loc": 395,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/seo/pieces-schema.utils.ts",
       "risk": "medium",
@@ -106828,7 +106851,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 315,
+      "loc": 344,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-schema-offers.test.ts",
       "risk": "medium",
@@ -107771,6 +107794,26 @@
       "loc": 79,
       "owner": "@ak125",
       "path": "frontend/tests/unit/rm-logo-provenance.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/rm-mapper-main-part-price.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 70,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/rm-mapper-main-part-price.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -118265,11 +118308,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "4c7e793b4c1d9be8df4861cea52d1357cb2f202c2607dd7ef073cb37e2b02450",
+      "audit/registry/files.json": "b8366a3f19fc992d3f4263e64d06a885616e3247e15d5b72f5eb66d37c374870",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "9c0a91535a0a"
+    "sotFingerprint": "442a600f441d"
   },
   "runtime": [
     {

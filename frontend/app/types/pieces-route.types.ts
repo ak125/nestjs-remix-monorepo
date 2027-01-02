@@ -82,6 +82,8 @@ export interface PieceData {
   marque_id?: number; // ID de la marque équipementier
   marque_logo?: string; // Nom du fichier logo (ex: "bosch.webp")
   url?: string; // URL de la fiche produit
+  /** Famille d'accessoires (règle du backend) : hors du prix « dès » et de l'agrégat. */
+  isAccessory?: boolean;
 }
 
 export interface SEOEnrichedContent {

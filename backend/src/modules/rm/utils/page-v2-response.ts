@@ -1,5 +1,9 @@
 import type { PiecePriceDataService } from '../../../database/services/piece-price-data.service';
-import type { RmPageCompleteV2Response, RmStockStatus } from '../rm.types';
+import type {
+  RmPageCompleteV2Response,
+  RmProductV2,
+  RmStockStatus,
+} from '../rm.types';
 
 export type PageV2Outcome = 'ok' | 'empty' | 'not_found' | 'error';
 
@@ -39,6 +43,31 @@ export function classifyPageV2Result(result: {
   return 'error';
 }
 
+/**
+ * Famille d'accessoires vendus avec la pièce (« Accessoires de plaquette »,
+ * « Accessoires mâchoire de frein »). Lit le nom de la famille, pas
+ * `is_accessory` : ce marquage de la RPC compare le premier mot de la famille à
+ * celui de la gamme et prend aussi de vraies pièces pour des accessoires
+ * (« Kit de roulements de roue » dans la gamme « Roulement de roue »).
+ */
+export function isAccessoryFamily(family: string | null | undefined): boolean {
+  return /^accessoires?(?![\p{L}])/iu.test((family ?? '').trim());
+}
+
+/**
+ * Prix « dès » de la gamme, hors familles d'accessoires : l'article le moins
+ * cher d'une page plaquettes est souvent un jeu de ressorts.
+ * `null` si aucune vraie pièce n'a de prix : la page n'annonce alors aucun prix.
+ */
+export function mainPartMinPrice(
+  products: ReadonlyArray<Pick<RmProductV2, 'price_ttc' | 'filtre_gamme'>>,
+): number | null {
+  const prices = products
+    .filter((p) => p.price_ttc > 0 && !isAccessoryFamily(p.filtre_gamme))
+    .map((p) => p.price_ttc);
+  return prices.length ? Math.min(...prices) : null;
+}
+
 /** Projection en sortie uniquement. Ne jamais modifier le résultat partagé de la RPC. */
 export async function withSellablePrices(
   page: RmPageCompleteV2Response,
@@ -52,9 +81,15 @@ export async function withSellablePrices(
   if (!ids.size) return page;
   const rows = await prices.findSellablePrices([...ids]);
   const amounts: number[] = [];
+  const mainAmounts: number[] = [];
   // Zéro est le marqueur « indisponible » du catalogue. Ne jamais réactiver
   // une pièce exclue de la vente ni reprendre le prix arrondi en secours.
-  function ttc(id: number, previous: number, stock: RmStockStatus) {
+  function ttc(
+    id: number,
+    previous: number,
+    stock: RmStockStatus,
+    accessory: boolean,
+  ) {
     const value = Number(rows.get(id)?.pri_vente_ttc_n);
     if (
       !(previous > 0) ||
@@ -64,27 +99,43 @@ export async function withSellablePrices(
     )
       return 0;
     amounts.push(value);
+    if (!accessory) mainAmounts.push(value);
     return value;
   }
-  const products = page.products.map((p) => ({
-    ...p,
-    price_ttc: ttc(p.piece_id, p.price_ttc, p.stock_status),
-  }));
-  const grouped_pieces = groups.map((group) => ({
-    ...group,
-    pieces: group.pieces.map((p) => {
-      const price =
-        p.dispo === false ? 0 : ttc(p.id, p.prix_ttc, p.stock_status);
-      return { ...p, prix_ttc: price, prix_unitaire: price, dispo: price > 0 };
-    }),
-  }));
+  const products = page.products.map((p) => {
+    const accessory = isAccessoryFamily(p.filtre_gamme);
+    return {
+      ...p,
+      price_ttc: ttc(p.piece_id, p.price_ttc, p.stock_status, accessory),
+      accessory_family: accessory,
+    };
+  });
+  const grouped_pieces = groups.map((group) => {
+    const accessory = isAccessoryFamily(group.filtre_gamme);
+    return {
+      ...group,
+      pieces: group.pieces.map((p) => {
+        const price =
+          p.dispo === false
+            ? 0
+            : ttc(p.id, p.prix_ttc, p.stock_status, accessory);
+        return {
+          ...p,
+          prix_ttc: price,
+          prix_unitaire: price,
+          dispo: price > 0,
+        };
+      }),
+    };
+  });
   const min = amounts.length ? Math.min(...amounts) : null;
   const max = amounts.length ? Math.max(...amounts) : null;
   return {
     ...page,
     products,
     grouped_pieces,
-    minPrice: min,
+    // Prix « dès » : vraies pièces seulement. Le filtre garde toutes les bornes.
+    minPrice: mainAmounts.length ? Math.min(...mainAmounts) : null,
     filters: { ...page.filters, price_range: { min, max } },
   };
 }
