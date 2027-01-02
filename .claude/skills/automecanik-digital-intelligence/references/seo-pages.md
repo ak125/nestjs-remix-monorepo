@@ -74,6 +74,27 @@ ni un fait mécanique. Maintenance des données véhicules : skill `vehicle-ops`
 Ne copier ni texte, ni média, ni interface, ni donnée. Le texte publié ne cite ni concurrent ni
 source de schéma.
 
+## Grille de parcours pour l'audit gamme et véhicule
+
+- Relier les intentions attestées à R1, R2, R3, R7 et R8 par les contrats ci-dessous. Sur le graphe
+  observé, mesurer profondeur depuis une entrée citée et retours autorisés, canonical, robots et
+  contradictions avec les extraits sitemap disponibles. Un échantillon ne prouve pas l'orphelinat.
+- Rapprocher items visibles et JSON-LD à référence identique (prix, devise, stock, disponibilité,
+  compatibilité catalogue). Une liste multi-références n'exige pas une fiche produit unique.
+- Pour les requêtes françaises prouvées, comparer si disponibles deux ou trois pages de même
+  intention observées sur Google France. Noter URL, date, source et différences de sélection
+  véhicule, réassurance, choix, questions, images, vidéos et freins. Prix comparables seulement
+  à référence, conditionnement et frais équivalents. Backlinks sur données existantes uniquement.
+- GEO — distinguer clarté, justesse automobile sourcée et accessibilité des réponses des citations IA
+  effectivement observées. Pas de score prédictif. Réutiliser les signatures et contrôles ci-dessous.
+  Pour la cannibalisation, vérifier intention commune et requête × page à périodes comparables.
+  Texte similaire ou simple coapparition ne suffisent pas.
+- Relier chaque obstacle à son étape et à un indicateur. Exports agrégés autorisés uniquement,
+  avec pays, appareil, période, source, numérateur et dénominateur. Séparer clics GSC, sessions
+  organiques GA4, sélection, panier et achat. Ne déduire ni événement ni causalité. Historique
+  distinct du résultat DEV. Pour INP, LCP et CLS suivre `web-vitals-audit` (terrain, qualité RUM
+  et laboratoire séparés). Toute source manquante donne « non mesuré », avec le motif.
+
 ## Pages R0 à R8
 
 Rôles, contrats et pureté : `.spec/00-canon/role-matrix.md` et `packages/seo-role-contracts/`,
