@@ -36,10 +36,12 @@ des niveaux.
 Ces interdits sont tenus par la relecture humaine ; G5 ne les détecte pas en V1 (voir « G5 Reuse Risk en V1 »).
 
 - ❌ Committer / publier / réutiliser **en sortie** un asset source (frame, cut, montage, texte écran) — l'analyse éphémère `/watch` est OK, sa sortie n'entre jamais dans un brief / script / manifest
-  - Seule exception (accord de Marwane, 23 décembre 2026, 21:03 UTC) : une **image fixe**, si la page de la vidéo affiche une
-    licence Creative Commons qui autorise l'usage commercial et si la chaîne est l'auteur des images. Noter l'adresse, le moment,
-    la licence et la date ; citer l'auteur ; ni texte incrusté, ni logo, ni visage. L'interdit reste entier pour les scripts, les
-    montages et toute vidéo sans cette licence.
+  - Même sous licence libre, aucune capture à poser, retoucher ou transmettre à un générateur.
+    Pour R1/R3 et les vidéos de gamme, étudier les meilleures vidéos avant conception.
+    Une vidéo peut inspirer une image de bloc, une photo peut inspirer une scène.
+    Choisir les sources de chaque volet séparément. Rattacher l’idée et le moment observé
+    au dossier de gamme selon les §4 et 7 de
+    [la méthode médias](../../../../../.claude/skills/automecanik-digital-intelligence/references/medias.md).
 - ❌ Recopier un script de trop près : tournures, enchaînement des phrases, texte écran
 - ❌ Reprendre montage **frame-by-frame** — plans / cadrages / durées / séquence, **même rebrandé AutoMecanik** (rebrand non opposable, voir Contrat)
 - ❌ Imiter une personne réelle identifiable

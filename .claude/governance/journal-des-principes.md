@@ -240,6 +240,14 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   remise dit qui a relu et sur quelle version ; un avis de Claude ne s'écrit jamais au nom de Codex.
   P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
   existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
+  Pour les pages R1/R3 et les vidéos de gamme, la conception commence par l'étude des
+  meilleures vidéos de la gamme après inventaire. En retenir les idées sans reprendre leurs
+  images, même comme entrée d'un générateur. L'image de bloc et la vidéo finale se conçoivent
+  séparément. Chaque bloc ou scène peut s'inspirer d'une image ou d'une vidéo, commune ou
+  différente. Justifier le visuel par le passage et le détail qu'il éclaire. Montrer les
+  images clés originales avant le rendu vidéo. Les titres seuls et les
+  corrections urgentes de sécurité conservent leur circuit. Source, décision de l'owner du
+  1er janvier 2027 sur les vidéos et les images de bloc.
   L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
   décision de l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on
   gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
@@ -550,6 +558,12 @@ hors admin sauf mention.
   exécutant en écriture par lot. La passation conserve le périmètre, les changements locaux,
   la version et les preuves. Un changement d’outil ne transfère aucun accès et ne dispense
   d’aucun contrôle. Source : décision de l’owner du 13 décembre 2026 sur la reprise DEV.
+  Pour les 24 départements et tout assistant, avant le plan et à la reprise d'un mandat,
+  identifier le porteur et les associés, lire la fiche, vérifier l'existant et les décisions à
+  jour, ouvrir la procédure et les skills requis. Tracer les lectures et les étapes dans le
+  dossier privé. Avant réception, le pilote confronte les preuves à la procédure. Un manque
+  suspend l'action concernée, sans substitution improvisée. Les simples questions sont hors
+  de ce circuit. Source, décision de l'owner du 1er janvier 2027 sur les méthodes de travail.
   Application : consigne de travail. L’attribution locale du worktree est coopérative.
   La séparation de la fusion reste portée par P20 et la validité des revues par P22.
 - **P22.** La preuve de revue est liée au SHA de tête de la PR : un push qui change la tête la rend

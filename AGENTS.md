@@ -4,7 +4,11 @@ Lire une fois [CLAUDE.md](CLAUDE.md) et le CLAUDE.md du workspace actif
 s’ils ne sont pas chargés. Codex combine les AGENTS de la racine au dossier
 courant (priorité locale à `AGENTS.override.md`), sans importer les liens ni
 les règles Claude. Appliquer « Exécution, autonomie et fin » du contrat commun.
-Vérifier mandat et attribution du worktree avant écriture.
+Vérifier mandat et attribution du worktree avant écriture. Pour les 24 départements,
+suivre le départ et la remise du contrat commun, y compris en reprise. Ouvrir
+le Brain privé, la fiche du porteur, la procédure et les skills, vérifier l’existant
+et les décisions, puis consigner les preuves dans le lot. Un accès manquant
+suspend l’action concernée. Les simples questions restent hors procédure.
 
 Lire la règle du domaine, dont `.claude/rules/deployment.md` avant toute
 action infra et `.claude/rules/guardrails.md` avant de modifier une garde.
@@ -12,13 +16,15 @@ Signaler toute protection ou capacité manquante avant l’action concernée.
 
 ## Skills
 
-**Revue des médias R1/R3.** Pour toute création, amélioration ou relecture
+**Revue des médias R1/R3.** Pour une vidéo de gamme ou toute création, amélioration ou relecture
 éditoriale R1 ou R3, même « améliore cet article » ou « prépare un visuel »,
 charger `automecanik-digital-intelligence` et lire
 [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
-avant le plan. Identifier la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+et les §4 et 7. Étudier les meilleures vidéos avant le plan d’une page ou d’un film.
+Pour une image seule, voir le §7. Chaque bloc et chaque scène choisit ses propres
+références, images ou vidéos. Ne reprendre aucune capture. Identifier la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
 avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
-Hors demande éditoriale, ne pas lancer ce contrôle. Aucun rendu automatique.
+Hors demande éditoriale ou vidéo de gamme, ne pas lancer ce contrôle. Aucun rendu automatique.
 
 Filtrer le registre racine selon le sujet. Exemple pour le contenu R3
 
