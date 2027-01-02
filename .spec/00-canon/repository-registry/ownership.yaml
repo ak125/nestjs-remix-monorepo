@@ -855,6 +855,11 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: high
+  - glob: backend/supabase/migrations/20270102_pricing_commit_chunk_refus_creation*.sql
+    domain: D11
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: high
   - glob: backend/src/modules/supplier-truth/**
     domain: D11
     owner: '@ak125'

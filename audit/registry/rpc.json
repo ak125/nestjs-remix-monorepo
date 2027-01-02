@@ -7402,7 +7402,7 @@
         }
       ],
       "definedInMigrations": [
-        "20261117_pricing_commit_chunk_frs_date_from.sql"
+        "20270102_pricing_commit_chunk_refus_creation.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.pricing_commit_chunk#sig:31e9b09e",

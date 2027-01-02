@@ -4141,6 +4141,8 @@
       "backend/supabase/migrations/20270101_seo_r3_pompe_direction_danger_49_v2.sql",
       "backend/supabase/migrations/20270101_seo_r3_roulement_roue_danger_48.down.sql",
       "backend/supabase/migrations/20270101_seo_r3_roulement_roue_danger_48.sql",
+      "backend/supabase/migrations/20270102_pricing_commit_chunk_refus_creation.down.sql",
+      "backend/supabase/migrations/20270102_pricing_commit_chunk_refus_creation.sql",
       "backend/supabase/migrations/20270102_seo_r1_bobine_d_allumage_texte_corrige_mandat_qp.down.sql",
       "backend/supabase/migrations/20270102_seo_r1_bobine_d_allumage_texte_corrige_mandat_qp.sql",
       "backend/supabase/migrations/20270102_seo_r1_bougie_d_allumage_texte_corrige_mandat_qn.down.sql",
@@ -4388,7 +4390,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2964,
+  "runtime_files_count": 2966,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -6961,6 +6963,8 @@
     "backend/supabase/migrations/20270101_seo_r3_pompe_direction_danger_49_v2.sql",
     "backend/supabase/migrations/20270101_seo_r3_roulement_roue_danger_48.down.sql",
     "backend/supabase/migrations/20270101_seo_r3_roulement_roue_danger_48.sql",
+    "backend/supabase/migrations/20270102_pricing_commit_chunk_refus_creation.down.sql",
+    "backend/supabase/migrations/20270102_pricing_commit_chunk_refus_creation.sql",
     "backend/supabase/migrations/20270102_seo_r1_bobine_d_allumage_texte_corrige_mandat_qp.down.sql",
     "backend/supabase/migrations/20270102_seo_r1_bobine_d_allumage_texte_corrige_mandat_qp.sql",
     "backend/supabase/migrations/20270102_seo_r1_bougie_d_allumage_texte_corrige_mandat_qn.down.sql",

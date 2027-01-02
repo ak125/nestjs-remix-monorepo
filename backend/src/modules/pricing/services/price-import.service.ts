@@ -20,13 +20,18 @@ import {
   type CatalogPiece,
   type DryRunOptions,
   type DryRunReport,
+  type ExistingPriceRow,
   type ImportLine,
 } from './price-import.dry-run';
 import {
   computeStrategyVenteHt,
   type PricingRule,
 } from './pricing-strategy.service';
-import { PricingRepository, type CommitRowPayload } from './pricing.repository';
+import {
+  PricingRepository,
+  type CommitChunkResult,
+  type CommitRowPayload,
+} from './pricing.repository';
 import { countInvariantRejections } from './price-guard-signal.core';
 import { SupplierTruthRepository } from '../../supplier-truth';
 
@@ -200,6 +205,12 @@ export class PriceImportService {
    * Match + compute the report. Fetches the brand catalog ONLY when some lines
    * are not found among existing price rows (recovery/INSERT case) — avoids a
    * 200K+ row catalog scan for a pure re-price (e.g. Bosch).
+   *
+   * A line found only through the catalog is a first offer ONLY if the piece has
+   * no price row. The price row can carry another reference than the catalog, and
+   * the commit writes by piece id: without this lookup, a live price would be
+   * replaced as an INSERT, without the delta guard, the existing margin, the fees
+   * or the protected states.
    */
   private async computeReport(
     req: ImportRequest,
@@ -212,6 +223,7 @@ export class PriceImportService {
     const catalog: ReadonlyMap<string, CatalogPiece> = needCatalog
       ? await this.repo.fetchCatalogByBrand(req.brandPmId)
       : new Map();
+    await this.linkPricedCatalogPieces(lines, existing, catalog);
     const rules = await this.repo.fetchRules();
     const opts: DryRunOptions = {
       ...req.options,
@@ -219,6 +231,39 @@ export class PriceImportService {
       resolveGridVenteHt: this.makeGridResolver(rules),
     };
     return computeDryRun(lines, existing, catalog, opts);
+  }
+
+  /**
+   * Adds to `existing` the price row of every line matched by catalog reference
+   * whose piece is already priced, so the dry-run handles it as an UPDATE.
+   */
+  private async linkPricedCatalogPieces(
+    lines: ImportLine[],
+    existing: Map<string, ExistingPriceRow>,
+    catalog: ReadonlyMap<string, CatalogPiece>,
+  ): Promise<void> {
+    const pieceIdByKey = new Map<string, number>();
+    for (const l of lines) {
+      if (l.parseError || existing.has(l.key)) continue;
+      const piece = catalog.get(l.key);
+      if (piece) pieceIdByKey.set(l.key, piece.priPieceIdI);
+    }
+    if (pieceIdByKey.size === 0) return;
+    const priced = await this.repo.fetchExistingByPieceIds([
+      ...new Set(pieceIdByKey.values()),
+    ]);
+    let linked = 0;
+    for (const [key, pieceId] of pieceIdByKey) {
+      const row = priced.get(pieceId);
+      if (!row) continue;
+      existing.set(key, row);
+      linked++;
+    }
+    if (linked > 0) {
+      this.logger.log(
+        `[PRICING_IMPORT] ${linked} catalog-matched line(s) already priced under another reference: handled as UPDATE`,
+      );
+    }
   }
 
   /** Dry-run: persist RAW, open a batch, compute the report. No price writes. */
@@ -261,7 +306,7 @@ export class PriceImportService {
   async commit(
     batchId: string,
     req: ImportRequest,
-  ): Promise<{ committed: number; skipped: number; missing: number }> {
+  ): Promise<CommitChunkResult> {
     // Tariff date and real supplier are written on every committed row: refuse
     // the commit before any write when either is missing (no default value).
     const dateFrom = toPriDateFrom(req.tariffDate);
@@ -283,7 +328,7 @@ export class PriceImportService {
 
     // Acquire the per-supplier mutex (partial unique index rejects a concurrent one).
     await this.repo.setBatchStatus(batchId, 'COMMITTING');
-    const totals = { committed: 0, skipped: 0, missing: 0 };
+    const totals = { committed: 0, skipped: 0, missing: 0, conflicts: 0 };
     try {
       for (let seq = 0, i = 0; i < payloads.length; i += CHUNK_SIZE, seq++) {
         const slice = payloads.slice(i, i + CHUNK_SIZE);
@@ -304,6 +349,7 @@ export class PriceImportService {
         totals.committed += res.committed;
         totals.skipped += res.skipped;
         totals.missing += res.missing;
+        totals.conflicts += res.conflicts;
       }
       await this.repo.setBatchStatus(batchId, 'COMMITTED', {
         committed_rows: totals.committed,
@@ -311,8 +357,13 @@ export class PriceImportService {
         completed_at: new Date().toISOString(),
       });
       this.logger.log(
-        `[PRICING_IMPORT] commit batchId=${batchId} frs=${frs} dateFrom=${dateFrom} committed=${totals.committed} skipped=${totals.skipped} missing=${totals.missing}`,
+        `[PRICING_IMPORT] commit batchId=${batchId} frs=${frs} dateFrom=${dateFrom} committed=${totals.committed} skipped=${totals.skipped} missing=${totals.missing} conflicts=${totals.conflicts}`,
       );
+      if (totals.conflicts > 0) {
+        this.logger.warn(
+          `[PRICING_IMPORT] batchId=${batchId} ${totals.conflicts} first offer(s) refused: the piece already has a price. Run a new dry-run before retrying`,
+        );
+      }
     } catch (e) {
       await this.repo.setBatchStatus(batchId, 'FAILED', {
         completed_at: new Date().toISOString(),

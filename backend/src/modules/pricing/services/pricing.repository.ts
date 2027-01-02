@@ -16,6 +16,44 @@ import type { CostBucketAggregate } from './pricing-simulation.core';
 
 const PAGE = 1000; // supabase-js caps a single select at 1000 rows → paginate
 const SCOPE_CHUNK = 200; // ids per `.in()` so a multi-row scope stays under PAGE
+const PIECE_ID_CHUNK = 500; // ids per `.in()` when at most one row per id (pri_type fixed)
+
+/** Columns read to build an {@link ExistingPriceRow}. */
+const EXISTING_PRICE_COLUMNS =
+  'pri_piece_id_i, pri_type, pri_dispo, pri_achat_ht_n, pri_marge_n, pri_vente_ht_n, pri_vente_ttc_n, pri_frais_port_ht_n, pri_frais_supp_ht_n, pri_tva_n, pricing_state';
+
+type Numeric = number | string | null;
+
+interface ExistingPriceRecord {
+  pri_piece_id_i: number;
+  pri_type: string | null;
+  pri_dispo: string | null;
+  pri_achat_ht_n: Numeric;
+  pri_marge_n: Numeric;
+  pri_vente_ht_n: Numeric;
+  pri_vente_ttc_n: Numeric;
+  pri_frais_port_ht_n: Numeric;
+  pri_frais_supp_ht_n: Numeric;
+  pri_tva_n: Numeric;
+  pricing_state: string | null;
+}
+
+function toExistingPriceRow(r: ExistingPriceRecord): ExistingPriceRow {
+  return {
+    priPieceIdI: r.pri_piece_id_i,
+    priType: r.pri_type ?? '0',
+    achatHtCents: eurToCents(Number(r.pri_achat_ht_n) || 0),
+    margePct: Number(r.pri_marge_n) || 0,
+    venteHtCents: eurToCents(Number(r.pri_vente_ht_n) || 0),
+    venteTtcCents: eurToCents(Number(r.pri_vente_ttc_n) || 0),
+    fraisPortHtCents: eurToCents(Number(r.pri_frais_port_ht_n) || 0),
+    fraisSuppHtCents: eurToCents(Number(r.pri_frais_supp_ht_n) || 0),
+    tvaRate: Number(r.pri_tva_n) || 0.2,
+    pricingState: r.pricing_state ?? 'ACTIVE',
+    qtySold12m: 0, // populated from catalog_pricing_baseline once built
+    dispo: (r.pri_dispo ?? '0').toString(),
+  };
+}
 
 /**
  * Valeur de clé de pagination insérée dans un filtre `or` PostgREST. Les clés de
@@ -105,6 +143,16 @@ export interface CommitRowPayload {
    * committed row only.
    */
   date_from: string;
+}
+
+/** Row counts returned by `pricing_commit_chunk`. */
+export interface CommitChunkResult {
+  committed: number;
+  /** MANUAL_OVERRIDE / FROZEN rows left untouched. */
+  skipped: number;
+  missing: number;
+  /** Rows sent as INSERT whose piece already had a price: refused, not written. */
+  conflicts: number;
 }
 
 @Injectable()
@@ -370,7 +418,7 @@ export class PricingRepository extends SupabaseBaseService {
     rows: CommitRowPayload[];
     /** false (default) = PENDING (cost only, not sellable); true = activate (pri_dispo='1'). */
     activate?: boolean;
-  }): Promise<{ committed: number; skipped: number; missing: number }> {
+  }): Promise<CommitChunkResult> {
     const { data, error } = await this.callRpc('pricing_commit_chunk', {
       p_batch_id: input.batchId,
       p_chunk_id: input.chunkId,
@@ -380,7 +428,11 @@ export class PricingRepository extends SupabaseBaseService {
       p_activate: input.activate ?? false,
     });
     if (error) throw error;
-    return data as { committed: number; skipped: number; missing: number };
+    const res = data as Omit<CommitChunkResult, 'conflicts'> & {
+      conflicts?: number;
+    };
+    // Key absent while migration 20270102_pricing_commit_chunk_refus_creation is pending.
+    return { ...res, conflicts: res.conflicts ?? 0 };
   }
 
   /**
@@ -960,71 +1012,99 @@ export class PricingRepository extends SupabaseBaseService {
 
   /**
    * Existing price rows for a brand (pri_pm_id), keyed by BOTH normalized ref and
-   * EAN → single lookup map for the dry-run matcher.
+   * EAN → single lookup map for the dry-run matcher. Keyset-paginated on the
+   * primary key (pri_piece_id, pri_type fixed to '0'): without an explicit order
+   * a row can be missed between two pages and then look like a first offer.
    */
   async fetchExistingByBrand(
     brandPmId: string,
   ): Promise<Map<string, ExistingPriceRow>> {
     const map = new Map<string, ExistingPriceRow>();
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await this.supabase
+    let cursor: string | null = null;
+    for (;;) {
+      let q = this.supabase
         .from('pieces_price')
-        .select(
-          'pri_piece_id_i, pri_type, pri_ref, pri_ean, pri_dispo, pri_achat_ht_n, pri_marge_n, pri_vente_ht_n, pri_vente_ttc_n, pri_frais_port_ht_n, pri_frais_supp_ht_n, pri_tva_n, pricing_state',
-        )
+        .select(`pri_piece_id, pri_ref, pri_ean, ${EXISTING_PRICE_COLUMNS}`)
         .eq('pri_pm_id', brandPmId)
-        .eq('pri_type', '0')
-        .range(from, from + PAGE - 1);
+        .eq('pri_type', '0');
+      if (cursor !== null) q = q.gt('pri_piece_id', cursor);
+      const { data, error } = await q
+        .order('pri_piece_id', { ascending: true })
+        .limit(PAGE);
       if (error) throw error;
-      const batch = data ?? [];
+      const batch = (data ?? []) as unknown as Array<
+        ExistingPriceRecord & {
+          pri_piece_id: string;
+          pri_ref: string | null;
+          pri_ean: string | null;
+        }
+      >;
       for (const r of batch) {
-        const row: ExistingPriceRow = {
-          priPieceIdI: r.pri_piece_id_i,
-          priType: r.pri_type ?? '0',
-          achatHtCents: eurToCents(Number(r.pri_achat_ht_n) || 0),
-          margePct: Number(r.pri_marge_n) || 0,
-          venteHtCents: eurToCents(Number(r.pri_vente_ht_n) || 0),
-          venteTtcCents: eurToCents(Number(r.pri_vente_ttc_n) || 0),
-          fraisPortHtCents: eurToCents(Number(r.pri_frais_port_ht_n) || 0),
-          fraisSuppHtCents: eurToCents(Number(r.pri_frais_supp_ht_n) || 0),
-          tvaRate: Number(r.pri_tva_n) || 0.2,
-          pricingState: r.pricing_state ?? 'ACTIVE',
-          qtySold12m: 0, // populated from catalog_pricing_baseline once built
-          dispo: (r.pri_dispo ?? '0').toString(),
-        };
+        const row = toExistingPriceRow(r);
         const ref = normalizeSupplierReference(r.pri_ref);
         if (ref) map.set(ref, row);
         const ean = (r.pri_ean ?? '').trim();
         if (ean) map.set(ean, row);
       }
-      if (batch.length < PAGE) break;
+      if (batch.length < PAGE) return map;
+      cursor = batch[batch.length - 1].pri_piece_id;
+    }
+  }
+
+  /**
+   * Existing price rows by piece id — the SAME key `pricing_commit_chunk` writes
+   * on (pri_piece_id_i + pri_type '0'), whatever reference or brand the price row
+   * carries. Used before a line is classified as a first offer.
+   */
+  async fetchExistingByPieceIds(
+    pieceIds: readonly number[],
+  ): Promise<Map<number, ExistingPriceRow>> {
+    const map = new Map<number, ExistingPriceRow>();
+    for (let i = 0; i < pieceIds.length; i += PIECE_ID_CHUNK) {
+      const { data, error } = await this.supabase
+        .from('pieces_price')
+        .select(EXISTING_PRICE_COLUMNS)
+        .eq('pri_type', '0')
+        .in('pri_piece_id_i', pieceIds.slice(i, i + PIECE_ID_CHUNK));
+      if (error) throw error;
+      for (const r of (data ?? []) as unknown as ExistingPriceRecord[]) {
+        map.set(Number(r.pri_piece_id_i), toExistingPriceRow(r));
+      }
     }
     return map;
   }
 
   /**
    * Catalog pieces of a brand that may need a price (INSERT/recovery target),
-   * keyed by normalized piece_ref. Paginated (a brand can have 70K+ pieces).
+   * keyed by normalized piece_ref. Keyset-paginated on piece_id (a brand can have
+   * 70K+ pieces).
    */
   async fetchCatalogByBrand(
     brandPmId: string,
   ): Promise<Map<string, CatalogPiece>> {
     const map = new Map<string, CatalogPiece>();
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await this.supabase
+    let cursor: number | null = null;
+    for (;;) {
+      let q = this.supabase
         .from('pieces')
         .select('piece_id, piece_ref')
-        .eq('piece_pm_id', Number(brandPmId))
-        .range(from, from + PAGE - 1);
+        .eq('piece_pm_id', Number(brandPmId));
+      if (cursor !== null) q = q.gt('piece_id', cursor);
+      const { data, error } = await q
+        .order('piece_id', { ascending: true })
+        .limit(PAGE);
       if (error) throw error;
-      const batch = data ?? [];
+      const batch = (data ?? []) as Array<{
+        piece_id: number;
+        piece_ref: string | null;
+      }>;
       for (const r of batch) {
         const ref = normalizeSupplierReference(r.piece_ref);
         if (ref) map.set(ref, { priPieceIdI: r.piece_id });
       }
-      if (batch.length < PAGE) break;
+      if (batch.length < PAGE) return map;
+      cursor = batch[batch.length - 1].piece_id;
     }
-    return map;
   }
 
   /** Read-only cost-bucket aggregates for the simulation (one server-side GROUP BY). */
