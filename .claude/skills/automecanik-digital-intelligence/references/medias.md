@@ -74,8 +74,14 @@ node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs
 node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --avant-rendu <dossier>
 ```
 
-Le 08 montre à Marwane le découpage et les images clés originales avant rendu. Un échec
-suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
+Le 08 montre à Marwane le découpage et les images clés originales avant rendu.
+Le contrôle recoupe les plans, les scènes et l’inventaire de `00-existant.md`, même
+si le film ne reprend aucune image de page. Une capture, une photo refusée ou
+retirée et leurs dérivés sont exclus des blocs, des photos de départ et des images clés.
+Si une scène utilise une photo de départ, consigner le fichier ou l’adresse, son empreinte
+et ses droits selon le §7 et le [gabarit](gabarit-dossier.md). Le 08 vérifie que la photo
+déclarée correspond bien au fichier fourni. Le contrôle ne détecte pas une source omise.
+Un échec suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
 et les alertes. Respecter les exceptions de [pages-r.md](pages-r.md) pour le titre seul et
 la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle ne vaut accord.
 
@@ -189,7 +195,9 @@ et 24 décembre 2026. Demander d’abord si un média sert (§6). **Volet image.
 qui explique le mieux ce bloc, indépendamment du film. Pour préparer une image seule,
 contrôler le relevé de ses inspirations avant le brief avec
 `node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude-images <dossier>`.
-Ce contrôle ne dispense ni des références réelles ci-dessous ni de l’étude de gamme pour la remise d’une page.
+Une seule observation documentée d’image ou de vidéo suffit pour ce brief, sans
+les champs `selection` et `arret`. Les références réelles ci-dessous restent exigées.
+La remise de page et le film exigent toujours l’étude complète de la gamme.
 Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
 Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
 cadrage issue d’une image ou d’une vidéo observée. Décrire l’idée à Codex avec ses propres mots.
@@ -294,6 +302,9 @@ de fabriquer l’image d’une pièce. La ligne
   relecteur confirme sur le rendu qu’elle est neuve, seule, sans défaut ni geste (`neuveSansGeste`).
 - **Deux images refaites d’après la même photo comptent pour une seule**, R1 et R3 réunies. De même pour une photo
   gardée et sa version refaite : noter `photoDepart` aussi pour une photo posée telle quelle.
+- Le refus ou le retrait d’une photo exclut ses dérivés. Si seul un rendu est refusé ou retiré,
+  garder la vraie photo si elle convient. Un autre rendu issu de cette photo est à examiner séparément.
+  Une capture identifiée reste exclue dans les deux sens.
 - **Usure, panne, diagnostic, geste de dépose ou de pose, erreur à éviter** : la pièce, le défaut, le geste, les mains
   et leur position restent ceux de la photo de départ. Seuls la netteté, la lumière, le fond et le cadrage
   s’améliorent. Le 11 relit le rendu face à la photo de départ, note chaque détail changé (`ecartsDepart`), puis signe
@@ -377,6 +388,8 @@ d’origine gardée : `choix` « garder », avec `enLigne`, `motif` et `droits`.
 `licence` « à vérifier », laissent la photo servie en place mais bloquent la remise : le 08 rapproche le crédit, le 18 tranche le doute.
 Une photo libre gardée demande `provenance` « libre », `auteur` et `licence`, hors CC BY-SA. Une image de Marwane : `provenance` « prise », sans `licence`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
 `auteur`, `relecteur`, `neuveSansGeste` (`true`, pour une pièce ou un contenu livré), `signalementIA` (« Visuel généré par IA », ou « avis du 18 » et sa référence s’il en dispense) et `photoDepart` (adresse ou fichier, ou « aucune »).
+Si `photoDepart` vaut « aucune », omettre `empreinteDepart`, `droitsDepart` et `creditDepart`, comme pour une scène.
+Une empreinte fournie reste comparée aux captures connues, même si la déclaration est contradictoire.
 Avec une photo de départ : `droitsDepart` (« à nous » ou la licence), `creditDepart` (auteur, sauf « à nous » ; « inconnu » admis
 pour CC0 et domaine public) et `empreinteDepart` (SHA-256 du fichier de départ). Pour une usure, un diagnostic ou un geste, en plus :
 `ecartsDepart` et `relecture11` (« conforme, qui, date, source » et les 8 premiers signes de `empreinteDepart`, « rendu » et ceux de `fichier`).

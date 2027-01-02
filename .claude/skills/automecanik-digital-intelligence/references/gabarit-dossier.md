@@ -49,6 +49,10 @@ Les sources observées vont dans `images` et `videos`. Les choix finaux vont sé
   montrés à Marwane), `imagesMontrees` à true et liste `scenes`. Par scène, `imageCle` (SHA-256 du fichier original),
   `inspiration`, `capture` à false et les textes `vue`, `duree`, `texte`, `preuve` avec leurs sources.
   Renseigner `droits` à « verifies » seulement après vérification des droits de la scène.
+  Si l’image clé est refaite à partir d’une photo, indiquer aussi `photoDepart` (adresse ou fichier),
+  `empreinteDepart` (SHA-256), `droitsDepart` et, pour une licence, `creditDepart` selon
+  [la méthode médias §7](medias.md). Sans photo de départ, omettre ces champs ou indiquer
+  uniquement `photoDepart` à « aucune ». Une inspiration seule ne se joint jamais au générateur.
 
 ## Entrée de `02-sources.json`
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -75,6 +75,7 @@ const nomme = (v) =>
 // Pour une licence seulement, la version peut manquer : il doit rester son nom.
 const licenceNommee = (v) =>
   text(v) &&
+  !/\b(tous droits reserves|all rights reserved)\b/.test(sansAccent(v)) &&
   nomme(
     sansAccent(v)
       .replace(/\bversion( n est)? (inconnue|(non|pas|a) \w+)/g, "")
@@ -101,6 +102,21 @@ const departPermis = (d) => {
   );
 };
 const sansDepart = (d) => sansAccent(d.photoDepart) === "aucune";
+// Une scène peut omettre la déclaration. Un bloc généré doit être explicite.
+function departValide(d, { facultatif = false } = {}) {
+  if (sansDepart(d) || (facultatif && d.photoDepart === undefined))
+    return (
+      d.empreinteDepart === undefined &&
+      d.droitsDepart === undefined &&
+      d.creditDepart === undefined
+    );
+  return (
+    text(d.photoDepart) &&
+    source(d) &&
+    sha(d.empreinteDepart) &&
+    departPermis(d)
+  );
+}
 // Une adresse ou un fichier image, jamais la photo d'un article vendu (rack-images).
 const source = (d) => {
   const v = String(d.photoDepart ?? "").trim();
@@ -177,54 +193,94 @@ function captureVideo(d) {
   ].some(estLienVideo);
 }
 
-// Une capture déjà identifiée reste une capture si le minutage disparaît.
-// Pour un remplacement, enLigne désigne l'ancienne image, pas la nouvelle.
-// Un plan qui déclare la capture vaut pour ce visuel, même si un autre plan dit le contraire.
+// Une photo posée telle quelle peut aussi être identifiée par photoDepart.
+// Pour un rendu, la photo de départ est un parent distinct. L'adresse enLigne
+// d'une remplaçante et les simples inspirations ne désignent jamais ce rendu.
+function identifiantsImage(d) {
+  const image = [
+    ...[d.original, d.fichier].filter(sha),
+    d.choix === "garder" && page(d.enLigne),
+  ].filter(Boolean);
+  const depart = [
+    source(d),
+    // Une déclaration « aucune » ne peut pas masquer une capture connue.
+    sha(d.empreinteDepart) && d.empreinteDepart,
+  ].filter(Boolean);
+  return { image, depart };
+}
+
+function memeImage(dossier, critere, captures = null) {
+  const connues = new Set(captures);
+  const liens = new Map();
+  for (const d of dossier) {
+    if (d.choix === "texte") continue;
+    const { image, depart } = identifiantsImage(d);
+    const tous = [...image, ...depart];
+    // Un refus ou retrait descend aux dérivés, sans remonter à la vraie
+    // photo ni à ses autres rendus. Une capture reste exclue dans les deux sens.
+    const cible =
+      captures !== null || sansAccent(d.provenance) !== "generee"
+        ? tous
+        : image;
+    if (critere(d)) for (const id of cible) connues.add(id);
+    for (const id of tous) {
+      if (!liens.has(id)) liens.set(id, []);
+      liens.get(id).push(...(depart.includes(id) ? tous : cible));
+    }
+  }
+  // Le Set visite aussi les dérivés ajoutés, quel que soit l'ordre du dossier.
+  for (const id of connues) {
+    for (const alias of liens.get(id) ?? []) connues.add(alias);
+  }
+  return (d) => {
+    const { image, depart } = identifiantsImage(d);
+    return [...image, ...depart].some((id) => connues.has(id));
+  };
+}
+
+const imageScene = (s) => ({
+  fichier: s?.imageCle,
+  provenance: "generee",
+  photoDepart: s?.photoDepart,
+  empreinteDepart: s?.empreinteDepart,
+  capture: s?.capture,
+  momentVideo: s?.momentVideo,
+  accordCapture: s?.accordCapture,
+});
+
 function repererCaptures(dossier, etude) {
-  const identifiants = (d) =>
-    [
-      ...[d.original, d.fichier, d.empreinteDepart].filter(sha),
-      source(d),
-      d.choix === "garder" && page(d.enLigne),
-    ].filter(Boolean);
   const plans = Array.isArray(etude?.plans) ? etude.plans : [];
-  const connues = new Set([
-    ...dossier.filter(captureVideo).flatMap(identifiants),
-    ...plans
+  const scenes = Array.isArray(etude?.scenes) ? etude.scenes : [];
+  const connue = memeImage(
+    [...dossier, ...scenes.map(imageScene)],
+    captureVideo,
+    plans
       .filter((p) => p?.capture)
       .map((p) => (sha(p.visuel) ? p.visuel : page(p.visuel)))
       .filter(Boolean),
-  ]);
+  );
   return (d) =>
     d.choix !== "texte" &&
     d.statut !== "refuse" &&
-    (captureVideo(d) || identifiants(d).some((id) => connues.has(id)));
+    (captureVideo(d) || connue(d));
 }
 
-// La même image : mêmes octets (source ou fichier) ou, pour « garder », même adresse servie.
-// Ailleurs, enLigne désigne l'image à remplacer, pas celle de la ligne.
-function memeImage(dossier, critere) {
-  const identite = (d) =>
-    [
-      ...[d.original, d.fichier].filter(sha),
-      d.choix === "garder" && page(d.enLigne),
-    ].filter(Boolean);
-  const connues = new Set(dossier.filter(critere).flatMap(identite));
-  return (d) => identite(d).some((c) => connues.has(c));
-}
 const repererRefus = (dossier) =>
   memeImage(dossier, (d) => d.statut === "refuse");
 const repererRetraits = (dossier) =>
   memeImage(dossier, (d) => d.choix !== "texte" && d.disponible === false);
 
+const videoDansChemin = (hote) =>
+  /(^|\.)(vimeo\.com|tiktok\.com|dailymotion\.com|dai\.ly)$/i.test(hote);
+
 function estLienVideo(v) {
   if (!text(v)) return false;
+  if (/\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v)) return true;
+  if (!adresse(v)) return false;
+  const hote = new URL(v).hostname;
   return (
-    /\.(mp4|mov|webm|mkv|avi)(?:$|[?#])/i.test(v) ||
-    (adresse(v) &&
-      /(^|\.)(youtu\.be|youtube\.com|vimeo\.com|tiktok\.com)$/i.test(
-        new URL(v).hostname,
-      ))
+    videoDansChemin(hote) ||
+    /(^|\.)(youtu\.be|youtube(?:-nocookie)?\.com)$/i.test(hote)
   );
 }
 
@@ -275,7 +331,10 @@ function inspirationEtudiee(plan, vues, images) {
 function cleVideo(url) {
   if (!text(url) || !adresse(url)) return null;
   const u = new URL(url);
-  if (/(^|\.)youtube\.com$/.test(u.hostname) || u.hostname === "youtu.be") {
+  if (
+    /(^|\.)youtube(?:-nocookie)?\.com$/.test(u.hostname) ||
+    u.hostname === "youtu.be"
+  ) {
     const id =
       u.hostname === "youtu.be"
         ? u.pathname.slice(1)
@@ -283,7 +342,19 @@ function cleVideo(url) {
           u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
     return id ? "youtube:" + id : null;
   }
-  return u.origin + u.pathname.replace(/\/$/, "");
+  const chemin = u.origin + u.pathname.replace(/\/$/, "");
+  if (videoDansChemin(u.hostname)) return chemin;
+  // Certains hébergeurs portent l'identifiant de la vidéo dans la requête.
+  for (const nom of [...u.searchParams.keys()]) {
+    if (
+      /^(?:t|start|end|utm_.*|fbclid|gclid|msclkid|dclid|ttclid|igshid)$/i.test(
+        nom,
+      )
+    )
+      u.searchParams.delete(nom);
+  }
+  u.searchParams.sort();
+  return chemin + u.search;
 }
 
 export function controlerEtude(pgId, etude, maintenant = Date.now()) {
@@ -291,8 +362,6 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
   if (
     !Number.isSafeInteger(pgId) ||
     etude?.pg_id !== pgId ||
-    !text(etude.selection) ||
-    !text(etude.arret) ||
     !Array.isArray(etude.videos)
   )
     return { vues, manque: "étude vidéo de la gamme (sélection et arrêt)" };
@@ -312,6 +381,9 @@ export function controlerEtude(pgId, etude, maintenant = Date.now()) {
       continue;
     if (!vues.has(cle)) vues.set(cle, v.langue);
   }
+  // Une observation suffit au brief image. La page et le film exigent l'étude complète.
+  if (!text(etude.selection) || !text(etude.arret))
+    return { vues, manque: "étude vidéo de la gamme (sélection et arrêt)" };
   const langues = new Set(vues.values());
   return {
     vues,
@@ -366,10 +438,7 @@ function manquesBloc(d) {
       d.neuveSansGeste !== true &&
       (sansDepart(d) || !relu11(d)) &&
       "pièce neuve, sans défaut ni geste : à confirmer",
-    provenance === "generee" &&
-      !sansDepart(d) &&
-      !(source(d) && sha(d.empreinteDepart) && departPermis(d)) &&
-      "photo de départ",
+    provenance === "generee" && !departValide(d) && "photo de départ",
     provenance === "generee" &&
       (!text(d.description) ||
         /https?:|www\./i.test(d.description) ||
@@ -736,7 +805,10 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
     return ici.map((d, i) => {
       const { causes, notes } = defautsDe(d);
       const probleme = plan(d);
-      if (!causes.length && probleme && (!og(d) || estCapture(d)))
+      if (
+        probleme === "capture vidéo" ||
+        (!causes.length && probleme && !og(d))
+      )
         causes.push(probleme);
       const double = doublon(d);
       if (double) causes.push(double);
@@ -875,16 +947,19 @@ export function remise(
   return { ligne, manques };
 }
 
-function lireDossier(dir) {
-  const mesures = JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8"));
+function lireInventaire(dir) {
   const doc = readFileSync(join(dir, "00-existant.md"), "utf8");
   const blocks = [...doc.matchAll(/^```json medias\r?\n([\s\S]*?)^```\s*$/gm)];
   if ((doc.match(/^```json medias/gm) ?? []).length !== blocks.length)
     throw Error("Inventaire mal délimité");
   if (blocks.length > 1) throw Error("Plusieurs inventaires");
+  return blocks.length ? JSON.parse(blocks[0][1]) : [];
+}
+
+function lireDossier(dir) {
   return {
-    mesures,
-    inventaire: blocks.length ? JSON.parse(blocks[0][1]) : [],
+    mesures: JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8")),
+    inventaire: lireInventaire(dir),
   };
 }
 
@@ -920,23 +995,36 @@ if (import.meta.main) {
         erreurs.push("image ou vidéo étudiée pour le bloc");
     } else if (manque) erreurs.push(manque);
     if (!manque && process.argv[2] === "--avant-rendu") {
-      if (
-        !text(etude.presentation) ||
-        etude.imagesMontrees !== true ||
-        !Array.isArray(etude.scenes) ||
-        !etude.scenes.length ||
-        !etude.scenes.every(
-          (s) =>
-            sha(s?.imageCle) &&
-            s.capture === false &&
-            s.droits === "verifies" &&
-            inspirationEtudiee(s, vues, images) &&
-            [s.vue, s.duree, s.texte, s.preuve].every(text),
-        )
-      )
+      if (!existsSync(join(dir, "00-existant.md"))) {
         erreurs.push(
-          "découpage et images clés originales présentées avant rendu",
+          "compléter 00-existant.md avec l’inventaire avant le rendu",
         );
+      } else {
+        const inventaire = lireInventaire(dir);
+        const capture = repererCaptures(inventaire, etude);
+        const refusee = repererRefus(inventaire);
+        const retiree = repererRetraits(inventaire);
+        const interdite = (d) => capture(d) || refusee(d) || retiree(d);
+        if (
+          !text(etude.presentation) ||
+          etude.imagesMontrees !== true ||
+          !Array.isArray(etude.scenes) ||
+          !etude.scenes.length ||
+          !etude.scenes.every(
+            (s) =>
+              sha(s?.imageCle) &&
+              s.capture === false &&
+              departValide(s, { facultatif: true }) &&
+              !interdite(imageScene(s)) &&
+              s.droits === "verifies" &&
+              inspirationEtudiee(s, vues, images) &&
+              [s.vue, s.duree, s.texte, s.preuve].every(text),
+          )
+        )
+          erreurs.push(
+            "vérifier le découpage, les images clés présentées et leurs photos de départ avant rendu",
+          );
+      }
     }
     console.log(
       `Gamme ${pg_id}, ${vues.size} vidéos et ${images.size} images documentées. ${erreurs.join(", ") || "Contrôle documentaire uniquement."}`,
