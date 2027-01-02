@@ -6073,21 +6073,6 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
-  - glob: backend/supabase/migrations/20270102_seo_r1_h1_colonne_de_direction_mandat_qy*.sql
-    domain: D5
-    owner: '@ak125/content-team'
-    sourceConfidence: high
-    risk: low
-  - glob: backend/supabase/migrations/20270102_seo_r1_h1_cremailliere_de_direction_mandat_qx*.sql
-    domain: D5
-    owner: '@ak125/content-team'
-    sourceConfidence: high
-    risk: low
-  - glob: backend/supabase/migrations/20270102_seo_r1_h1_pompe_de_direction_assistee_mandat_qw*.sql
-    domain: D5
-    owner: '@ak125/content-team'
-    sourceConfidence: high
-    risk: low
   - glob: backend/supabase/migrations/20270102_seo_r1_pompe_de_direction_assistee_texte_corrige_mandat_qw*.sql
     domain: D5
     owner: '@ak125/content-team'
