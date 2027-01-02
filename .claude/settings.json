@@ -14,6 +14,10 @@
           {
             "type": "command",
             "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-bash-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-lecture-guard.sh"
           }
         ]
       },
@@ -23,6 +27,10 @@
           {
             "type": "command",
             "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-file-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-lecture-guard.sh"
           }
         ]
       },

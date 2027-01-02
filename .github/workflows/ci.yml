@@ -597,6 +597,9 @@ jobs:
       - name: 🧭 Hook UserPromptSubmit du contexte (tests, mandat FA)
         run: bash scripts/claude-hooks/userpromptsubmit-context-push.test.sh
 
+      - name: Garde de lecture, essais
+        run: bash scripts/claude-hooks/pretool-lecture-guard.test.sh
+
       - name: 🧹 Dédoublonnage des node_modules de worktree (tests, mandat FA)
         run: bash scripts/cron/dedup-worktree-node-modules.test.sh
 
