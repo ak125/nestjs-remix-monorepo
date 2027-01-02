@@ -2,7 +2,7 @@
 
 ## Gateways
 
-- **Paybox** (prod) : HMAC-SHA512. Config : `PAYBOX_SITE/RANG/IDENTIFIANT/HMAC_KEY`
+- **Paybox** (prod) : aller signe en HMAC (`paybox.service.ts`) ; retour verifie en RSA (`verifySignatureRSA`, `paybox-callback-gate.service.ts`). Config : `PAYBOX_SITE/RANG/IDENTIFIANT/HMAC_KEY`
 - **SystemPay** (test) : HMAC-SHA256. Config : `SYSTEMPAY_SITE_ID/CERTIFICATE_*`. Vads_* params tries alphabetiquement.
 
 ## Flow
