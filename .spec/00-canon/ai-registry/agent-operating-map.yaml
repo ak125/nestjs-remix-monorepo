@@ -2168,7 +2168,7 @@ departments:
           kind: "workflow"
           ref: ".github/workflows/ci.yml"
           wired: true
-          detail: "job 🛡️ ADR-010 Governance : --contracts et --self-test"
+          detail: "job governance-check avec --contracts et --self-test"
         check:
           kind: "ci_gate"
           ref: "scripts/governance/validate-agent-operating-map.js"

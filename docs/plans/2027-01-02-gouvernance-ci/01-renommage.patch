@@ -1,0 +1,97 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -516,11 +516,10 @@
+           bash scripts/ci/check-rpc-allowlist-coverage.sh
+
+   # ============================================
+-  # ADR-010 - Governance Validation (2026-02-04)
+-  # CI as Final Authority for Agent Governance
++  # Gouvernance et contrats des 24 départements
+   # ============================================
+   governance-check:
+-    name: 🛡️ ADR-010 Governance
++    name: 🛡️ Gouvernance et contrats des départements
+     runs-on: ubuntu-latest
+     steps:
+       - name: Check out code
+@@ -528,7 +527,7 @@
+
+       - name: 🛡️ Check RPC Gate Violations
+         run: |
+-          echo "🛡️ ADR-010: Checking RPC governance..."
++          echo "🛡️ Contrôle des fonctions RPC à risque"
+
+           # Scan for forbidden RPC patterns (P0 critical)
+           P0_PATTERNS="exec_sql|delete_duplicates_batch|rollback_switch"
+@@ -538,25 +537,14 @@
+               echo "🚫 P0 VIOLATIONS DETECTED:"
+               cat /tmp/p0-violations.txt
+               echo ""
+-              echo "These P0 functions are BLOCKED (ADR-010)"
++              echo "Ces fonctions RPC de niveau P0 sont bloquées."
+               exit 1
+             fi
+           fi
+-          echo "✅ No P0 violations"
+-
+-      - name: 📦 Check Bundle Signatures
+-        run: |
+-          echo "📦 ADR-010: Bundle signature verification..."
+-          # Future: Validate bundle signatures when present
+-          echo "✅ Bundle signatures: PASS (not yet enforced)"
+-
+-      - name: 📋 Validate ADR Compliance
+-        run: |
+-          echo "📋 ADR-010: Checking governance references..."
+-          echo "✅ ADR compliance: PASS"
+-
++
++      # Les signatures de bundles ne sont pas vérifiées par ce job.
+       # Décision 72 : les contrats des 24 départements sont vérifiés par schéma en CI.
+-      # Ce job est déjà requis sur `main` et n'a pas de filtre de chemins : un contrat
++      # Le contrôle ne filtre pas les chemins : un contrat
+       # incomplet (champ absent, producteur de KPI disparu, décision hors 1-90) bloque
+       # toute PR, y compris celle qui supprime le fichier producteur d'un KPI.
+       - name: Setup Node (contrats de département)
+@@ -565,7 +553,7 @@
+           node-version: "24"
+           cache: "npm"
+
+-      - name: Install (sans scripts, ADR-030)
++      - name: Installation sans scripts npm
+         run: npm ci --ignore-scripts
+
+       - name: 🧾 Contrats de département (décision 72, bloquant)
+@@ -657,6 +645,20 @@
+
+       - name: 📎 Consignes, chemins, commandes et workflows cités (bloquant, mandat IW)
+         run: node scripts/governance/check-instruction-refs.js
++
++  # Compatibilité temporaire avec la protection de main. À retirer après
++  # la bascule du contrôle requis (docs/plans/2027-01-02-gouvernance-ci).
++  governance-compat:
++    name: 🛡️ ADR-010 Governance
++    needs: governance-check
++    if: always()
++    runs-on: ubuntu-latest
++    permissions: {}
++    steps:
++      - name: Exiger le succès du contrôle de gouvernance
++        env:
++          RESULT: ${{ needs.governance-check.result }}
++        run: test "$RESULT" = success
+
+   # ============================================
+   # Security & Safety Gates (Phase 2)
+--- a/.github/workflows/skills-canon-gate.yml
++++ b/.github/workflows/skills-canon-gate.yml
+@@ -133,8 +133,8 @@
+               echo ""
+               echo "**Fix** : edit \`.spec/00-canon/ai-registry/agent-operating-map.yaml\`. Schema : \`agent-operating-map.schema.json\`."
+               echo ""
+-              echo "_Avertissement seul ici ; les contrats de département sont bloquants dans le job requis 🛡️ ADR-010 Governance (décision 72)._"
++              echo "_Ce rapport est indicatif. Le job governance-check de ci.yml bloque la PR si les contrats des départements sont invalides (décision 72)._"
+             fi
+           } >> "$GITHUB_STEP_SUMMARY"
+
+       - name: 🧪 Operating map schema self-test
