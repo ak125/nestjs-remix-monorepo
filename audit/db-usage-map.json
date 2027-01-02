@@ -21,7 +21,7 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 7,
-    "migrations_scanned": 1748,
+    "migrations_scanned": 1818,
     "backend_files_scanned": 1638
   },
   "tables": {
