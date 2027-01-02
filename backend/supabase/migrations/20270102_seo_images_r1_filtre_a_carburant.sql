@@ -23,7 +23,7 @@ DECLARE
  "rip_status": "pending",
  "rip_selected": true,
  "rip_prompt_text": "Photo catalogue comparative, 2 variantes de filtre à carburant alignées côte à côte sur fond blanc pur. Chaque variante à la même échelle, même angle trois-quarts, espacement régulier. Ultra réaliste, éclairage studio flat uniforme, pas d'ombres portées dures.  Variantes distinguées par : marque de votre véhicule, modele de votre véhicule, annee de votre véhicule. Ne montrer que des filtre à carburant, pas de autre filtre. Haute résolution, chaque pièce nettement distincte visuellement. Format 4:3.",
- "rip_neg_prompt": "cartoon, illustration, clipart, sketch, diagram, infographic, low quality, watermark, blurry, human hands holding part, visible logo, brand name text, 3D render, CGI, anime, painting, collage, multiple unrelated objects, text, labels, arrows, annotations, dimensions, numbers, letters"
+ "rip_neg_prompt": "68f83d9245489e298a280687dc668518"
 }$l$::jsonb;
   v_vers constant jsonb := $l${
  "rip_image_url": "https://cxpojprgwgubzjyqzmoq.supabase.co/storage/v1/object/public/uploads/articles/gammes-produits/r1/filtre-a-carburant-types-20270102.webp",
@@ -62,7 +62,8 @@ BEGIN
   ELSIF v_lu = v_vers THEN
     RAISE NOTICE 'img_r1_9 : déjà fait, rien à écrire';
     RETURN;
-  ELSIF v_lu IS DISTINCT FROM v_de THEN
+  -- L'ancienne consigne négative, en anglais et jamais affichée, est comparée par son md5.
+  ELSIF jsonb_set(v_lu, '{rip_neg_prompt}', to_jsonb(md5(v_lu->>'rip_neg_prompt'))) IS DISTINCT FROM v_de THEN
     RAISE EXCEPTION 'img_r1_9 : état inattendu ; rien n''est écrit';
   ELSE
     UPDATE public.__seo_r1_image_prompts t SET rip_image_url = r.rip_image_url, rip_alt_text = r.rip_alt_text, rip_caption = r.rip_caption, rip_aspect_ratio = r.rip_aspect_ratio, rip_priority_rank = r.rip_priority_rank, rip_credit = NULLIF(v_vers->'rip_credit', 'null'::jsonb), rip_ai_mention = r.rip_ai_mention, rip_status = r.rip_status, rip_selected = r.rip_selected, rip_prompt_text = r.rip_prompt_text, rip_neg_prompt = r.rip_neg_prompt

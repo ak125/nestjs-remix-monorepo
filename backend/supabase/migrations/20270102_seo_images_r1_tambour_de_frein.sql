@@ -23,7 +23,7 @@ DECLARE
  "rip_status": "pending",
  "rip_selected": true,
  "rip_prompt_text": "Schéma technique comparatif, fond blanc, style flat design. Les différentes formes/tailles de tambour de frein selon les critères : Marque de votre véhicule, Modele de votre véhicule, Annee de votre véhicule. Légendes, cotes dimensionnelles. Illustration technique automobile. Format 4:3.",
- "rip_neg_prompt": "cartoon, low quality, watermark, blurry, text overlay, human hands, visible logo, brand name, 3D render"
+ "rip_neg_prompt": "b07061e64251193f46d069a90051cef6"
 }$l$::jsonb;
   v_vers constant jsonb := $l${
  "rip_image_url": "https://cxpojprgwgubzjyqzmoq.supabase.co/storage/v1/object/public/uploads/articles/gammes-produits/r1/tambour-de-frein-types-20270102.webp",
@@ -59,7 +59,8 @@ BEGIN
   ELSIF v_lu = v_vers THEN
     RAISE NOTICE 'img_r1_123 : déjà fait, rien à écrire';
     RETURN;
-  ELSIF v_lu IS DISTINCT FROM v_de THEN
+  -- L'ancienne consigne négative, en anglais et jamais affichée, est comparée par son md5.
+  ELSIF jsonb_set(v_lu, '{rip_neg_prompt}', to_jsonb(md5(v_lu->>'rip_neg_prompt'))) IS DISTINCT FROM v_de THEN
     RAISE EXCEPTION 'img_r1_123 : état inattendu ; rien n''est écrit';
   ELSE
     UPDATE public.__seo_r1_image_prompts t SET rip_image_url = r.rip_image_url, rip_alt_text = r.rip_alt_text, rip_caption = r.rip_caption, rip_aspect_ratio = r.rip_aspect_ratio, rip_priority_rank = r.rip_priority_rank, rip_credit = NULLIF(v_vers->'rip_credit', 'null'::jsonb), rip_ai_mention = r.rip_ai_mention, rip_status = r.rip_status, rip_selected = r.rip_selected, rip_prompt_text = r.rip_prompt_text, rip_neg_prompt = r.rip_neg_prompt
