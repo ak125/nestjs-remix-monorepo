@@ -5851,7 +5851,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
-  # Images des pages R1 et R3 : Filtres, Freinage, Courroies (35 images, 2 janv. 2027)
+  # Images des pages R1 et R3 : Filtres, Freinage, Courroies, Embrayage (39 images, 2 janv. 2027)
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_cable_d_embrayage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20270102_seo_images_r1_cable_de_frein_a_main*.sql
     domain: D5
     owner: '@ak125/content-team'
@@ -5867,7 +5872,17 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20270102_seo_images_r1_cylindre_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_disque_de_frein*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
@@ -5933,6 +5948,11 @@ entries:
     sourceConfidence: high
     risk: low
   - glob: backend/supabase/migrations/20270102_seo_images_r1_temoin_d_usure*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_cable_d_embrayage*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
