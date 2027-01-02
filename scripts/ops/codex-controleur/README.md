@@ -10,7 +10,7 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
 | Fichier | Rôle |
 |---|---|
 | `consigne.md` | Consigne permanente du contrôleur : ce qu'il contrôle et lit, ce qu'il rend, ce qu'il ne fait jamais. Donnée en tête de chaque passage. Texte à approuver par Marwane. |
-| `constats.schema.json` | Schéma de sortie imposé à Codex (`--output-schema`), copie de celui de CP. |
+| `constats.schema.json` | Schéma de sortie imposé à Codex (`--output-schema`), repris de celui de CP ; chaque constat porte un fichier, une ligne ≥ 1, un titre, une preuve et une correction non vides. |
 | `codex-controleur.sh` | La routine : `init`, `quotidien`, `lot`, `ignorer`, `commande`. |
 | `codex-controleur.test.sh` | Tests sans réseau ni Codex réel (faux `codex`, faux `gh`, dépôt d'origine local). |
 | `automecanik-codex-controleur.service` | Unité utilisateur `oneshot` qui lance `codex-controleur.sh quotidien` depuis le clone dédié (`CODEX_CONTROLEUR_DEPOT=%h/codex-controleur/app`). |
@@ -44,7 +44,9 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
    et `audit/module-boundaries.json` ; au-delà de 400 000 octets, un plan de lecture : voir
    « Gros diff » ci-dessous), puis un passage `codex exec` en lecture seule. Un diff vide (seuls des
    fichiers générés) est un échec (code 1) : la PR reste en attente. Une PR n'est marquée relue
-   que si la sortie est présente et conforme au schéma.
+   que si la sortie est présente, a la forme attendue et ne contient aucun constat sans fichier,
+   ligne, titre, preuve, correction ou classement valide (gravité, catégorie, confiance) ; sinon
+   échec (code 1), cause au journal du service.
 5. S'arrête au premier échec, sans sauter de PR :
    - quota Codex épuisé (code 5) : état `warn`, reprise au passage suivant à cette PR ;
    - tout autre échec (code 1) : état `error`, même reprise ; une PR qui échoue toujours se
@@ -87,7 +89,8 @@ read-only`, `--ignore-user-config` (le `~/.codex/config.toml` n'est pas lu), `--
 `--ephemeral` (aucune session conservée), environnement des commandes réduit au noyau
 (`shell_environment_policy.inherit="core"`), applications, greffons, hooks, navigateurs, image,
 multi-agent et suggestions d'outils désactivés, aucun serveur MCP (configuration utilisateur
-ignorée), profil de permissions `controleur` : lecture du minimum système, du
+ignorée), aucune demande d'approbation (`approval_policy="never"` : une commande refusée par le
+cadre le reste), profil de permissions `controleur` : lecture du minimum système, du
 worktree jetable, du `.git` commun et du paquet de Codex, rien d'autre. `GH_TOKEN`,
 `GITHUB_TOKEN` et `GH_ENTERPRISE_TOKEN` sont retirés de son environnement. Modèle `gpt-6.3-astra`,
 effort `high`. Codex lit `AGENTS.md` du worktree ; la consigne est jointe au prompt, suivie de
@@ -358,6 +361,9 @@ répertoire du même nom puis l'inverse (plan accepté, descendants exclus, file
 égales au diff filtré) ; ligne plus longue que le seuil (morceau d'une ligne signalé, en-tête et
 note du prompt exacts, autres morceaux ≤ `DIFF_MAX`, lectures égales au diff filtré ; un gros diff
 ordinaire ne porte ni mention ni exclusion). Résultat au 2026-12-10 : 256 contrôles, 0 en échec.
+Cas 31 : constat sans fichier, ligne, titre, preuve, correction ou classement valide refusé (code 1, curseur intact,
+rapport `error`, PR relue au passage suivant), liste vide acceptée, mêmes contraintes dans le schéma.
+Résultat au 2026-12-25 : 291 contrôles, 0 en échec.
 
 `bash scripts/ops/codex-controleur/codex-tri.test.sh` (mandat FW) couvre :
 - le déclencheur `OnSuccess=` et l'absence de minuteur ;
