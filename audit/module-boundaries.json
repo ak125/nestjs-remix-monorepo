@@ -625,8 +625,8 @@
         "backend/src/modules/pricing/utils",
         "backend/src/modules/pricing/utils/__tests__"
       ],
-      "files_count": 45,
-      "loc_total": 12056,
+      "files_count": 46,
+      "loc_total": 12491,
       "has_barrel": true
     },
     "products": {

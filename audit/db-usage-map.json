@@ -21,8 +21,8 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 7,
-    "migrations_scanned": 1748,
-    "backend_files_scanned": 1638
+    "migrations_scanned": 1750,
+    "backend_files_scanned": 1639
   },
   "tables": {
     "___config": {
@@ -5738,7 +5738,9 @@
         "20260604_pricing_commit_chunk_import_pending_mode.sql",
         "20260608_pricing_commit_chunk_persist_pri_ref.sql",
         "20261117_pricing_commit_chunk_frs_date_from.down.sql",
-        "20261117_pricing_commit_chunk_frs_date_from.sql"
+        "20261117_pricing_commit_chunk_frs_date_from.sql",
+        "20270102_pricing_commit_chunk_refus_creation.down.sql",
+        "20270102_pricing_commit_chunk_refus_creation.sql"
       ],
       "is_trigger_function": false
     },
