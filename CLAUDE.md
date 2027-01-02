@@ -15,6 +15,9 @@ devient une archive.
    `.claude/knowledge/README.md`. Ne jamais charger le registre en entier.
    Vérifier le code du checkout concerné ; une référence distante ou une mémoire
    peut être périmée. Voir `scripts/ops/check-repo-freshness.sh` si nécessaire.
+   Avant tout travail, relire le jour même les dernières mises à jour utiles
+   (`main`, PR ouvertes, base, RAW, WIKI, skill) ; une liste ancienne n'est qu'un
+   point de départ. Dire les sources relues et l'heure.
 2. **Étendre l'existant avant de créer.** Chercher les équivalents, leur ownership
    et leurs consommateurs. Pas de source de vérité concurrente, registry ad hoc,
    schéma dupliqué ou abstraction spéculative. Une abstraction nouvelle exige un
