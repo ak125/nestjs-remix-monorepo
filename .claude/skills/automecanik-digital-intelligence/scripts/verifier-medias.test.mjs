@@ -1,4 +1,9 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { remise, review } from "./verifier-medias.mjs";
 
@@ -511,8 +516,39 @@ const page = [
   photo("S4_REPOSE"),
 ];
 const avec = (d) => page.map((p, i) => (i === 2 ? d : p));
+const etudePour = (inventaire) => ({
+  pg_id: 7,
+  selection: "Vues et lisibilité du joint comparées",
+  arret: "Plus de geste nouveau",
+  videos: ["fr", "en"].map((langue) => ({
+    langue,
+    titre: "Filtre",
+    chaine: "Atelier",
+    vues: 1500,
+    licence: "standard",
+    url: "https://video.example/" + langue,
+    date: "2026-12-30",
+    niveau: "extraits",
+    moment: "00:15",
+    observation: "Le joint reste sur le support",
+  })),
+  plans: inventaire.map((d) => ({
+    role: d.role,
+    section: d.section,
+    visuel: d.choix === "garder" ? d.enLigne : d.fichier,
+    passage: "Contrôler le joint",
+    detail: "Portée du joint",
+    idee: "Vue de profil",
+    inspiration: "https://video.example/fr",
+    capture: false,
+  })),
+});
 const rendre = (inventaire, releves = trois, options = {}) =>
-  remise("R3", 7, inventaire, releves, { maintenant, ...options });
+  remise("R3", 7, inventaire, releves, {
+    maintenant,
+    etude: etudePour(inventaire),
+    ...options,
+  });
 
 test("remise complète : rien ne manque, une raison écrite suffit et reste visible", () => {
   const r = rendre(page);
@@ -607,7 +643,7 @@ test("remise : une image en R1 et en R3 garde un seul usage, et la cause est dit
       7,
       inventaire,
       trois.map((r) => ({ ...r, roles: ["R1", "R3"] })),
-      { maintenant },
+      { maintenant, etude: etudePour(inventaire) },
     ).manques;
   const types = { ...seul("TYPES"), role: "R1" };
   // À égalité, R1 garde l'image, quel que soit l'ordre d'écriture.
@@ -638,6 +674,7 @@ test("remise : l'image d'origine gardée compte, une seule fois pour R1 et R3", 
   const garder = (role, section) => ({
     ...a,
     original: undefined,
+    fichier: undefined,
     role,
     section,
     choix: "garder",
@@ -884,4 +921,635 @@ test("remise : un titre seul demande le relevé, pas les images", () => {
 test("R3 refusé : libre en CC BY-SA", () => {
   const [r] = review(7, [], [{ ...photo("S2"), licence: "CC BY-SA 3.0" }]);
   assert.deepEqual(r.bloc, ["licence"]);
+});
+
+test("étude avant conception et remise, preuves par gamme, langue et vidéo distincte", () => {
+  const etude = etudePour(page);
+  for (const modifier of [
+    (e) => e.pg_id++,
+    (e) => (e.selection = ""),
+    (e) => (e.arret = ""),
+    (e) => (e.videos[1].niveau = "inaccessible"),
+    (e) => (e.videos[1].niveau = "sous-titres seuls"),
+    (e) => (e.videos[0].moment = ""),
+    (e) => (e.videos[0].langue = "en"),
+    (e) => (e.videos[0].date = "2031-02-02"),
+    (e) => (e.videos[1].url = e.videos[0].url + "#t=8"),
+    (e) => (e.videos[1].observation = ""),
+  ]) {
+    const copie = structuredClone(etude);
+    modifier(copie);
+    assert.ok(rendre(page, trois, { etude: copie }).manques.length);
+  }
+  assert.ok(rendre(page, trois, { etude: null }).manques.length);
+  assert.deepEqual(rendre([], trois, { titre: true, etude: null }).manques, []);
+});
+const referenceImage = {
+  source: "https://photo.example/portee.jpg",
+  niveau: "vue",
+  date: "2026-12-30",
+  observation: "Un profil montre les deux lèvres du joint",
+};
+
+test("une photo étudiée suffit au cadrage du bloc sans scène ni photo de départ", () => {
+  const etude = etudePour(page);
+  etude.images = [referenceImage];
+  etude.plans[0].inspiration = referenceImage.source;
+  etude.plans[0].typeInspiration = "image";
+  assert.deepEqual(rendre(page, trois, { etude }).manques, []);
+  for (const champs of [
+    { niveau: "inaccessible" },
+    { date: "2099-01-01" },
+    { observation: "" },
+    { capture: true },
+    { source: "https://youtu.be/abcd" },
+  ]) {
+    const image = { ...referenceImage, ...champs };
+    etude.images = [image];
+    etude.plans[0].inspiration = image.source;
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+});
+test("la référence observée ne remplace ni le type ni la preuve du visuel", () => {
+  const etude = etudePour(page);
+  const plan = etude.plans[0];
+  for (const typeInspiration of ["image", "inconnu"]) {
+    plan.typeInspiration = typeInspiration;
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+  plan.typeInspiration = "image";
+  plan.inspiration = referenceImage.source;
+  etude.images = [referenceImage];
+  plan.visuel = referenceImage.source;
+  assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+});
+test("le plan lie le passage et le visuel exact à une idée observée", () => {
+  for (const champs of [
+    { visuel: "périmé" },
+    { role: "R1" },
+    { section: "TYPES" },
+    { passage: "" },
+    { detail: "" },
+    { idee: "" },
+    { capture: true },
+    { inspiration: "https://autre.example/" },
+  ]) {
+    const etude = etudePour(page);
+    Object.assign(etude.plans[0], champs);
+    assert.match(rendre(page, trois, { etude }).manques.join(), /HERO/);
+  }
+});
+test("un crédit et un accord historique ne valident pas une capture pour une nouvelle remise", () => {
+  const base = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/photo.jpg",
+    momentVideo: "00:15",
+    auteur: "Chaîne",
+    licence: "Creative Commons, réutilisation autorisée",
+    licenceLe: "2026-12-31",
+    accordCapture: "Marwane, 2026-12-31",
+  };
+  const capture = (champs, pg_id = 402) => {
+    const inventaire = avec({ ...base, ...champs }).map((d) => ({
+      ...d,
+      pg_id,
+    }));
+    const etude = { ...etudePour(inventaire), pg_id };
+    return /capture vidéo/.test(
+      remise("R3", pg_id, inventaire, trois, {
+        maintenant,
+        etude,
+      }).manques.join(),
+    );
+  };
+  assert.equal(capture({}), true);
+  assert.equal(capture({}, 2), true);
+  // Hors des quatre pages : R3 filtre à huile, R3 cardan.
+  assert.equal(capture({}, 7), true);
+  assert.equal(capture({}, 13), true);
+  const r1 = { ...base, role: "R1", pg_id: 7 };
+  const motifs = (d) => JSON.stringify(review(d.pg_id, [d], [d])[0]);
+  assert.match(motifs(r1), /capture/i);
+  assert.match(motifs({ ...r1, pg_id: 402 }), /capture/i);
+  assert.equal(capture({ momentVideo: undefined }), true);
+  assert.match(motifs({ ...r1, pg_id: 13 }), /capture/i);
+  for (const champs of [
+    { accordCapture: undefined },
+    { accordCapture: "Marwane, 2027-01-02" },
+    { auteur: "" },
+    { licence: "" },
+    { licenceLe: undefined },
+    { enLigne: "https://youtu.be/abcd" },
+    { photoDepart: "https://youtu.be/abcd" },
+  ])
+    assert.equal(capture(champs), true, JSON.stringify(champs));
+});
+test("aucune capture vidéo, même libre ou conservée", () => {
+  for (const champs of [
+    { momentVideo: "00:15" },
+    { photoDepart: "https://youtu.be/abcd" },
+    { photoDepart: "https://exemple.org/film.mp4" },
+    {
+      choix: "garder",
+      enLigne: "https://exemple.org/photo.jpg",
+      momentVideo: "00:15",
+    },
+  ]) {
+    const d = { ...photo("S3"), ...champs };
+    assert.match(rendre(avec(d)).manques.join(), /capture vidéo/);
+    assert.equal(review(7, [d], [d])[0].decision, "revoir");
+  }
+});
+
+test("dossier réel en ligne de commande, du relevé à la remise et aux images clés", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "medias-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("verifier-medias.mjs", import.meta.url));
+  function verifier(code, ...args) {
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    assert.equal(r.status, code, r.stderr + r.stdout);
+    return r.stdout;
+  }
+  const e = etudePour(page);
+  const enregistrer = () =>
+    writeFileSync(
+      join(dir, "08-medias.md"),
+      "```json videos\n" + JSON.stringify(e) + "\n```\n",
+    );
+  writeFileSync(
+    join(dir, "mesures.json"),
+    JSON.stringify({
+      pg_id: 7,
+      google_fr: trois.map((x) => ({ ...x, lu_le: new Date().toISOString() })),
+    }),
+  );
+  writeFileSync(
+    join(dir, "00-existant.md"),
+    "```json medias\n" + JSON.stringify(page) + "\n```\n",
+  );
+  verifier(1, "--etude", dir);
+  verifier(1, "--etude-images", dir);
+  verifier(1, "--remise", "R3", dir);
+  verifier(0, "--remise", "R3", dir, "--titre");
+  enregistrer();
+  verifier(0, "--etude", dir);
+  verifier(0, "--etude-images", dir);
+  assert.match(verifier(0, "--remise", "R3", dir), /manque : rien/);
+  verifier(1, "--avant-rendu", dir);
+  e.presentation = "Planche montrée, journal du lot";
+  e.imagesMontrees = true;
+  const scene = {
+    imageCle: "a".repeat(64),
+    inspiration: e.videos[1].url,
+    capture: false,
+    vue: "Joint vu du dessus",
+    duree: "5 s",
+    texte: "Regarder le joint",
+    preuve: "fiche du lot",
+    droits: "verifies",
+  };
+  for (const modification of [
+    { capture: true },
+    { droits: "inconnus" },
+    { imageCle: "" },
+    { inspiration: "" },
+  ]) {
+    e.scenes = [{ ...scene, ...modification }];
+    enregistrer();
+    verifier(1, "--avant-rendu", dir);
+  }
+  e.scenes = [scene];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  // Le film a son propre choix. Aucun besoin des visuels de la page pour le rendre.
+  e.images = [referenceImage];
+  e.scenes = [
+    { ...scene, typeInspiration: "image", inspiration: referenceImage.source },
+  ];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  verifier(0, "--remise", "R3", dir);
+  // Sens inverse : photo pour la page et vidéo pour le film, sans autre lien.
+  e.scenes = [scene];
+  e.plans[0].inspiration = referenceImage.source;
+  e.plans[0].typeInspiration = "image";
+  enregistrer();
+  verifier(0, "--remise", "R3", dir);
+  verifier(0, "--avant-rendu", dir);
+  e.scenes = [
+    { ...scene, typeInspiration: "image", inspiration: referenceImage.source },
+  ];
+  e.plans = [];
+  enregistrer();
+  verifier(0, "--avant-rendu", dir);
+  verifier(1, "--remise", "R3", dir);
+  e.images = [];
+  enregistrer();
+  verifier(1, "--avant-rendu", dir);
+  e.images = [referenceImage];
+  const imagesSeules = { pg_id: e.pg_id, images: e.images };
+  writeFileSync(
+    join(dir, "08-medias.md"),
+    "```json videos\n" + JSON.stringify(imagesSeules) + "\n```\n",
+  );
+  verifier(0, "--etude-images", dir);
+  verifier(1, "--etude", dir);
+  verifier(1, "--avant-rendu", dir);
+  verifier(1, "--remise", "R3", dir);
+  e.videos[0].url = "https://youtu.be/abcd";
+  e.videos[1].url = "https://www.youtube.com/watch?v=abcd&t=30";
+  enregistrer();
+  verifier(1, "--etude", dir);
+  writeFileSync(
+    join(dir, "08-medias.md"),
+    "```json videos\n{}\n```\n".repeat(2),
+  );
+  verifier(1, "--etude", dir);
+});
+
+test("une capture inconnue, remplacée ou refusée reste exclue", () => {
+  const d = {
+    ...photo("S3"),
+    pg_id: 402,
+    choix: "garder",
+    enLigne: "https://exemple.org/nouvelle.jpg",
+    momentVideo: "00:15",
+    capture: true,
+    auteur: "Chaîne",
+    licence: "Creative Commons",
+    licenceLe: "2026-12-31",
+    accordCapture: "Marwane, 2026-12-31",
+  };
+  const autre = {
+    ...d,
+    enLigne: "https://exemple.org/historique.jpg",
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    actif: "autre",
+  };
+  for (const avant of [[], [autre], [{ ...d, statut: "refuse" }]]) {
+    assert.equal(review(402, avant, [d])[0].decision, "revoir");
+  }
+  const inventaire = avec(d).map((x) => ({ ...x, pg_id: 402 }));
+  const etude = { ...etudePour(inventaire), pg_id: 402 };
+  etude.plans[2].capture = true;
+  const r = remise("R3", 402, inventaire, trois, { maintenant, etude });
+  assert.match(r.manques.join(), /capture vidéo/);
+});
+
+test("effacer le minutage ne permet pas de reprendre une capture connue", () => {
+  const d = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/visuel.jpg",
+  };
+  const ancienne = { ...d, momentVideo: "00:15" };
+  const modifiee = {
+    ...d,
+    original: undefined,
+    fichier: undefined,
+    enLigne: d.enLigne + "?width=900",
+  };
+  for (const avant of [ancienne, { ...ancienne, statut: "refuse" }]) {
+    assert.equal(review(7, [avant], [modifiee])[0].motif, "capture vidéo");
+    if (avant.statut === "refuse")
+      assert.match(
+        rendre([...avec(modifiee), avant]).manques.join(),
+        /capture vidéo/,
+      );
+  }
+  assert.equal(
+    review(
+      7,
+      [ancienne],
+      [{ ...d, enLigne: "https://exemple.org/autre.jpg" }],
+    )[0].motif,
+    "capture vidéo",
+  );
+  const archive = { ...ancienne, choix: "image", disponible: false };
+  assert.match(rendre([...avec(d), archive]).manques.join(), /capture vidéo/);
+  const neuve = {
+    ...photo("S3"),
+    enLigne: d.enLigne,
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    actif: "nouvelle",
+    remplacement: "création originale",
+    planche: "comparaison vérifiée",
+  };
+  assert.notEqual(review(7, [ancienne], [neuve])[0].motif, "capture vidéo");
+  assert.deepEqual(rendre([...avec(neuve), archive]).manques, []);
+});
+test("garder ne rétablit pas un original refusé, même sans minutage", () => {
+  const d = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/visuel.jpg",
+  };
+  const refus = { ...d, statut: "refuse" };
+  assert.equal(review(7, [refus], [d])[0].motif, "original refusé");
+  assert.match(rendre([...avec(d), refus]).manques.join(), /original refusé/);
+});
+
+test("revue par entrée standard, inventaire absent, mal délimité ou en double", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "medias-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("verifier-medias.mjs", import.meta.url));
+  writeFileSync(join(dir, "mesures.json"), JSON.stringify({ pg_id: 7 }));
+  const lancer = (doc) => {
+    writeFileSync(join(dir, "00-existant.md"), doc);
+    return spawnSync(process.execPath, [cli, dir], {
+      encoding: "utf8",
+      input: JSON.stringify([a]),
+    });
+  };
+  const vide = lancer("Aucun média existant\n");
+  assert.equal(vide.status, 0, vide.stderr);
+  assert.deepEqual(JSON.parse(vide.stdout), review(7, [], [a]));
+  writeFileSync(join(dir, "08-medias.md"), "Plans à écrire\n");
+  const sansPlans = lancer("Aucun média existant\n");
+  assert.equal(sansPlans.status, 0);
+  assert.match(sansPlans.stderr, /Plans non lus/);
+  const debut = "```json medias\n[]\n";
+  const bloc = debut + "```\n";
+  for (const [doc, erreur] of [
+    [debut, /Inventaire mal délimité/],
+    [bloc + bloc, /Plusieurs inventaires/],
+  ]) {
+    const refus = lancer(doc);
+    assert.equal(refus.status, 1);
+    assert.match(refus.stderr, erreur);
+    assert.equal(refus.stdout, "");
+  }
+});
+
+test("chaque image gardée est contrôlée, dans tous les blocs et à côté d'une autre", () => {
+  const garder = (section, champs = {}) => ({
+    ...photo("S3"),
+    section,
+    choix: "garder",
+    enLigne: "https://exemple.org/servie.jpg",
+    actif: "servie",
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    ...champs,
+  });
+  const pleine = avec(seul("S3"));
+  const manques = (...ajouts) =>
+    rendre([...pleine, ...ajouts]).manques.join(" ; ");
+  assert.equal(manques(), "");
+  for (const bloc of ["S6", "S7", "OG", "S4_REPOSE", "S2_DIAG"]) {
+    const d = garder(bloc);
+    assert.equal(manques(d), "", bloc);
+    for (const [ajouts, motif] of [
+      [[d, { ...d, statut: "refuse" }], "original refusé"],
+      [[{ ...d, capture: true }], "capture vidéo"],
+      [[{ ...d, disponible: false }], "image retirée"],
+      [[{ ...d, motif: "" }], "motif de la garder"],
+      [[{ ...d, enLigne: "aucune" }], "adresse de l'image en ligne"],
+    ])
+      assert.equal(manques(...ajouts), `image ${bloc} (${motif})`);
+  }
+  assert.equal(
+    manques(
+      garder("S6", { disponible: false }),
+      garder("S6", {
+        enLigne: "https://exemple.org/b.jpg",
+        original: "7".repeat(64),
+        fichier: "6".repeat(64),
+      }),
+    ),
+    "image S6 gardée n° 1 (image retirée)",
+  );
+  assert.match(
+    rendre([...pleine, garder("S6", { stale: true })]).ligne,
+    /S6 \(image d'origine gardée, à réexaminer\)/,
+  );
+  const og = rendre([...pleine, garder("OG", { stale: true })]).ligne;
+  assert.match(
+    og,
+    /image de partage : OG \(image d'origine gardée, à réexaminer\)/,
+  );
+  assert.equal(og.match(/OG/g).length, 1);
+});
+
+test("un refus suit l'adresse de l'image gardée, pas celle qu'une nouvelle remplace", () => {
+  const d = {
+    ...photo("S3"),
+    choix: "garder",
+    enLigne: "https://exemple.org/servie.jpg",
+  };
+  const refus = { ...d, statut: "refuse" };
+  const sans = ({ original, ...reste }) => reste;
+  const revue = (avant, apres) => review(7, [avant], [apres])[0];
+  for (const [avant, apres] of [
+    [refus, sans(d)],
+    [sans(refus), d],
+    [
+      refus,
+      {
+        ...d,
+        original: "8".repeat(64),
+        fichier: "9".repeat(64),
+        actif: "autre",
+      },
+    ],
+    [refus, { ...sans(d), enLigne: d.enLigne + "?width=900" }],
+  ]) {
+    assert.equal(revue(avant, apres).motif, "original refusé");
+    assert.match(
+      rendre([...avec(apres), avant]).manques.join(),
+      /original refusé/,
+    );
+  }
+  // Une proposition refusée ne condamne pas l'image en ligne qu'elle devait remplacer.
+  const proposee = { ...photo("S3"), enLigne: d.enLigne, statut: "refuse" };
+  const servie = {
+    ...d,
+    original: "8".repeat(64),
+    fichier: "9".repeat(64),
+    actif: "servie",
+  };
+  assert.equal(revue(proposee, servie).decision, "garder");
+  assert.deepEqual(rendre([...avec(servie), proposee]).manques, []);
+  // Une image retirée ne revient pas, et une image neuve peut la remplacer.
+  const retiree = { ...servie, disponible: false };
+  assert.equal(revue(servie, retiree).motif, "image retirée");
+  assert.deepEqual(
+    rendre([...avec(photo("S3")), { ...servie, statut: "refuse" }]).manques,
+    [],
+  );
+});
+
+const gardee = (champs = {}) => ({
+  ...photo("S3"),
+  choix: "garder",
+  enLigne: "https://exemple.org/servie.jpg",
+  actif: "servie",
+  original: "8".repeat(64),
+  fichier: "9".repeat(64),
+  ...champs,
+});
+const autreImage = (champs = {}) => ({
+  ...photo("S3"),
+  role: "R1",
+  section: "TYPES",
+  actif: undefined,
+  original: undefined,
+  fichier: undefined,
+  ...champs,
+});
+
+test("un refus ou un retrait suit les octets, source et fichier croisés", () => {
+  const d = gardee();
+  for (const [marque, motif] of [
+    [{ statut: "refuse" }, "original refusé"],
+    [{ disponible: false }, "image retirée"],
+  ]) {
+    for (const octets of [
+      { original: d.original },
+      { fichier: d.fichier },
+      { original: d.fichier },
+      { fichier: d.original },
+    ]) {
+      const avant = autreImage({ ...octets, ...marque });
+      for (const servie of [d, { ...d, disponible: undefined }]) {
+        const r = review(7, [avant], [servie])[0];
+        assert.deepEqual([r.decision, r.motif], ["revoir", motif]);
+        assert.deepEqual(rendre([...avec(servie), avant]).manques, [
+          `image S3 (${motif})`,
+        ]);
+      }
+    }
+    // Deux empreintes absentes ou invalides ne se rapprochent pas.
+    for (const octets of [{}, { original: "à relever" }]) {
+      const sans = { ...d, original: undefined, ...octets, fichier: undefined };
+      const avant = autreImage({ ...octets, ...marque });
+      assert.equal(review(7, [avant], [sans])[0].decision, "garder");
+      assert.deepEqual(rendre([...avec(sans), avant]).manques, []);
+    }
+  }
+  // Même règle pour une image proposée ; une remplaçante distincte reste possible.
+  const retrait = {
+    ...photo("S3"),
+    role: "R1",
+    section: "TYPES",
+    disponible: false,
+  };
+  assert.equal(review(7, [retrait], [photo("S3")])[0].motif, "image retirée");
+  assert.match(
+    rendre([...avec(photo("S3")), retrait]).manques.join(),
+    /image S3 \(image retirée\)/,
+  );
+  assert.equal(
+    review(7, [{ ...d, disponible: false }], [d])[0].motif,
+    "image retirée",
+  );
+  assert.deepEqual(
+    rendre([...avec(photo("S3")), { ...d, statut: "refuse" }]).manques,
+    [],
+  );
+});
+
+test("une capture déclarée dans le plan seul bloque, partage et plans contraires compris", () => {
+  for (const section of ["S3", "S6", "OG"]) {
+    const d = gardee({ section });
+    const inventaire = [...avec(section === "S3" ? d : seul("S3"))];
+    if (section !== "S3") inventaire.push(d);
+    const etude = etudePour(inventaire);
+    assert.deepEqual(rendre(inventaire, trois, { etude }).manques, []);
+    for (const visuel of [d.enLigne, d.enLigne + "?width=900", d.fichier]) {
+      const plan = { ...etude.plans[0], section, visuel, capture: true };
+      const avecPlan = { ...etude, plans: [...etude.plans, plan] };
+      assert.deepEqual(rendre(inventaire, trois, { etude: avecPlan }).manques, [
+        `image ${section} (capture vidéo)`,
+      ]);
+      assert.equal(review(7, [], [d], avecPlan)[0].motif, "capture vidéo");
+    }
+  }
+});
+
+test("des droits non établis bloquent la remise sans retirer la photo servie", () => {
+  for (const champs of [
+    { droits: "inconnus" },
+    { droits: undefined },
+    { auteur: "non renseigné" },
+    { auteur: "?" },
+    { auteur: "Auteur inconnu" },
+    { licence: "à vérifier" },
+    { licence: "à confirmer" },
+    { licence: "Aucune" },
+    { licence: "n/a" },
+    { auteur: "version inconnue" },
+    { auteur: "Creative Commons, version non précisée" },
+    { licence: "version inconnue" },
+    { licence: "Version non précisée" },
+    { licence: "Licence libre, version inconnue" },
+    { auteur: undefined },
+    { licence: undefined },
+    { auteur: undefined, licence: undefined },
+    { licence: "CC BY-SA 4.0" },
+    // Une licence écrite vaut photo libre, même sans provenance.
+    { provenance: undefined, auteur: undefined },
+  ]) {
+    const d = gardee(champs);
+    const cas = JSON.stringify(champs);
+    const nouvelle = review(7, [], [d])[0];
+    assert.deepEqual(
+      [nouvelle.decision, nouvelle.motif],
+      ["revoir", "droits à vérifier"],
+      cas,
+    );
+    const constat = review(7, [d], [{ ...d }])[0];
+    assert.deepEqual(
+      [constat.decision, constat.motif],
+      ["garder", "droits à vérifier"],
+      cas,
+    );
+    assert.deepEqual(rendre(avec(d)).manques, ["image S3 (droits à vérifier)"]);
+    assert.deepEqual(
+      rendre([...avec(seul("S3")), { ...d, section: "OG" }]).manques,
+      ["image OG (droits à vérifier)"],
+    );
+  }
+  for (const champs of [
+    // Image de Marwane : ni provenance libre, ni licence.
+    { provenance: undefined, auteur: undefined, licence: undefined },
+    { provenance: "prise", auteur: "Marwane", licence: undefined },
+    { licence: "Creative Commons, version non précisée" },
+    { auteur: "Ada Verifier", licence: "CC0" },
+  ]) {
+    assert.equal(review(7, [], [gardee(champs)])[0].decision, "garder");
+    assert.deepEqual(rendre(avec(gardee(champs))).manques, []);
+  }
+  for (const champs of [
+    { auteur: "à vérifier" },
+    { licence: "non renseignée" },
+    { auteur: "version inconnue" },
+    { licence: "version inconnue" },
+  ])
+    assert.match(
+      rendre(avec({ ...photo("S3"), ...champs })).manques.join(),
+      /image S3 \(licence\)/,
+    );
+  // Crédit de la photo de départ sous CC BY : un auteur, pas une réserve de version.
+  for (const [creditDepart, attendu] of [
+    ["version inconnue", true],
+    ["version non précisée", true],
+    ["Photographe XYZ", false],
+  ]) {
+    const d = {
+      ...photo("S3"),
+      ...fabriquee,
+      droitsDepart: "CC BY 4.0",
+      creditDepart,
+    };
+    const { manques } = rendre(avec(d));
+    assert.equal(/photo de départ/.test(manques.join()), attendu, creditDepart);
+  }
+  // Déplacer une photo sans crédit est un usage nouveau.
+  const d = gardee({ auteur: undefined });
+  const ailleurs = review(7, [d], [{ ...d, section: "S6" }])[0];
+  assert.equal(ailleurs.decision, "revoir");
 });

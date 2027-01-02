@@ -60,6 +60,17 @@ devient une archive.
 
 ## Exécution, autonomie et fin
 
+- **Tous les assistants, 24 départements.** Hors simple question, avant le plan
+  ou le premier geste métier, lire le Brain AutoMecanik et la section 1 du skill
+  de pilotage AutoMecanik à la source privée DEV indiquée par le mandat. Identifier le
+  porteur et les associés, ouvrir sa fiche, chercher le travail existant et les
+  décisions à jour, lire la procédure et les skills requis, y compris locaux.
+  Contrôler le départ puis la remise selon cette procédure, à chaque reprise.
+  Garder dans le suivi privé les références et heures, les étapes dans l’ordre,
+  leurs preuves et les manques. Le pilote vérifie les pièces à la source.
+  Si l’accès ou la méthode manque, signaler la limite et suspendre le geste
+  concerné. Ne jamais improviser une méthode ni exposer le dossier privé.
+
 - Audit seul en lecture. Pour un prompt, rendre un mandat unique prêt à copier
   pour la cible, sans l’exécuter. Adapter expertise, contexte, objectif,
   contraintes, méthode, livrable et preuve à la demande, sans plan imposé.
@@ -111,10 +122,13 @@ devient une archive.
   `security-hooks.md` pour les avertissements du plugin advisory ;
   `context7.md` pour une API externe incertaine ; `agent-doc-search.md` pour la recherche.
   Les hooks de protection du dépôt restent distincts du plugin advisory.
-- **Revue des médias R1/R3.** Pour créer, améliorer ou relire un article R1 ou R3,
+- **Revue des médias R1/R3.** Pour une vidéo de gamme ou pour créer, améliorer ou relire un article R1 ou R3,
   même « améliore cet article » ou « prépare un visuel », charger
   `automecanik-digital-intelligence` et lire [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
-  avant le plan. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+  et les §4 et 7. Après l’inventaire, étudier les meilleures vidéos de la gamme
+  avant le plan de page ou de film. Pour une image seule, suivre le §7.
+  Séparer les références de chaque scène et de chaque bloc. Une image ou une
+  vidéo peut inspirer l’un, l’autre ou les deux. Aucune capture à reprendre. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
   avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
   Aucun rendu automatique. Une correction technique relève du domaine de code
   concerné. Clarifier si le périmètre reste ambigu.

@@ -52,10 +52,38 @@ le registre (décision 319).
 
 ## 4. Vidéos
 
+**Volet vidéo et étude préalable des pages de gamme R1/R3.** Pour une image seule, suivre le §7.
+Après identification du rôle et du `pg_id`, reprendre le dossier, les refus et les briefs
+existants (§6). Avant le plan de page, le script ou le découpage du film, étudier les meilleures
+vidéos selon [gamme §2](gamme.md) avec le skill marketing `creative-pattern-extractor`.
+Justifier la sélection par la pertinence pour le lecteur, les vues datées et la lisibilité du geste.
+Reprendre les observations encore valides. Une vidéo inaccessible reste signalée et ne compte pas.
+Noter dans [08-medias.md](gabarit-dossier.md) le moment vu et l’idée utile, avec nos mots.
+Ne jamais extraire une image pour la réutiliser, la publier ou la donner à Codex, même sous licence libre.
+
+Le 08 crée une vidéo originale. Choisir le rythme, le geste et la progression d'après les vidéos
+étudiées. Une image observée peut aussi inspirer le cadrage d’une scène. Créer son propre script,
+ses plans et ses images clés. Ne pas reproduire le montage source. Les références du film peuvent
+être identiques à celles des blocs, différentes ou partiellement communes. Aucune image de page
+n’est requise pour le film. Aucun rendu vidéo n’est requis pour une image de page.
+
+Depuis la racine, contrôler l’étude avant le plan, puis les scènes avant le rendu vidéo autorisé.
+
+```sh
+node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude <dossier>
+node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --avant-rendu <dossier>
+```
+
+Le 08 montre à Marwane le découpage et les images clés originales avant rendu. Un échec
+suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
+et les alertes. Respecter les exceptions de [pages-r.md](pages-r.md) pour le titre seul et
+la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle ne vaut accord.
+
 - Département 08 ; vidéo courte (30 à 60 s) par gamme promue, script limité aux affirmations à
   deux domaines, forme inspirée des schémas, publication d'abord en YouTube Shorts et sur la page
   de la gamme, validée par Marwane (décision 43).
 - Un geste de sécurité montré passe par la qualification du 11.
+- Avant de remettre le film, vérifier et noter sa qualité mécanique (gestes, pièce, ordre), visuelle et éditoriale.
 
 **SEO YouTube.** Partir d'une question documentée (Search Console, recherches YouTube Studio, suggestions
 déjà collectées, retours anonymisés) avec sa provenance ; une suggestion n'est pas un volume.
@@ -157,8 +185,18 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
 
 Règle unique pour les images de bloc. Elle reprend le brief images du filtre à huile (Space, 2 novembre au
 10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane des 23
-et 24 décembre 2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
+et 24 décembre 2026. Demander d’abord si un média sert (§6). **Volet image.** Choisir la référence
+qui explique le mieux ce bloc, indépendamment du film. Pour préparer une image seule,
+contrôler le relevé de ses inspirations avant le brief avec
+`node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --etude-images <dossier>`.
+Ce contrôle ne dispense ni des références réelles ci-dessous ni de l’étude de gamme pour la remise d’une page.
 Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
+Pour chaque image, même gardée, relier le passage exact et le détail visible à une idée de
+cadrage issue d’une image ou d’une vidéo observée. Décrire l’idée à Codex avec ses propres mots.
+L’inspiration ne devient jamais automatiquement une photo de départ. Seule la procédure
+« Image fabriquée » autorise une photo de départ et vérifie ses droits séparément. Le 06 relit le sens, le 08 vérifie la provenance et le fichier.
+Le 07 vérifie le placement sur la page du bon rôle à 390 et 1440 px, dans le circuit autorisé.
+Si le montage manque, signaler « intégration non vérifiée » et conserver les preuves en privé.
 
 ### Aucun véhicule
 
@@ -236,7 +274,7 @@ amelorant » (Marwane, 31 décembre 2026, 21:36 UTC). Choisir la vraie photo qui
 mieux. Si la photo est déjà nette et claire, elle sert telle quelle.
 
 1. **L’existant** : image servie, dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
-2. **Nos photos** : originaux des gammes, prises, photo et vidéo pendant la même séance, en large et en vertical.
+2. **Nos photos** : originaux des gammes, prises adaptées au bloc. Une séance commune photo et vidéo est possible.
 3. **Une photo sous licence libre**, sauf CC BY-SA. Noter auteur (même pour CC0), licence, adresse et date du relevé. Les
    auteurs se citent sur une page « Crédits photos », liée en bas de page, pas sur l’image ni dans la légende.
 4. **Une image refaite par Codex** à partir d’une vraie photo (2 ou 3), dans les conditions ci-dessous.
@@ -287,10 +325,17 @@ L’image du catalogue reste avec l’article vendu, sa marque et sa référence
 contrôle la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime s’il dit autre chose. Chercher le
 catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
 
-Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
-commercial et si la chaîne a filmé elle-même les images. Noter adresse, moment (`momentVideo`), licence et date du relevé (`licenceLe`), citer
-l’auteur dans les crédits, ne garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre
-2026, 21:03 UTC). Pour toute autre vidéo, reprendre l’idée du plan, jamais l’image.
+Pour les vidéos étudiées, appliquer le §4. Le minutage va dans le relevé privé.
+La photo de départ doit être indépendante de la vidéo. Un fichier issu d’une capture
+reste exclu après recadrage ou retouche. Le 08 vérifie sa provenance.
+L’accord historique du 31 décembre 2026 concerne uniquement le maintien sur place de photos
+déjà servies et créditées (R1 et R3 plaquettes, R1 filtre à huile, R3 démarreur).
+Conserver la trace privée de ces décisions. Une photo retirée ne revient pas. Le 08 marque aussi les anciennes
+captures (`capture` à `true`) quand seule une note le dit : le contrôle ne lit pas les notes.
+Pour toute nouvelle remise, le numéro de page, le crédit et `accordCapture` ne prouvent
+pas l’identité du fichier. Signaler la capture au 08 et proposer une création originale
+ou conserver le texte. Ce contrôle ne modifie aucun média déjà publié. Sur ces pages, le manque
+« capture vidéo » se nomme dans la remise ; il ne demande pas de retirer la photo servie.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
@@ -299,9 +344,9 @@ pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit
 ### Regarder, puis cadrer
 
 Étudier au moins trois images réelles de la même pièce, dont celles des meilleurs résultats de google.fr et
-de Google Images ([collecte](collecte.md)), et les vidéos étudiées de `08-medias.md`
-([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)). En tirer un plan par bloc (geste, cadrage, moment), avec
-`creative-pattern-extractor`. Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
+de Google Images ([collecte](collecte.md)). Consulter les vidéos utiles du relevé de gamme
+([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)) avec `creative-pattern-extractor`.
+Une photo peut suffire comme inspiration d’un bloc. En tirer un plan par bloc (geste, cadrage, moment). Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
 principe de cadrage, jamais l’image.
 
 - Lumière douce, matière et marquages lisibles, aucun reflet sur la base ou le joint. Même fond et même
@@ -309,10 +354,10 @@ principe de cadrage, jamais l’image.
 - Face utile vers le lecteur ; un gros plan par explication, relié à sa vue d’ensemble.
 - Retouches : exposition, couleurs, détourage, recadrage, texte étranger effacé. Géométrie intacte.
   La marque imprimée sur la pièce réelle peut rester.
-- **Nette** : fichier au moins aussi large que son affichage, jamais agrandi, arrêt sur image compris.
+- **Nette** : fichier au moins aussi large que son affichage, jamais agrandi.
   Repères, flèches et mesures écrits par la page, avec les couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
 
-Pour la vidéo, filmer le même geste cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
+Pour une prise vidéo du geste choisi au §4, prévoir cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
 
 Refuser aussi : photo d’ambiance ; prix, délai, couple ou avis dans l’image ; pièce impossible (papier plissé
 visible sur un filtre vissé fermé, joint absent) ; compteur en miles ; filigrane ;
@@ -325,10 +370,12 @@ nomme la pièce, sans mots-clés ajoutés. Relire avec `.claude/prompts/_shared/
 
 Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (booléen), `vehiculePrise` (privé),
 `provenance` (catalogue, prise, libre, schema, generee), `referencesReelles` (trois au moins), `preuvePiece`,
-`auteur`, `licence`, `licenceLe`, `momentVideo`, `retouche`, `nePasConclure`, `reemploiVideo`,
+`auteur`, `licence`, `licenceLe`, `retouche`, `nePasConclure`, `reemploiVideo`,
 `largeur` et `affichee` (pixels du fichier et de son plus grand affichage). `enLigne` (adresse de l’image servie avant, ou
 « aucune ») ; si elle est remplacée, `remplacement` (pourquoi) et `planche` (l’avant et l’après côte à côte, et qui les a regardés). Image
-d’origine gardée : `choix` « garder », avec `enLigne` et `motif`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
+d’origine gardée : `choix` « garder », avec `enLigne`, `motif` et `droits`. Des droits non établis, ou un `auteur` ou une
+`licence` « à vérifier », laissent la photo servie en place mais bloquent la remise : le 08 rapproche le crédit, le 18 tranche le doute.
+Une photo libre gardée demande `provenance` « libre », `auteur` et `licence`, hors CC BY-SA. Une image de Marwane : `provenance` « prise », sans `licence`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
 `auteur`, `relecteur`, `neuveSansGeste` (`true`, pour une pièce ou un contenu livré), `signalementIA` (« Visuel généré par IA », ou « avis du 18 » et sa référence s’il en dispense) et `photoDepart` (adresse ou fichier, ou « aucune »).
 Avec une photo de départ : `droitsDepart` (« à nous » ou la licence), `creditDepart` (auteur, sauf « à nous » ; « inconnu » admis
 pour CC0 et domaine public) et `empreinteDepart` (SHA-256 du fichier de départ). Pour une usure, un diagnostic ou un geste, en plus :

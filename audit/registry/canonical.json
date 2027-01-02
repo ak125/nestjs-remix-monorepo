@@ -29934,7 +29934,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 653,
+      "loc": 982,
       "owner": "@ak125",
       "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
       "risk": "medium",
@@ -29954,7 +29954,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 888,
+      "loc": 1556,
       "owner": "@ak125",
       "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
       "risk": "medium",
@@ -118265,11 +118265,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "25e9ba739e29bdad159b3937508ccc5a862a7ec71e0c6d3c2b189c860700de9f",
+      "audit/registry/files.json": "4c7e793b4c1d9be8df4861cea52d1357cb2f202c2607dd7ef073cb37e2b02450",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "42afaa26afce"
+    "sotFingerprint": "2d3cd5155d17"
   },
   "runtime": [
     {
