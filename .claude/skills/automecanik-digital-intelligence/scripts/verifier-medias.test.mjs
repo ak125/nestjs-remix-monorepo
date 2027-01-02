@@ -951,6 +951,20 @@ test("étude avant conception et remise, preuves par gamme, langue et vidéo dis
   assert.ok(rendre(page, trois, { etude: null }).manques.length);
   assert.deepEqual(rendre([], trois, { titre: true, etude: null }).manques, []);
 });
+for (const [url, partage] of [
+  ["https://vimeo.com/123", "share=copy"],
+  ["https://player.vimeo.com/video/123", "h=xyz"],
+  ["https://www.tiktok.com/@a/video/1", "is_from_webapp=1&sender_device=pc"],
+  ["https://www.dailymotion.com/video/x1", "playlist=z"],
+  ["https://v.example/a", "fbclid=1&gclid=2&msclkid=3"],
+]) {
+  test("un lien de partage ne crée pas une deuxième vidéo " + url, () => {
+    const etude = etudePour(page);
+    etude.videos[0].url = url;
+    etude.videos[1].url = url + "?" + partage;
+    assert.ok(controlerEtude(7, etude).manque);
+  });
+}
 test("les URL équivalentes ne doublent pas une vidéo et les identifiants distincts restent séparés", () => {
   const etude = etudePour(page);
   const [fr, en] = etude.videos;
@@ -1134,11 +1148,26 @@ test("dossier réel en ligne de commande, du relevé à la remise et aux images 
     preuve: "fiche du lot",
     droits: "verifies",
   };
+  const depart = {
+    photoDepart: fabriquee.photoDepart,
+    empreinteDepart: DEPART,
+    droitsDepart: "à nous",
+  };
   for (const modification of [
     { capture: true },
     { droits: "inconnus" },
     { imageCle: "" },
     { inspiration: "" },
+    { ...depart, photoDepart: "https://youtu.be/abcd" },
+    { ...depart, momentVideo: "00:20" },
+    { ...depart, photoDepart: [depart.photoDepart] },
+    { ...depart, photoDepart: "https://www.dailymotion.com/video/x1" },
+    { ...depart, photoDepart: "https://exemple.org/rack-images/x.jpg" },
+    { ...depart, droitsDepart: "CC BY-SA 4.0" },
+    { ...depart, droitsDepart: "CC BY 4.0" },
+    { ...depart, empreinteDepart: "" },
+    { empreinteDepart: DEPART },
+    { ...depart, photoDepart: "aucune" },
   ]) {
     e.scenes = [{ ...scene, ...modification }];
     enregistrer();
@@ -1169,6 +1198,36 @@ test("dossier réel en ligne de commande, du relevé à la remise et aux images 
   }
   inventaire([]);
   verifier(0, "--avant-rendu", dir);
+  for (const champs of [
+    { photoDepart: "aucune" },
+    depart,
+    { ...depart, droitsDepart: "CC BY 4.0", creditDepart: "Atelier" },
+  ]) {
+    e.scenes = [{ ...scene, ...champs }];
+    enregistrer();
+    verifier(0, "--avant-rendu", dir);
+  }
+  for (const marque of [
+    { capture: true },
+    { statut: "refuse" },
+    { disponible: false },
+  ]) {
+    for (const lien of [
+      { original: DEPART },
+      { choix: "garder", enLigne: depart.photoDepart + "?width=320" },
+    ]) {
+      inventaire([autreImage({ ...marque, ...lien })]);
+      verifier(1, "--avant-rendu", dir);
+    }
+  }
+  inventaire([
+    autreImage({ ...fabriquee, fichier: "9".repeat(64), statut: "refuse" }),
+  ]);
+  verifier(0, "--avant-rendu", dir);
+  e.scenes = [scene];
+  enregistrer();
+  rmSync(join(dir, "00-existant.md"));
+  assert.match(verifier(1, "--avant-rendu", dir), /00-existant\.md/);
   inventaire(page);
   // Le film a son propre choix. Aucun besoin des visuels de la page pour le rendre.
   e.images = [referenceImage];
@@ -1519,6 +1578,15 @@ test("une capture déclarée dans une scène bloque la même image de page", () 
   assert.deepEqual(rendre(avec(d), trois, { etude }).manques, [
     "image S3 (capture vidéo)",
   ]);
+  etude.scenes = [
+    {
+      imageCle: "9".repeat(64),
+      photoDepart: "prise.jpg",
+      empreinteDepart: d.fichier,
+      capture: true,
+    },
+  ];
+  assert.equal(review(7, [d], [d], etude)[0].motif, "capture vidéo");
 });
 
 for (const [marque, motif] of [
@@ -1543,9 +1611,49 @@ for (const [marque, motif] of [
           new RegExp(motif),
         );
       }
-      const avant = autreImage({ ...fabriquee, ...marque });
-      const reprise = gardee({ original: DEPART });
-      assert.equal(review(7, [avant], [reprise])[0].motif, motif);
+      const avant = autreImage({
+        ...fabriquee,
+        original: "7".repeat(64),
+        fichier: "8".repeat(64),
+        ...marque,
+      });
+      const reprise = gardee({
+        original: DEPART,
+        enLigne: fabriquee.photoDepart,
+      });
+      assert.equal(review(7, [avant], [reprise])[0].decision, "garder");
+      for (const candidat of [
+        reprise,
+        {
+          ...photo("S3"),
+          original: DEPART,
+          photoDepart: fabriquee.photoDepart,
+        },
+        d,
+      ]) {
+        assert.deepEqual(rendre([...avec(candidat), avant]).manques, []);
+      }
+      assert.equal(review(7, [avant, d], [d])[0].decision, "réutiliser");
+      const derive = {
+        ...d,
+        empreinteDepart: avant.fichier,
+        photoDepart: "autre.jpg",
+      };
+      assert.equal(review(7, [avant], [derive])[0].motif, motif);
+      const suivant = {
+        ...d,
+        original: "b1".repeat(32),
+        fichier: "b2".repeat(32),
+        actif: "autre",
+        empreinteDepart: derive.fichier,
+        photoDepart: "suite.jpg",
+      };
+      for (const lot of [
+        [derive, avant],
+        [avant, derive],
+      ]) {
+        assert.equal(review(7, lot, [suivant])[0].motif, motif);
+      }
       const nouvelle = {
         ...d,
         photoDepart: "aucune",

@@ -78,6 +78,9 @@ Le 08 montre à Marwane le découpage et les images clés originales avant rendu
 Le contrôle recoupe les plans, les scènes et l’inventaire de `00-existant.md`, même
 si le film ne reprend aucune image de page. Une capture, une photo refusée ou
 retirée et leurs dérivés sont exclus des blocs, des photos de départ et des images clés.
+Si une scène utilise une photo de départ, consigner le fichier ou l’adresse, son empreinte
+et ses droits selon le §7 et le [gabarit](gabarit-dossier.md). Le 08 vérifie que la photo
+déclarée correspond bien au fichier fourni. Le contrôle ne détecte pas une source omise.
 Un échec suspend la conception ou le rendu concerné. La collecte reste possible. Conserver le texte
 et les alertes. Respecter les exceptions de [pages-r.md](pages-r.md) pour le titre seul et
 la correction urgente d’un passage dangereux. Aucun résultat de ce contrôle ne vaut accord.
@@ -299,6 +302,9 @@ de fabriquer l’image d’une pièce. La ligne
   relecteur confirme sur le rendu qu’elle est neuve, seule, sans défaut ni geste (`neuveSansGeste`).
 - **Deux images refaites d’après la même photo comptent pour une seule**, R1 et R3 réunies. De même pour une photo
   gardée et sa version refaite : noter `photoDepart` aussi pour une photo posée telle quelle.
+- Le refus ou le retrait d’une photo exclut ses dérivés. Si seul un rendu est refusé ou retiré,
+  garder la vraie photo si elle convient. Un autre rendu issu de cette photo est à examiner séparément.
+  Une capture identifiée reste exclue dans les deux sens.
 - **Usure, panne, diagnostic, geste de dépose ou de pose, erreur à éviter** : la pièce, le défaut, le geste, les mains
   et leur position restent ceux de la photo de départ. Seuls la netteté, la lumière, le fond et le cadrage
   s’améliorent. Le 11 relit le rendu face à la photo de départ, note chaque détail changé (`ecartsDepart`), puis signe
