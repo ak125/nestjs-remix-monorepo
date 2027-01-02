@@ -20,6 +20,22 @@ if [ "${CLAUDE_HOOKS_DISABLE:-0}" = "1" ]; then
   exit 0
 fi
 
+# Après une compression, le contexte poussé par userpromptsubmit-context-push.sh n'est plus
+# dans la conversation, mais son état de dédup le dit encore injecté : il ne reviendrait
+# jamais. On oublie cet état pour la session compressée, et pour elle seule.
+if [ ! -t 0 ] && command -v jq >/dev/null 2>&1; then
+  EVENT=$(timeout 2 cat 2>/dev/null || true)
+  if [ "$(jq -r '.source // empty' <<<"$EVENT" 2>/dev/null || true)" = "compact" ]; then
+    SID_SAFE=$(jq -r '.session_id // empty' <<<"$EVENT" 2>/dev/null | tr -d '\n' | tr -c 'A-Za-z0-9_.-' '_' | cut -c1-128 || true)
+    # Même condition que le hook d'injection : dossier réel, à nous, pas un lien. Sinon ce
+    # hook n'y a rien écrit et on n'y efface rien.
+    DEDUP_DIR=/tmp/upsc-dedup
+    if [ -n "$SID_SAFE" ] && [ -d "$DEDUP_DIR" ] && [ ! -L "$DEDUP_DIR" ] && [ -O "$DEDUP_DIR" ]; then
+      rm -f "$DEDUP_DIR/$SID_SAFE.seen" 2>/dev/null || true
+    fi
+  fi
+fi
+
 CWD="${PWD:-/opt/automecanik/app}"
 # REPO_ROOT = top-level du git repo courant (worktree-aware).
 # Fallback path canon si on est hors git.
@@ -190,8 +206,12 @@ SIZE=$(wc -c < "$OUT")
 if [ "$SIZE" -gt 2000 ]; then
   echo "WARN: SessionStart output $SIZE > 2000 bytes — manifest dépasse la borne" >&2
   echo "→ vérifier les bornes top-priorities.md (TOP≤5, DO_NOT_START≤7, ...)" >&2
-  # On émet quand même mais tronqué pour ne pas saturer le contexte
-  head -c 2000 "$OUT"
+  # Émis par lignes entières (ni caractère UTF-8 ni règle coupés), TOP priorities en dernier :
+  # la coupe porte sur les priorités, jamais sur les interdits, incidents et contraintes.
+  NOTE="…[manifeste tronqué à 2000 o — lire .claude/top-priorities.md]"
+  { awk '/^## /{t=/^## TOP /} !t' "$OUT"; awk '/^## /{t=/^## TOP /} t' "$OUT"; } \
+    | LC_ALL=C awk -v max=$((2000 - $(printf '%s\n' "$NOTE" | LC_ALL=C wc -c))) '{ n += length($0) + 1; if (n > max) exit; print }'
+  echo "$NOTE"
   exit 0
 fi
 

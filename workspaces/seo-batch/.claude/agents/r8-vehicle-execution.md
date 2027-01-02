@@ -4,6 +4,11 @@ description: >-
   Execution prompt canonique R8_VEHICLE. Produit une surface véhicule/hub
   véhicule sans dérive vers marque, transaction, how-to, référence ou
   diagnostic.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R8_VEHICLE
 ---
 

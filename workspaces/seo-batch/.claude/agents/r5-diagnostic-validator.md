@@ -4,6 +4,11 @@ description: >-
   Validator maximum pour R5_DIAGNOSTIC. Contrôle prudence symptomatique,
   evidence minimale, dérives R3/R4/R6/R2, genericity, duplication et risques
   claims/sécurité.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R5_DIAGNOSTIC
 ---
 

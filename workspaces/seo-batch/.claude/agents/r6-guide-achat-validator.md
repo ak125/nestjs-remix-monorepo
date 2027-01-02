@@ -4,6 +4,11 @@ description: >-
   Validator maximum pour R6_GUIDE_ACHAT. Contrôle pureté achat, conformité
   contrat, evidence minimale, dérives R3/R4/R5/R2, duplication, genericité et
   readiness de publication.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R6_GUIDE_ACHAT
 ---
 

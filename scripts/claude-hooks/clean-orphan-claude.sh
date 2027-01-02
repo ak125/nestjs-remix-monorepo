@@ -134,15 +134,24 @@ if [ -d "$IDE_LOCK_DIR" ]; then
 fi
 
 # --- Stale Subagent Counter Cleanup ---
-# Remove counter files for sessions that no longer exist
+# pretool-agent-guard.sh nomme son compteur d'après le `session_id` ; un PID n'est que son
+# repli. Lu comme un PID, un identifiant de session paraît toujours mort : le compteur
+# était supprimé toutes les 5 minutes et le plafond de sous-agents repartait de zéro.
+#   - nom numérique : supprimé si le processus n'existe plus ;
+#   - identifiant de session : supprimé après 14 jours sans nouveau sous-agent, durée
+#     pendant laquelle une session reste reprenable sur le DEV (`cleanupPeriodDays`).
+COUNTER_DIR="${CLAUDE_AGENT_COUNT_DIR:-/tmp}"
 COUNTERS_CLEANED=0
-for CFILE in /tmp/claude-agent-count-*; do
+for CFILE in "$COUNTER_DIR"/claude-agent-count-*; do
   [ -f "$CFILE" ] || continue
-  CPID="${CFILE##*count-}"
-  if [ -n "$CPID" ] && ! kill -0 "$CPID" 2>/dev/null; then
-    rm -f "$CFILE"
-    ((COUNTERS_CLEANED++)) || true
+  CID="${CFILE##*/claude-agent-count-}"
+  if [[ "$CID" =~ ^[0-9]+$ ]]; then
+    kill -0 "$CID" 2>/dev/null && continue
+  else
+    [ -n "$(find "$CFILE" -mtime +13 2>/dev/null)" ] || continue
   fi
+  rm -f "$CFILE"
+  ((COUNTERS_CLEANED++)) || true
 done
 if [ "$COUNTERS_CLEANED" -gt 0 ]; then
   echo "$(date '+%Y-%m-%d %H:%M:%S') Cleaned $COUNTERS_CLEANED stale agent counter(s)" >> "$LOG"

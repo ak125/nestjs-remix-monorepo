@@ -3,6 +3,11 @@ name: r5-diagnostic-execution
 description: >-
   Execution prompt canonique R5_DIAGNOSTIC. Produit une surface symptomatique
   prudente et evidence-first, sans dérive vers procédure, encyclopédie ou achat.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R5_DIAGNOSTIC
 ---
 

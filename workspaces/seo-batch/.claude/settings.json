@@ -5,6 +5,23 @@
       "mcp__claude_ai_Supabase__list_tables",
       "mcp__claude_ai_Supabase__get_project",
       "mcp__claude_ai_Supabase__get_project_url"
+    ],
+    "deny": [
+      "Agent(agentic-critic)",
+      "Agent(agentic-planner)",
+      "Agent(agentic-solver)",
+      "Agent(brief-enricher)",
+      "Agent(r1-keyword-planner)",
+      "Agent(r2-keyword-planner)",
+      "Agent(r3-image-prompt)",
+      "Agent(r3-keyword-plan-batch)",
+      "Agent(r3-keyword-planner)",
+      "Agent(r4-keyword-planner)",
+      "Agent(r5-keyword-planner)",
+      "Agent(r6-keyword-planner)",
+      "Agent(r7-keyword-planner)",
+      "Agent(r8-keyword-planner)",
+      "Agent(research-agent)"
     ]
   },
   "hooks": {

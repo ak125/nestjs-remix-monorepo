@@ -92,21 +92,7 @@ Sans marker → CI fail. Le sas `proposals/` n'est **pas** couvert par ce workfl
 
 ## Output AEC obligatoire
 
-Tout run depuis ce workspace produit un coverage manifest (cf. `.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo) :
-
-```yaml
-final_status: PARTIAL_COVERAGE | SCOPE_SCANNED | REVIEW_REQUIRED
-scope_requested: <description>
-scope_actually_scanned: <chemins ou slugs>
-files_read_count: <int>
-excluded_paths: [<paths>]
-unscanned_zones: [<paths>]    # OBLIGATOIRE même si vide
-corrections_proposed: <int>    # nombre de fiches proposals générées
-corrections_applied: 0         # toujours 0 — propose-only
-remaining_unknowns: [<liste>]  # OBLIGATOIRE
-```
-
-Statuts interdits : `COMPLETE`, `DONE`, `ALL_FIXED`, `NO_ISSUES`, `PATCH_APPLIED`, `AUTO_FIXED`, `100% covered`.
+Tout run, skill ou agent de ce workspace produit le coverage manifest du contrat de sortie (`.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo) : champs, statuts autorisés et interdits y font foi. Règle non négociable. Ici, `corrections_applied` vaut toujours 0 (propose-only) et `corrections_proposed` compte les fiches générées. Le skill `wiki-proposal-writer` donne la forme complète pour une fiche.
 
 ## Anti-patterns wiki (en plus des Q1-Q4 monorepo)
 
@@ -117,16 +103,7 @@ Statuts interdits : `COMPLETE`, `DONE`, `ALL_FIXED`, `NO_ISSUES`, `PATCH_APPLIED
 - **Pas de bricolage hybride transitoire** — Partie 3 = consommateurs (DB / RAG / SEO / blog / diagnostic / chatbot) attend `wiki-readiness-check.py = READY` (PR-F). Pas de pipeline custom en attendant. Big-bang quand la chaîne est prête (garde-fou utilisateur #12).
 - **Pas de duplication backend** — ne modifier aucun code backend depuis ce workspace, y compris `backend/src/modules/admin/services/rag-proposal.service.ts` (ADR-022 L1). La mention historique d’un module wiki en Partie 3 ne prouve pas son existence.
 
-## Contrat de sortie agents
-
-`.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo — règle non-négociable applicable à tout skill ou agent du workspace wiki.
-
 ## Référence
 
-- ADR-031 — 4-layer architecture (archive du vault ; règle en vigueur : P10 du journal)
-- ADR-032 — diagnostic & maintenance unification (archive du vault)
-- ADR-033 — wiki gamme `diagnostic_relations[]` (archive du vault)
 - Plan rev 3 — `/home/deploy/.claude/plans/mvp-et-raw-et-wobbly-brooks.md`
 - Mémoire `mvp-g6-adr033-handoff.md` — état Phase 1 closed 2026-04-30
-- Mémoire `diag-symptom-db-convention.md` — convention slug DB
-- Mémoire `feedback_wiki_scope_discipline.md` — sas markdown ≠ sas DB

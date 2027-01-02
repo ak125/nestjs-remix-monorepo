@@ -209,6 +209,6 @@ scripts/qa/
 - ADR-022 Pilier 2d — R8 RAG Control Plane wire variation
 - PRs base : #145 (variation pools prime-sized) + #146 (enricher wire)
 - Pattern Python direct-pg : `scripts/db/adr017-create-index-concurrently.py`
-- Agents apparentés : `r8-keyword-planner` (P2_EVALUATE_DIVERSITY en pre-build),
+- Agents apparentés : `r8-keyword-planner` (neutralisé le 2026-12-23, ne pas lancer),
   `r8-vehicle-validator` (validation post-enrich)
 - Plan rollout : `/home/deploy/.claude/plans/objectif-sont-les-page-validated-pizza.md`

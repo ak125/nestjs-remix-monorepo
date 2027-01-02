@@ -4,6 +4,11 @@ description: >-
   Validator maximum pour R1_ROUTER. Contrôle pureté routing/compatibilité,
   conformité contrat, evidence de sélection, dérives R2/R3/R4/R5/R6, duplication
   et readiness.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R1_ROUTER
 ---
 

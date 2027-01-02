@@ -4,6 +4,11 @@ description: >-
   Execution prompt canonique R7_BRAND. Produit une surface marque/navigation
   constructeur sans dérive vers véhicule, transaction, how-to, référence ou
   diagnostic.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R7_BRAND
 ---
 
@@ -65,9 +70,7 @@ Retour JSON strict :
 Compatible avec :
 - backend/src/config/page-contract-r7.schema.ts
 - backend/src/config/r7-keyword-plan.constants.ts
-- backend/src/config/brand-role-map.schema.ts
 - frontend/app/routes/constructeurs.$.tsx
-- .claude/agents/r7-keyword-planner.md
 
 # FINAL RULE
 R7 doit rester un hub marque. Dès qu'il devient véhicule, transaction, procédure, définition ou diagnostic, il faut rerouter ou bloquer.
