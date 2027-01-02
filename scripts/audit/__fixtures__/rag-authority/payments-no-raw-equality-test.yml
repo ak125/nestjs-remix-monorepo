@@ -1,0 +1,35 @@
+# ast-grep rule test — RED/GREEN fixtures for payments-no-raw-equality (mandat HN).
+# Run: npx ast-grep test --test-dir scripts/audit/__fixtures__/rag-authority --skip-snapshot-tests
+# Lives next to the RAG-authority fixtures because this directory is the one the
+# CI step "RAG-read authority rule — RED/GREEN fixtures" (audit.yml) already runs.
+#
+# invalid = RED (must MATCH): a signature/HMAC compared with ===, !==, == or !=.
+#   The loose forms == and != were missed until mandat HN (defect found by HF, 2026-12-11).
+# valid   = GREEN (must NOT match): constant-time comparison, and comparisons the
+#   rule leaves alone on purpose (string literal, no signature-like name).
+id: payments-no-raw-equality
+valid:
+  # GREEN — constant-time comparison, the form .claude/rules/payments.md requires.
+  - |
+    const aBuf = Buffer.from(signature, 'hex');
+    const bBuf = Buffer.from(expected, 'hex');
+    const ok = aBuf.length === bBuf.length && crypto.timingSafeEqual(aBuf, bBuf);
+  # GREEN — configuration flag against a string literal (excluded: kind string).
+  - |
+    const configured = config.hmacKey === 'CONFIGURED';
+  # GREEN — loose comparison without a signature-like name.
+  - |
+    if (amount == total) { pay(); }
+invalid:
+  # RED — strict equality.
+  - |
+    if (signature === expected) { accept(); }
+  # RED — strict inequality.
+  - |
+    if (signature !== expected) { reject(); }
+  # RED — loose equality (missed before mandat HN).
+  - |
+    if (signature == expected) { accept(); }
+  # RED — loose inequality (missed before mandat HN).
+  - |
+    if (hmac != computedHmac) { reject(); }
