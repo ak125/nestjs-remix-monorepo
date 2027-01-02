@@ -42,6 +42,8 @@ interface SectionImageProps {
   priority?: boolean;
   /** Une légende technique ne doit jamais décrire une photo générique de repli. */
   hideOnError?: boolean;
+  /** Proportions annoncées (pleine largeur) : réserve la place avant le chargement. */
+  aspectRatio?: "16:9" | "4:3";
   /** Classes CSS additionnelles */
   className?: string;
 }
@@ -66,6 +68,8 @@ const SRCSET_WIDTHS = [160, 320, 480];
 // Pleine largeur : jusqu'à 711 px de large (400 px de haut en 16:9), écrans denses compris
 const FULL_SRCSET_WIDTHS = [480, 800, 1200, 1440];
 
+const EXPECTED_RATIOS = { "16:9": 16 / 9, "4:3": 4 / 3 };
+
 export function SectionImage({
   src,
   alt,
@@ -75,6 +79,7 @@ export function SectionImage({
   aiMention,
   priority = false,
   hideOnError = false,
+  aspectRatio,
   className,
 }: SectionImageProps) {
   const mentionId = useId();
@@ -83,6 +88,8 @@ export function SectionImage({
 
   const widthPx = IMAGE_SIZES[size];
   const isFull = placement === "full";
+  const expectedRatio =
+    isFull && aspectRatio ? EXPECTED_RATIOS[aspectRatio] : undefined;
 
   return (
     <figure
@@ -102,7 +109,10 @@ export function SectionImage({
           "rounded-lg object-contain",
           // Le cadre épouse la photo : ses coins arrondis sont ceux de l'image.
           isFull ? "mx-auto max-h-[400px] max-w-full" : "w-full",
+          expectedRatio &&
+            "[--photo-h:400px] w-[min(100%,calc(var(--photo-h)*var(--photo-ratio)))]",
         )}
+        expectedRatio={expectedRatio}
         loading={priority ? "eager" : "lazy"}
         showPlaceholder
         fallback="/images/pieces/default.png"

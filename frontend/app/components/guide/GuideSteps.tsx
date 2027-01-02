@@ -100,9 +100,10 @@ function StepList({
                     alt={image.alt}
                     caption={image.caption}
                     aiMention={image.aiMention}
+                    aspectRatio={image.aspectRatio}
                     placement="full"
                     size="lg"
-                    className="mb-0 mt-3 sm:[&_figcaption]:text-left sm:[&_img]:mx-0 sm:[&_img]:max-h-72"
+                    className="mb-0 mt-3 sm:[&_figcaption]:text-left sm:[&_img]:mx-0 sm:[&_img]:max-h-72 sm:[&_img]:[--photo-h:18rem]"
                   />
                 ))}
               </div>
