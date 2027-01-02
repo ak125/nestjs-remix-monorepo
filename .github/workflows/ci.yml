@@ -1702,7 +1702,7 @@ jobs:
           fi
 
       - name: Run Lighthouse CI (PREPROD port 3200)
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         env:
           CHROME_PATH: /usr/bin/google-chrome-stable
         with:
