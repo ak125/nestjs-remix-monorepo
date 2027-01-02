@@ -1,0 +1,11 @@
+[Unit]
+Description=Vérification périodique de RAW intégré pour P53
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=60
+Unit=automecanik-p53-partage.service
+
+[Install]
+WantedBy=timers.target

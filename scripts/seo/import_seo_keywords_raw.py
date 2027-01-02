@@ -32,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -51,7 +52,9 @@ SOURCE_MOT_CLE = "google-ads-kp"  # valeur déjà en usage dans __seo_keywords p
 OUTIL_PLANNER = "google-ads-keyword-planner"
 VEHICULE_RECONNU = frozenset({"modele_seul", "candidats", "unique", "incompatible"})
 CHAMPS_MESURE = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
-                 "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
+                 "enchere_basse", "enchere_haute", "part_impressions_annonces",
+                 "part_impressions_naturelles", "position_naturelle", "dans_le_compte", "dans_le_plan",
+                 "volumes_mensuels", "champs_illisibles")
 
 
 class Refus(Exception):
@@ -103,6 +106,58 @@ def _git(depot: Path, *args: str, ok: tuple[int, ...] = (0,)) -> subprocess.Comp
 
 def _empreinte(octets: bytes) -> str:
     return hashlib.sha256(octets).hexdigest()
+
+
+URL_RAW = "https://github.com/ak125/automecanik-raw.git"
+ANCRE_RAW = "f51102103e9f9494a28f37ec51497434f709e2de"
+
+
+def tete_distante(depot: Path) -> str:
+    if any(k.startswith("GIT_") and (k, v) != ("GIT_TERMINAL_PROMPT", "0") for k, v in os.environ.items()):
+        raise Refus("surcharge_git")
+    if _git(depot, "remote", "get-url", "origin").stdout.decode().strip() != URL_RAW:
+        raise Refus("origine_inattendue")
+    reponse = _git(depot, "ls-remote", "--exit-code", URL_RAW, "refs/heads/main").stdout.decode()
+    if not re.fullmatch(r"[a-f0-9]{40}\trefs/heads/main\n", reponse):
+        raise Refus("tete_distante_invalide")
+    return reponse[:40]
+
+
+def preparer_main(depot: Path) -> Lot:
+    """Miroir réservé au service. Aucune exécution des scripts d'une branche de dépôt."""
+    sha = tete_distante(depot)
+    _git(depot, "fetch", "--no-tags", "--no-recurse-submodules", URL_RAW,
+         "refs/heads/main:refs/remotes/origin/main")
+    if _git(depot, "rev-parse", "refs/remotes/origin/main").stdout.decode().strip() != sha:
+        raise Refus("main_a_change")
+    _git(depot, "merge-base", "--is-ancestor", ANCRE_RAW, sha)
+    _git(depot, "diff", "--exit-code", "--quiet", ANCRE_RAW, sha, "--", "_scripts", "_schemas")
+    for chemin in (".gitattributes", "sources/.gitattributes", "normalized/.gitattributes"):
+        if _git(depot, "ls-tree", sha, "--", chemin).stdout != _git(depot, "ls-tree", ANCRE_RAW, "--", chemin).stdout:
+            raise Refus("attributs_raw_modifies")
+    chemins = set()
+    for entree in _git(depot, "ls-tree", "-rz", sha, *DOSSIERS_RAW).stdout.split(b"\0"):
+        if not entree:
+            continue
+        info, nom = entree.split(b"\t", 1)
+        if info.split()[0] not in (b"100644", b"100755"):
+            raise Refus("objet_raw_non_regulier")
+        chemin = nom.decode()
+        if chemin.endswith("/.gitattributes"):
+            raise Refus("attributs_raw_imbriques")
+        if chemin.startswith(tuple(f"{DOSSIERS_RAW[0]}/{d}/" for d in ("gammes", "vehicules"))):
+            if chemin.lower().endswith(".csv"):
+                chemins.add(chemin)
+    lot = lire_lot(depot, sha, False)
+    if (not chemins or lot.en_attente or lot.reference != sha or not lot.fusionne
+            or chemins != {e.chemin for e in lot.exports}):
+        raise Refus("lot_incomplet")
+    for e in lot.exports:
+        if (not e.acceptees or not e.chemin.startswith(f"{DOSSIERS_RAW[0]}/gammes/{e.pg_id}/")
+                or e.fiche["outil"] != OUTIL_PLANNER
+                or any(l["statut"] not in ("acceptee", "ignoree") for l in e.lignes)):
+            raise Refus("export_non_admis")
+    return lot
 
 
 def lire_lot(depot: Path, commit: str, autoriser_non_fusionne: bool, filtre: list[str] | None = None) -> Lot:
@@ -446,12 +501,13 @@ def _connu(valeur):
     return None if valeur == "inconnu" else valeur
 
 
-def ecrire_export(conn, lot: Lot, export: Export, plan: str, avec_mots_cles: bool) -> Etat:
+def ecrire_export(conn, lot: Lot, export: Export, plan: str, avec_mots_cles: bool,
+                  *, transaction_externe: bool = False) -> Etat:
     """Une transaction par export : tout ou rien. Un second import attend puis constate l'export."""
     from psycopg2.extras import Json, execute_values
 
     fiche, acceptees = export.fiche, export.acceptees
-    with conn, conn.cursor() as cur:
+    with (nullcontext() if transaction_externe else conn), conn.cursor() as cur:
         cur.execute("SET LOCAL lock_timeout = '30s'")
         cur.execute("SET LOCAL statement_timeout = '300s'")
         cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (VERROU,))
