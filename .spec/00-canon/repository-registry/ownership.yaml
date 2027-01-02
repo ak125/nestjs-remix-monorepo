@@ -5851,6 +5851,202 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Images des pages R1 et R3 : Filtres, Freinage, Courroies, Embrayage (39 images, 2 janv. 2027)
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_cable_d_embrayage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_cable_de_frein_a_main*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_capteur_abs*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_chaine_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_cylindre_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_disque_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_filtre_a_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_filtre_d_habitacle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_filtre_de_boite_auto*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_flexible_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_interrupteur_des_feux_de_freins*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_kit_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_machoires_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_maitre_cylindre_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_pompe_a_vide_de_freinage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_poulie_d_alternateur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_poulie_d_arbre_a_came*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_tambour_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r1_temoin_d_usure*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_cable_d_embrayage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_cable_de_frein_a_main*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_capteur_abs*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_courroie_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_cylindre_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_disque_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_etrier_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_filtre_a_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_filtre_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_filtre_d_habitacle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_filtre_de_boite_auto*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_flexible_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_galet_tendeur_de_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_interrupteur_des_feux_de_freins*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_kit_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_machoires_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_maitre_cylindre_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_images_r3_temoin_d_usure*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
