@@ -229,7 +229,7 @@ google.fr, le second regard sur les images ni la mesure de vitesse. Toutes les p
 et la relecture de Codex. L’accord de Marwane reste nécessaire pour le passage corrigé.
 
 La remise indique « Correction urgente », précise séparément l’état des images et du relevé google.fr
-et garde les manques ouverts. La correction seule ne rend pas la page prête.
+et garde les manques ouverts, dont l’étude vidéo si elle n’est pas faite. La correction seule ne rend pas la page prête.
 
 ### Mesurer avec plusieurs outils
 

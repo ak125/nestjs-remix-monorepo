@@ -65,6 +65,31 @@ const partageIdentique = (d) =>
     norm(d.licence),
   );
 
+// Un nom, pas une case en attente.
+const nomme = (v) =>
+  text(v) &&
+  /\p{L}/u.test(v) &&
+  !/inconnu|anonyme|en attente|^(aucune?|neant|n ?a|nc|nd)$|\b(non|pas|sans) (renseigne|precise|indique|communique|trouve|connu|cite|credit|auteur|nom|verifie|confirme|defini)|\ba (completer|verifier|voir|confirmer|preciser|renseigner|definir|trouver)/.test(
+    sansAccent(v),
+  );
+// Pour une licence seulement, la version peut manquer : il doit rester son nom.
+const licenceNommee = (v) =>
+  text(v) &&
+  nomme(
+    sansAccent(v)
+      .replace(/\bversion( n est)? (inconnue|(non|pas|a) \w+)/g, "")
+      .replace(/\b(licence|license|version|libre)\b/g, "")
+      .trim(),
+  );
+const creditLibre = (d) =>
+  nomme(d.auteur) && licenceNommee(d.licence) && !partageIdentique(d);
+// Une image de Marwane n'a pas besoin de licence ; une photo libre, si.
+const droitsEtablis = (d) =>
+  d.droits === "verifies" &&
+  (sansAccent(d.provenance) === "libre" || d.licence !== undefined
+    ? creditLibre(d)
+    : d.auteur === undefined || nomme(d.auteur));
+
 // Photo de départ : valeurs exactes, car « à nous, non vérifié » ou « pas CC0 » ne prouvent rien.
 const departPermis = (d) => {
   const droits = String(d.droitsDepart ?? "").trim();
@@ -72,13 +97,7 @@ const departPermis = (d) => {
     /^à nous$/iu.test(droits) ||
     (/^(cc0( 1\.0)?|domaine public|cc by \d\.\d)$/i.test(droits) &&
       text(d.creditDepart) &&
-      !(
-        /^cc by /i.test(droits) &&
-        (/inconnu|anonyme|\b(non|pas|sans) (renseigne|precise|indique|communique|trouve|connu|cite|credit|auteur|nom)|a (completer|verifier|voir)/.test(
-          sansAccent(d.creditDepart),
-        ) ||
-          !/\p{L}/u.test(d.creditDepart))
-      ))
+      (!/^cc by /i.test(droits) || nomme(d.creditDepart)))
   );
 };
 const sansDepart = (d) => sansAccent(d.photoDepart) === "aucune";
@@ -160,19 +179,43 @@ function captureVideo(d) {
 
 // Une capture déjà identifiée reste une capture si le minutage disparaît.
 // Pour un remplacement, enLigne désigne l'ancienne image, pas la nouvelle.
-function repererCaptures(dossier) {
+// Un plan qui déclare la capture vaut pour ce visuel, même si un autre plan dit le contraire.
+function repererCaptures(dossier, etude) {
   const identifiants = (d) =>
     [
       ...[d.original, d.fichier, d.empreinteDepart].filter(sha),
       source(d),
       d.choix === "garder" && page(d.enLigne),
     ].filter(Boolean);
-  const connues = new Set(dossier.filter(captureVideo).flatMap(identifiants));
+  const plans = Array.isArray(etude?.plans) ? etude.plans : [];
+  const connues = new Set([
+    ...dossier.filter(captureVideo).flatMap(identifiants),
+    ...plans
+      .filter((p) => p?.capture)
+      .map((p) => (sha(p.visuel) ? p.visuel : page(p.visuel)))
+      .filter(Boolean),
+  ]);
   return (d) =>
     d.choix !== "texte" &&
     d.statut !== "refuse" &&
     (captureVideo(d) || identifiants(d).some((id) => connues.has(id)));
 }
+
+// La même image : mêmes octets (source ou fichier) ou, pour « garder », même adresse servie.
+// Ailleurs, enLigne désigne l'image à remplacer, pas celle de la ligne.
+function memeImage(dossier, critere) {
+  const identite = (d) =>
+    [
+      ...[d.original, d.fichier].filter(sha),
+      d.choix === "garder" && page(d.enLigne),
+    ].filter(Boolean);
+  const connues = new Set(dossier.filter(critere).flatMap(identite));
+  return (d) => identite(d).some((c) => connues.has(c));
+}
+const repererRefus = (dossier) =>
+  memeImage(dossier, (d) => d.statut === "refuse");
+const repererRetraits = (dossier) =>
+  memeImage(dossier, (d) => d.choix !== "texte" && d.disponible === false);
 
 function estLienVideo(v) {
   if (!text(v)) return false;
@@ -342,9 +385,7 @@ function manquesBloc(d) {
         d.signalementIA ?? "",
       ) &&
       "signalement IA",
-    provenance === "libre" &&
-      (!(text(d.auteur) && text(d.licence)) || partageIdentique(d)) &&
-      "licence",
+    provenance === "libre" && !creditLibre(d) && "licence",
   ].filter(Boolean);
 }
 
@@ -401,7 +442,7 @@ function reason(d) {
   return null;
 }
 
-export function review(pgId, previous, proposals) {
+export function review(pgId, previous, proposals, etude) {
   if (
     !Number.isSafeInteger(pgId) ||
     pgId < 1 ||
@@ -450,13 +491,10 @@ export function review(pgId, previous, proposals) {
     if (known.has(usage(d))) throw Error("Décisions antérieures ambiguës");
     known.set(usage(d), d);
   }
-  const estCapture = repererCaptures([...previous, ...proposals]);
-  // Un refus documenté suit la source, y compris après recadrage.
-  const refused = new Set(
-    [...previous, ...proposals]
-      .filter((d) => d.statut === "refuse" && sha(d.original))
-      .map((d) => d.original),
-  );
+  const estCapture = repererCaptures([...previous, ...proposals], etude);
+  // Un refus ou un retrait documenté suit l'image, y compris après recadrage.
+  const estRefusee = repererRefus([...previous, ...proposals]);
+  const estRetiree = repererRetraits([...previous, ...proposals]);
   const seen = new Set();
   for (const d of [...previous, ...proposals]) {
     const key = usage(d);
@@ -483,17 +521,37 @@ export function review(pgId, previous, proposals) {
         motif: "capture vidéo",
         conserver: old?.statut,
       };
-    if (refused.has(d.original) && d.statut !== "refuse")
+    if (estRefusee(d) && d.statut !== "refuse")
       return {
         ...result,
         decision: "revoir",
         motif: "original refusé",
         conserver: old?.statut,
       };
-    if (d.choix === "garder" && d.statut !== "refuse")
-      return adresse(d.enLigne)
-        ? { ...result, decision: "garder" }
-        : { ...result, decision: "revoir", motif: "image en ligne" };
+    const gardee = d.choix === "garder";
+    if (
+      d.choix !== "texte" &&
+      d.statut !== "refuse" &&
+      (gardee || d.disponible !== false) &&
+      estRetiree(d)
+    )
+      return {
+        ...result,
+        decision: "revoir",
+        motif: "image retirée",
+        conserver: old?.statut,
+      };
+    if (gardee && d.statut !== "refuse") {
+      if (!adresse(d.enLigne))
+        return { ...result, decision: "revoir", motif: "image en ligne" };
+      if (droitsEtablis(d)) return { ...result, decision: "garder" };
+      // Déjà notée ainsi : elle reste où elle est. Nouvel usage : à revoir d'abord.
+      return {
+        ...result,
+        decision: old && isDeepStrictEqual(old, d) ? "garder" : "revoir",
+        motif: "droits à vérifier",
+      };
+    }
     if (old && !isDeepStrictEqual(old, d))
       return { ...result, decision: "revoir", conserver: old.statut };
     const block = reason(d) ?? bloc[0];
@@ -546,7 +604,7 @@ const adresses = (liste) => [
 ];
 
 // Ce qui empêche de compter une image, hors doublon.
-function defauts(d, refuses) {
+function defauts(d, estRefusee, estRetiree) {
   // Approuvée avant les champs du §7 : gardée, et signalée à compléter.
   const gardee = d.statut === "approuve";
   const ancienne = gardee && CHAMPS_BLOC.every((c) => d[c] === undefined);
@@ -563,7 +621,8 @@ function defauts(d, refuses) {
       !["approuve", "attente"].includes(d.statut) && "statut",
       !(text(d.actif) && sha(d.original) && sha(d.fichier)) && "fichier",
       d.droits !== "verifies" && "droits",
-      refuses.has(d.original) && "original refusé",
+      estRefusee(d) && "original refusé",
+      estRetiree(d) && "image retirée",
       partageIdentique(d) && "licence",
       ...manquesBloc(d).filter((m) => {
         if (m === "netteté") return !sansTaille;
@@ -577,18 +636,16 @@ function defauts(d, refuses) {
 function choixImages(role, pgId, inventaire, etude, maintenant) {
   const { vues, manque } = controlerEtude(pgId, etude, maintenant);
   const referencesImages = imagesEtudiees(pgId, etude, maintenant);
-  const estCapture = repererCaptures(inventaire);
+  const estCapture = repererCaptures(inventaire, etude);
+  const estRefusee = repererRefus(inventaire);
+  const estRetiree = repererRetraits(inventaire);
+  const defautsDe = (d) => defauts(d, estRefusee, estRetiree);
   const plan = (d) =>
     estCapture(d)
       ? "capture vidéo"
       : !manque && !correspondance(d, etude, vues, referencesImages)
         ? "passage, détail et inspiration du visuel"
         : null;
-  const refuses = new Set(
-    inventaire
-      .filter((d) => d.statut === "refuse" && sha(d.original))
-      .map((d) => d.original),
-  );
   const og = (d) => norm(d.section) === "og";
   // Une image retirée ou périmée reste dans l'inventaire sans compter comme un défaut.
   const servies = inventaire.filter(
@@ -616,6 +673,7 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
       d.pg_id === pgId &&
       d.choix === "garder" &&
       d.statut !== "refuse" &&
+      !estRetiree(d) &&
       Object.hasOwn(EMPLACEMENTS, d.role) &&
       text(d.section) &&
       !og(d),
@@ -629,7 +687,7 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
   const enAttente = (d) => d.choix !== "garder" && d.statut !== "approuve";
   const gardes = new Map();
   for (const d of [
-    ...servies.filter((d) => !og(d) && !defauts(d, refuses).causes.length),
+    ...servies.filter((d) => !og(d) && !defautsDe(d).causes.length),
     ...originales.filter((d) => text(d.motif) && adresse(d.enLigne)),
   ].sort(
     (x, y) =>
@@ -661,7 +719,7 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
           (d) =>
             d.pg_id === pgId &&
             d.role === role &&
-            ["image", "video"].includes(d.choix) &&
+            ["image", "video", "garder"].includes(d.choix) &&
             d.statut !== "refuse" &&
             text(d.section) &&
             !og(d) &&
@@ -676,7 +734,7 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
   const controler = (nom) => {
     const ici = servies.filter(dans(nom));
     return ici.map((d, i) => {
-      const { causes, notes } = defauts(d, refuses);
+      const { causes, notes } = defautsDe(d);
       const probleme = plan(d);
       if (!causes.length && probleme && (!og(d) || estCapture(d)))
         causes.push(probleme);
@@ -693,25 +751,47 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
           : nom;
     });
   };
+  // Chaque image gardée aussi, dans tous les blocs et même à côté d'une autre.
+  const controlerGardees = (nom) => {
+    const ici = inventaire.filter(
+      (d) =>
+        d.pg_id === pgId &&
+        d.choix === "garder" &&
+        d.statut !== "refuse" &&
+        dans(nom)(d),
+    );
+    return ici.map((d, i) => {
+      const probleme = plan(d);
+      const cause = !text(d.motif)
+        ? "motif de la garder"
+        : !adresse(d.enLigne)
+          ? "adresse de l'image en ligne"
+          : probleme === "capture vidéo"
+            ? probleme
+            : estRefusee(d)
+              ? "original refusé"
+              : estRetiree(d)
+                ? "image retirée"
+                : !droitsEtablis(d)
+                  ? "droits à vérifier"
+                  : doublon(d) || (og(d) ? null : probleme);
+      // Le réexamen se dit dans la ligne, sans bloquer.
+      const notes = [
+        "image d'origine gardée",
+        d.stale === true && "à réexaminer",
+      ].filter(Boolean);
+      if (!cause) return `${nom} (${notes.join(", ")})`;
+      manques.push(
+        `image ${nom}${ici.length > 1 ? ` gardée n° ${i + 1}` : ""} (${cause})`,
+      );
+      return null;
+    });
+  };
   for (const nom of [...EMPLACEMENTS[role], ...ailleurs]) {
     const vues = controler(nom);
-    images.push(...vues.filter(Boolean));
-    if (vues.length) continue;
-    const gardee = originales.find(dans(nom));
-    if (gardee) {
-      const double = doublon(gardee);
-      const probleme = plan(gardee);
-      if (!text(gardee.motif))
-        manques.push(`image ${nom} (motif de la garder)`);
-      else if (!adresse(gardee.enLigne))
-        manques.push(`image ${nom} (adresse de l'image en ligne)`);
-      else if (refuses.has(gardee.original))
-        manques.push(`image ${nom} (original refusé)`);
-      else if (double) manques.push(`image ${nom} (${double})`);
-      else if (probleme) manques.push(`image ${nom} (${probleme})`);
-      else images.push(`${nom} (image d'origine gardée)`);
-      continue;
-    }
+    const gardees = controlerGardees(nom);
+    images.push(...[...vues, ...gardees].filter(Boolean));
+    if (vues.length || gardees.length) continue;
     if (
       inventaire.some(
         (d) =>
@@ -724,10 +804,13 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
       textes.push(nom);
     else manques.push(`image ${nom}`);
   }
-  controler("OG");
+  // L'image de partage n'est pas une image de la page : à part, et seulement s'il y a une note.
+  const partage = [...controler("OG"), ...controlerGardees("OG")].filter(
+    (v) => v && v !== "OG",
+  );
   if (!images.length) manques.push("aucune image sur la page");
   if (manque) manques.push(manque);
-  return { images, textes, manques, ailleurs, nbVideos: vues.size };
+  return { images, partage, textes, manques, ailleurs, nbVideos: vues.size };
 }
 
 // Ligne « Images et Google » de la remise (references/pages-r.md).
@@ -767,8 +850,8 @@ export function remise(
     recherches < 3 && `relevé google.fr ${recherches} sur 3`,
     ouvertes < 3 && `pages ouvertes ${ouvertes} sur 3`,
   ].filter(Boolean);
-  const { images, textes, manques, ailleurs, nbVideos } = titre
-    ? { images: [], textes: [], manques: [], ailleurs: [] }
+  const { images, partage, textes, manques, ailleurs, nbVideos } = titre
+    ? { images: [], partage: [], textes: [], manques: [], ailleurs: [] }
     : choixImages(role, pgId, inventaire, etude, maintenant);
   manques.push(...google);
   const dates = lus.map((r) => r.lu_le.slice(0, 10)).sort();
@@ -781,6 +864,7 @@ export function remise(
           `images : ${images.join(", ") || "aucune"}`,
           `texte seul, raison écrite : ${textes.join(", ") || "aucun"}`,
         ]),
+    partage.length && `image de partage : ${partage.join(", ")}`,
     ailleurs.length &&
       `hors emplacements prévus, à signaler au 07 : ${ailleurs.join(", ")}`,
     `google.fr : ${recherches} recherches, ${ouvertes} pages ouvertes, ${bloquees} bloquées${dates.length ? `, depuis le ${dates[0]}` : ""}`,
@@ -875,9 +959,20 @@ if (import.meta.main) {
     if (manques.length) process.exitCode = 1;
   } else {
     const { mesures, inventaire } = lireDossier(process.argv[2]);
+    let etude = null;
+    try {
+      etude = lireEtude(process.argv[2]);
+    } catch (e) {
+      console.error(`Plans non lus : ${e.message}`);
+    }
     console.log(
       JSON.stringify(
-        review(mesures.pg_id, inventaire, JSON.parse(readFileSync(0, "utf8"))),
+        review(
+          mesures.pg_id,
+          inventaire,
+          JSON.parse(readFileSync(0, "utf8")),
+          etude,
+        ),
         null,
         2,
       ),

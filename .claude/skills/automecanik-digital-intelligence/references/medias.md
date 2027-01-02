@@ -330,10 +330,12 @@ La photo de départ doit être indépendante de la vidéo. Un fichier issu d’u
 reste exclu après recadrage ou retouche. Le 08 vérifie sa provenance.
 L’accord historique du 31 décembre 2026 concerne uniquement le maintien sur place de photos
 déjà servies et créditées (R1 et R3 plaquettes, R1 filtre à huile, R3 démarreur).
-Conserver la trace privée de ces décisions. Une photo retirée ne revient pas.
+Conserver la trace privée de ces décisions. Une photo retirée ne revient pas. Le 08 marque aussi les anciennes
+captures (`capture` à `true`) quand seule une note le dit : le contrôle ne lit pas les notes.
 Pour toute nouvelle remise, le numéro de page, le crédit et `accordCapture` ne prouvent
 pas l’identité du fichier. Signaler la capture au 08 et proposer une création originale
-ou conserver le texte. Ce contrôle ne modifie aucun média déjà publié.
+ou conserver le texte. Ce contrôle ne modifie aucun média déjà publié. Sur ces pages, le manque
+« capture vidéo » se nomme dans la remise ; il ne demande pas de retirer la photo servie.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
@@ -371,7 +373,9 @@ Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (boo
 `auteur`, `licence`, `licenceLe`, `retouche`, `nePasConclure`, `reemploiVideo`,
 `largeur` et `affichee` (pixels du fichier et de son plus grand affichage). `enLigne` (adresse de l’image servie avant, ou
 « aucune ») ; si elle est remplacée, `remplacement` (pourquoi) et `planche` (l’avant et l’après côte à côte, et qui les a regardés). Image
-d’origine gardée : `choix` « garder », avec `enLigne` et `motif`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
+d’origine gardée : `choix` « garder », avec `enLigne`, `motif` et `droits`. Des droits non établis, ou un `auteur` ou une
+`licence` « à vérifier », laissent la photo servie en place mais bloquent la remise : le 08 rapproche le crédit, le 18 tranche le doute.
+Une photo libre gardée demande `provenance` « libre », `auteur` et `licence`, hors CC BY-SA. Une image de Marwane : `provenance` « prise », sans `licence`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
 `auteur`, `relecteur`, `neuveSansGeste` (`true`, pour une pièce ou un contenu livré), `signalementIA` (« Visuel généré par IA », ou « avis du 18 » et sa référence s’il en dispense) et `photoDepart` (adresse ou fichier, ou « aucune »).
 Avec une photo de départ : `droitsDepart` (« à nous » ou la licence), `creditDepart` (auteur, sauf « à nous » ; « inconnu » admis
 pour CC0 et domaine public) et `empreinteDepart` (SHA-256 du fichier de départ). Pour une usure, un diagnostic ou un geste, en plus :
