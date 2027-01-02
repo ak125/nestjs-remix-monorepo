@@ -115,6 +115,12 @@ const fabriquee = {
   relecteur: "Claude",
   signalementIA: "« Visuel généré par IA » affiché sous l'image",
 };
+const sansPhoto = {
+  photoDepart: "aucune",
+  empreinteDepart: undefined,
+  droitsDepart: undefined,
+  ecartsDepart: undefined,
+};
 for (const role of ["R1", "R3"]) {
   for (const [nom, motif, changes] of [
     ["véhicule visible", "véhicule", { vehiculeVisible: true }],
@@ -168,7 +174,7 @@ for (const role of ["R1", "R3"]) {
       {
         ...fabriquee,
         type: "panne",
-        photoDepart: "aucune",
+        ...sansPhoto,
         relecture11: CONFORME,
       },
     ],
@@ -205,8 +211,7 @@ for (const role of ["R1", "R3"]) {
       "pièce neuve, sans défaut ni geste : à confirmer",
       {
         ...fabriquee,
-        photoDepart: "aucune",
-        droitsDepart: undefined,
+        ...sansPhoto,
         neuveSansGeste: false,
         relecture11: CONFORME,
       },
@@ -259,6 +264,9 @@ for (const role of ["R1", "R3"]) {
         ),
       ),
       "CC0 sans auteur": { droitsDepart: "CC0" },
+      "empreinte sans photo": { ...sansPhoto, empreinteDepart: DEPART },
+      "droits sans photo": { ...sansPhoto, droitsDepart: "à nous" },
+      "crédit sans photo": { ...sansPhoto, creditDepart: "Atelier" },
       "aucune photo": { photoDepart: "aucune photo" },
       néant: { photoDepart: "néant" },
       "article vendu": {
@@ -344,7 +352,7 @@ for (const role of ["R1", "R3"]) {
         planche: "planche-1.png, regardée par Claude neuf",
       },
       { ...fabriquee, type: "voyant" },
-      { ...fabriquee, photoDepart: "aucune", droitsDepart: undefined },
+      { ...fabriquee, ...sansPhoto },
       { ...fabriquee, droitsDepart: "CC BY 4.0", creditDepart: "X" },
       { ...fabriquee, type: "panne", relecture11: CONFORME },
       {
@@ -779,11 +787,10 @@ test("remise : deux images refaites d'après la même photo comptent pour une se
   );
   assert.deepEqual(rendre([...avec(r3), servie]).manques, []);
   // Deux descriptions sans photo de départ ne sont pas la même image.
-  const sans = { photoDepart: "aucune", droitsDepart: undefined };
   assert.deepEqual(
     rendre([
-      ...avec(refaite("R3", "S3", "7", sans)),
-      refaite("R1", "HERO", "8", sans),
+      ...avec(refaite("R3", "S3", "7", sansPhoto)),
+      refaite("R1", "HERO", "8", sansPhoto),
     ]).manques,
     [],
   );
@@ -1519,6 +1526,33 @@ const autreImage = (champs = {}) => ({
   ...champs,
 });
 
+for (const role of ["R1", "R3"]) {
+  test(role + " : « aucune » ne masque pas l’empreinte d’une capture", () => {
+    const d = {
+      ...photo("S3"),
+      ...fabriquee,
+      ...sansPhoto,
+      role,
+      empreinteDepart: DEPART,
+    };
+    const capture = autreImage({
+      role: role === "R1" ? "R3" : "R1",
+      fichier: DEPART,
+      capture: true,
+      disponible: false,
+    });
+    assert.equal(review(7, [capture], [d])[0].motif, "capture vidéo");
+    assert.equal(review(7, [capture, d], [d])[0].motif, "capture vidéo");
+    if (role === "R3") {
+      assert.match(rendre(avec(d)).manques.join(), /photo de départ/);
+      assert.match(
+        rendre([...avec(d), capture]).manques.join(),
+        /capture vidéo/,
+      );
+    }
+  });
+}
+
 test("un refus ou un retrait suit les octets, source et fichier croisés", () => {
   const d = gardee();
   for (const [marque, motif] of [
@@ -1656,7 +1690,7 @@ for (const [marque, motif] of [
       }
       const nouvelle = {
         ...d,
-        photoDepart: "aucune",
+        ...sansPhoto,
         enLigne: fabriquee.photoDepart,
         remplacement: "Détail du joint invisible",
         planche: "Avant et après relus",

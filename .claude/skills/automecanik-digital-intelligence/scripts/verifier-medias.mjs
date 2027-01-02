@@ -101,9 +101,22 @@ const departPermis = (d) => {
       (!/^cc by /i.test(droits) || nomme(d.creditDepart)))
   );
 };
-const departValide = (d) =>
-  source(d) && sha(d.empreinteDepart) && departPermis(d);
 const sansDepart = (d) => sansAccent(d.photoDepart) === "aucune";
+// Une scène peut omettre la déclaration. Un bloc généré doit être explicite.
+function departValide(d, { facultatif = false } = {}) {
+  if (sansDepart(d) || (facultatif && d.photoDepart === undefined))
+    return (
+      d.empreinteDepart === undefined &&
+      d.droitsDepart === undefined &&
+      d.creditDepart === undefined
+    );
+  return (
+    text(d.photoDepart) &&
+    source(d) &&
+    sha(d.empreinteDepart) &&
+    departPermis(d)
+  );
+}
 // Une adresse ou un fichier image, jamais la photo d'un article vendu (rack-images).
 const source = (d) => {
   const v = String(d.photoDepart ?? "").trim();
@@ -190,7 +203,8 @@ function identifiantsImage(d) {
   ].filter(Boolean);
   const depart = [
     source(d),
-    !sansDepart(d) && sha(d.empreinteDepart) && d.empreinteDepart,
+    // Une déclaration « aucune » ne peut pas masquer une capture connue.
+    sha(d.empreinteDepart) && d.empreinteDepart,
   ].filter(Boolean);
   return { image, depart };
 }
@@ -424,10 +438,7 @@ function manquesBloc(d) {
       d.neuveSansGeste !== true &&
       (sansDepart(d) || !relu11(d)) &&
       "pièce neuve, sans défaut ni geste : à confirmer",
-    provenance === "generee" &&
-      !sansDepart(d) &&
-      !departValide(d) &&
-      "photo de départ",
+    provenance === "generee" && !departValide(d) && "photo de départ",
     provenance === "generee" &&
       (!text(d.description) ||
         /https?:|www\./i.test(d.description) ||
@@ -794,7 +805,10 @@ function choixImages(role, pgId, inventaire, etude, maintenant) {
     return ici.map((d, i) => {
       const { causes, notes } = defautsDe(d);
       const probleme = plan(d);
-      if (!causes.length && probleme && (!og(d) || estCapture(d)))
+      if (
+        probleme === "capture vidéo" ||
+        (!causes.length && probleme && !og(d))
+      )
         causes.push(probleme);
       const double = doublon(d);
       if (double) causes.push(double);
@@ -933,17 +947,6 @@ export function remise(
   return { ligne, manques };
 }
 
-// Les scènes sans photo de départ peuvent omettre les champs de filiation.
-function departSceneValide(s) {
-  if (s.photoDepart === undefined || sansDepart(s))
-    return (
-      s.empreinteDepart === undefined &&
-      s.droitsDepart === undefined &&
-      s.creditDepart === undefined
-    );
-  return text(s.photoDepart) && departValide(s);
-}
-
 function lireInventaire(dir) {
   const doc = readFileSync(join(dir, "00-existant.md"), "utf8");
   const blocks = [...doc.matchAll(/^```json medias\r?\n([\s\S]*?)^```\s*$/gm)];
@@ -1011,7 +1014,7 @@ if (import.meta.main) {
             (s) =>
               sha(s?.imageCle) &&
               s.capture === false &&
-              departSceneValide(s) &&
+              departValide(s, { facultatif: true }) &&
               !interdite(imageScene(s)) &&
               s.droits === "verifies" &&
               inspirationEtudiee(s, vues, images) &&

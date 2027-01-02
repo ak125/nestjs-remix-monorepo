@@ -388,6 +388,8 @@ d’origine gardée : `choix` « garder », avec `enLigne`, `motif` et `droits`.
 `licence` « à vérifier », laissent la photo servie en place mais bloquent la remise : le 08 rapproche le crédit, le 18 tranche le doute.
 Une photo libre gardée demande `provenance` « libre », `auteur` et `licence`, hors CC BY-SA. Une image de Marwane : `provenance` « prise », sans `licence`. Image fabriquée, toujours : `description` (texte envoyé), `articleVendu` (à `false`),
 `auteur`, `relecteur`, `neuveSansGeste` (`true`, pour une pièce ou un contenu livré), `signalementIA` (« Visuel généré par IA », ou « avis du 18 » et sa référence s’il en dispense) et `photoDepart` (adresse ou fichier, ou « aucune »).
+Si `photoDepart` vaut « aucune », omettre `empreinteDepart`, `droitsDepart` et `creditDepart`, comme pour une scène.
+Une empreinte fournie reste comparée aux captures connues, même si la déclaration est contradictoire.
 Avec une photo de départ : `droitsDepart` (« à nous » ou la licence), `creditDepart` (auteur, sauf « à nous » ; « inconnu » admis
 pour CC0 et domaine public) et `empreinteDepart` (SHA-256 du fichier de départ). Pour une usure, un diagnostic ou un geste, en plus :
 `ecartsDepart` et `relecture11` (« conforme, qui, date, source » et les 8 premiers signes de `empreinteDepart`, « rendu » et ceux de `fichier`).
