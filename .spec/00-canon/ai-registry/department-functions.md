@@ -191,8 +191,8 @@ vérifier, le rapport liste seulement les lignes citées.
 
 ## Règles du contrôle (bloquant en CI)
 
-`node scripts/governance/validate-agent-operating-map.js --contracts` (job requis
-« 🛡️ ADR-010 Governance » de `ci.yml`) refuse :
+`node scripts/governance/validate-agent-operating-map.js --contracts` (job
+`governance-check` de `ci.yml`) bloque la PR dans les cas suivants.
 
 1. **empty** : un département sans fonction ;
 2. **capability** : une capacité possédée par deux départements ;
