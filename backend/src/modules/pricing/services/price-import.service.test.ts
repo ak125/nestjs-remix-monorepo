@@ -37,6 +37,7 @@ const row = (over: Record<string, unknown>) =>
     matched: true,
     operation: 'UPDATE',
     appliedMargePct: 40,
+    achatHtCents: 1000,
     newVenteHtCents: 1400,
     newVenteTtcCents: 1680,
     rejected: false,
@@ -64,16 +65,11 @@ describe('buildCommitPayloads', () => {
   const stamp = { frs: 'DCA', dateFrom: '2026-11-01T00:00:00.000Z' };
 
   it('stamps every committed row with the real supplier and the tariff date', () => {
-    const lines = new Map([
-      ['A1', line('A1', 1000)],
-      ['B2', line('B2', 500)],
-    ]);
     const payloads = buildCommitPayloads(
       report([
         row({ key: 'A1' }),
         row({ key: 'B2', priPieceIdI: 202, operation: 'INSERT' }),
       ]),
-      lines,
       '4200',
       stamp,
     );
@@ -93,15 +89,13 @@ describe('buildCommitPayloads', () => {
   });
 
   it('leaves out rejected, unmatched and state-skipped rows (they are not written)', () => {
-    const lines = new Map([['A1', line('A1', 1000)]]);
     const payloads = buildCommitPayloads(
       report([
         row({ rejected: true }),
         row({ matched: false }),
         row({ skippedState: 'FROZEN' }),
-        row({ key: 'UNKNOWN' }),
+        row({ duplicate: true }),
       ]),
-      lines,
       '4200',
       stamp,
     );
@@ -119,6 +113,7 @@ describe('PriceImportService.commit', () => {
 
   function makeRepo(_label?: string | null) {
     return {
+      assertCommitChecksDeployed: jest.fn().mockResolvedValue(undefined),
       setBatchStatus: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('chunk-1'),
       commitChunk: jest.fn().mockResolvedValue({
@@ -229,6 +224,7 @@ describe('PriceImportService persists guard-rail triggers (failed_rows)', () => 
     const repo = {
       insertRaw: jest.fn().mockResolvedValue(7),
       createBatch: jest.fn().mockResolvedValue('batch-1'),
+      assertCommitChecksDeployed: jest.fn().mockResolvedValue(undefined),
       setBatchStatus: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('chunk-1'),
       commitChunk: jest.fn().mockResolvedValue({
@@ -304,6 +300,14 @@ describe('PriceImportService — piece priced under another reference', () => {
     pricingState: 'ACTIVE',
     qtySold12m: 0,
     dispo: '1',
+    expected: {
+      achat_ht: 10,
+      marge: 50,
+      vente_ht: 15,
+      frais_port_ht: 1,
+      frais_supp_ht: null,
+      tva: 0.2,
+    },
     ...over,
   });
 
@@ -311,6 +315,7 @@ describe('PriceImportService — piece priced under another reference', () => {
     const repo = {
       insertRaw: jest.fn().mockResolvedValue(1),
       createBatch: jest.fn().mockResolvedValue('batch-1'),
+      assertCommitChecksDeployed: jest.fn().mockResolvedValue(undefined),
       setBatchStatus: jest.fn().mockResolvedValue(undefined),
       createChunk: jest.fn().mockResolvedValue('chunk-1'),
       commitChunk: jest.fn().mockResolvedValue({
@@ -414,5 +419,258 @@ describe('PriceImportService — piece priced under another reference', () => {
       committed: 0,
       conflicts: 1,
     });
+  });
+
+  it('sends the price state used for the computation with an UPDATE only', async () => {
+    const { svc, repo } = setup([line('CAT1', 1100)], [priced()]);
+    await svc.commit('batch-1', req);
+    expect(repo.commitChunk.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({
+        operation: 'UPDATE',
+        expected: priced().expected,
+      }),
+    ]);
+    const created = setup([{ ...line('CAT1', 1000), margePct: 50 }], []);
+    await created.svc.commit('batch-1', req);
+    expect(
+      created.repo.commitChunk.mock.calls[0][0].rows[0],
+    ).not.toHaveProperty('expected');
+  });
+
+  it('stops before any write when the database does not check the rows', async () => {
+    const { svc, repo } = setup([line('CAT1', 1100)], [priced()]);
+    repo.assertCommitChecksDeployed.mockRejectedValue(new Error('not applied'));
+    await expect(svc.commit('batch-1', req)).rejects.toThrow('not applied');
+    expect(repo.setBatchStatus).not.toHaveBeenCalled();
+    expect(repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  // +25 % then -25 % around 15.00: each line alone is under the limit.
+  it.each([
+    ['low then high', [750, 1250]],
+    ['high then low', [1250, 750]],
+  ])(
+    'two references of one piece that disagree: nothing written (%s)',
+    async (_, [x, y]) => {
+      const { svc, repo } = setup(
+        [line('TARIF1', x), line('CAT1', y)],
+        [priced()],
+      );
+      const { report: r } = await svc.dryRun(req);
+      expect(r).toMatchObject({ divergentCount: 2, updatedCount: 0 });
+      await svc.commit('batch-1', req);
+      expect(repo.commitChunk).not.toHaveBeenCalled();
+    },
+  );
+
+  it('detects the divergence across two chunks (5000 rows apart)', async () => {
+    const filler = Array.from({ length: 5001 }, (_, i) => line(`F${i}`, 1100));
+    const { svc, repo } = setup(
+      [line('TARIF1', 750), ...filler, line('CAT1', 1250)],
+      [priced()],
+    );
+    repo.fetchExistingByBrand.mockResolvedValue(
+      new Map([
+        ['TARIF1', priced()],
+        ...filler.map((l, i): [string, ExistingPriceRow] => [
+          l.key,
+          priced({ priPieceIdI: 10_000 + i }),
+        ]),
+      ]),
+    );
+    await svc.commit('batch-1', req);
+    const sent = repo.commitChunk.mock.calls.flatMap((c) => c[0].rows);
+    expect(repo.commitChunk).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(5001);
+    expect(
+      sent.some((p: { piece_id_i: number }) => p.piece_id_i === PIECE_ID),
+    ).toBe(false);
+  });
+
+  it('a strict repetition is written once', async () => {
+    const { svc, repo } = setup(
+      [line('CAT1', 1100), line('CAT1', 1100)],
+      [priced()],
+    );
+    await svc.commit('batch-1', req);
+    expect(repo.commitChunk.mock.calls[0][0].rows).toHaveLength(1);
+  });
+});
+
+/** Above 30 %, only the exact lines of the approved simulation go through. */
+describe('PriceImportService — owner approval of a price change above 30 %', () => {
+  const PIECE = 42;
+  const fileRows = [{ ref: 'A1', achat: '180' }];
+  const req: ImportRequest = {
+    supplierId: '71',
+    brandPmId: '380',
+    fileRows,
+    operator: 'op',
+    tariffDate: '2027-01-01',
+  };
+
+  function setup(venteHtCents = 10000) {
+    const batches = new Map<string, Record<string, unknown>>();
+    const current = { venteHtCents };
+    const repo = {
+      insertRaw: jest.fn().mockResolvedValue(1),
+      createBatch: jest.fn(
+        async (b: { supplierId: string; sourceFileHash: string }) => {
+          batches.set('b1', { ...b, batchId: 'b1', status: 'UPLOADED' });
+          return 'b1';
+        },
+      ),
+      setBatchStatus: jest.fn(
+        async (
+          id: string,
+          status: string,
+          extra: Record<string, unknown> = {},
+        ) => {
+          batches.set(id, { ...batches.get(id), status, ...extra });
+        },
+      ),
+      getBatchSummary: jest.fn(async (id: string) => batches.get(id) ?? null),
+      assertCommitChecksDeployed: jest.fn().mockResolvedValue(undefined),
+      createChunk: jest.fn().mockResolvedValue('c1'),
+      commitChunk: jest.fn().mockResolvedValue({
+        committed: 1,
+        skipped: 0,
+        missing: 0,
+        conflicts: 0,
+      }),
+      fetchRules: jest.fn().mockResolvedValue([]),
+      fetchProfiles: jest.fn(),
+      fetchExistingByBrand: jest.fn(
+        async () =>
+          new Map([
+            [
+              'A1',
+              {
+                priPieceIdI: PIECE,
+                priType: '0',
+                achatHtCents: 10000,
+                margePct: 0,
+                venteHtCents: current.venteHtCents,
+                venteTtcCents: 12000,
+                fraisPortHtCents: 0,
+                fraisSuppHtCents: 0,
+                tvaRate: 0.2,
+                pricingState: 'ACTIVE',
+                qtySold12m: 0,
+                dispo: '1',
+                expected: {} as ExistingPriceRow['expected'],
+              },
+            ],
+          ]),
+      ),
+    };
+    const svc = new PriceImportService(
+      repo as unknown as PricingRepository,
+      {
+        getSupplierDirectory: jest
+          .fn()
+          .mockResolvedValue(new Map([['DCA', { splId: '71', nom: 'DCA' }]])),
+      } as unknown as SupplierTruthRepository,
+    );
+    jest
+      .spyOn(svc as never, 'buildLines' as never)
+      .mockResolvedValue([line('A1', 18000)] as never);
+    return { svc, repo, batches, current };
+  }
+
+  const approve = (d: Awaited<ReturnType<PriceImportService['dryRun']>>) => ({
+    approvedBy: 'owner',
+    reference: 'message du 2027-01-02',
+    projectionChecksum: d.projectionChecksum,
+    lines: d.needingApproval,
+  });
+
+  it.each([
+    { allowDeltaOverride: true },
+    { deltaMaxPct: 100 },
+    { deltaMaxPct: '100' as unknown as number },
+    { deltaMaxPct: NaN },
+    { maxMargePct: 10000 },
+    { tvaWhitelist: [0.5] },
+  ])('refuses the option %p, in simulation and commit', async (invariants) => {
+    const { svc, repo } = setup();
+    const loose = { ...req, options: { invariants } };
+    await expect(svc.dryRun(loose)).rejects.toThrow(BadRequestException);
+    await expect(svc.commit('b1', loose)).rejects.toThrow(BadRequestException);
+    expect(repo.insertRaw).not.toHaveBeenCalled();
+    expect(repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  it('ignores approved changes smuggled in the options', async () => {
+    const { svc } = setup();
+    const { report: r } = await svc.dryRun({
+      ...req,
+      options: {
+        approvedDeltas: new Map([
+          [PIECE, { oldVenteHtCents: 10000, newVenteHtCents: 18000 }],
+        ]),
+      },
+    });
+    expect(r.rows[0].rejectReason).toBe('DELTA_EXCEEDS_MAX');
+  });
+
+  it('writes nothing without approval, and the approved line with it', async () => {
+    const { svc, repo } = setup();
+    const d = await svc.dryRun(req);
+    expect(d.needingApproval).toEqual([
+      { pieceIdI: PIECE, oldVenteHtCents: 10000, newVenteHtCents: 18000 },
+    ]);
+    await svc.commit('b1', { ...req, deltaApproval: approve(d) });
+    expect(repo.commitChunk.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({ piece_id_i: PIECE, vente_ht: 180 }),
+    ]);
+    expect(repo.setBatchStatus).toHaveBeenCalledWith('b1', 'COMMITTING', {
+      operator: expect.stringContaining('owner (message du 2027-01-02)'),
+    });
+
+    const without = setup();
+    await without.svc.dryRun(req);
+    await without.svc.commit('b1', req);
+    expect(without.repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  it('a price at 0 needs the approval too', async () => {
+    const { svc } = setup(0);
+    const d = await svc.dryRun(req);
+    expect(d.report.rows[0].rejectReason).toBe('PREVIOUS_PRICE_ZERO');
+    expect(d.needingApproval).toHaveLength(1);
+  });
+
+  it('is void when the price in base changed since the simulation', async () => {
+    const { svc, repo, current } = setup();
+    const d = await svc.dryRun(req);
+    current.venteHtCents = 9000;
+    await expect(
+      svc.commit('b1', { ...req, deltaApproval: approve(d) }),
+    ).rejects.toThrow('changed since the approved simulation');
+    expect(repo.commitChunk).not.toHaveBeenCalled();
+  });
+
+  it('is refused for another file, supplier, batch, amount or piece', async () => {
+    const { svc, repo } = setup();
+    const d = await svc.dryRun(req);
+    const ok = approve(d);
+    const line0 = ok.lines[0];
+    const tries: Array<[string, ImportRequest, typeof ok]> = [
+      ['b1', { ...req, fileRows: [{ ref: 'A1', achat: '181' }] }, ok],
+      ['b1', { ...req, supplierId: '19' }, ok],
+      ['other', req, ok],
+      ['b1', req, { ...ok, lines: [{ ...line0, newVenteHtCents: 20000 }] }],
+      ['b1', req, { ...ok, lines: [{ ...line0, pieceIdI: 43 }] }],
+      ['b1', req, { ...ok, lines: [] }],
+      ['b1', req, { ...ok, approvedBy: ' ' }],
+      ['b1', req, { ...ok, reference: '' }],
+    ];
+    for (const [batch, r, deltaApproval] of tries) {
+      await expect(
+        svc.commit(batch, { ...r, deltaApproval }),
+      ).rejects.toThrow();
+    }
+    expect(repo.commitChunk).not.toHaveBeenCalled();
   });
 });

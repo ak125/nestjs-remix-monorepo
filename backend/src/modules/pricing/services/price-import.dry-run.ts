@@ -12,6 +12,10 @@
  *   - INSERT with no marge: fall back to the L4 grid (resolveGridMargePct); if
  *     no rule matches → explicit reject (NO_MARGIN_FOR_INSERT), never a default.
  *
+ * One file, one write per piece: lines are grouped by resolved piece over the whole
+ * file. Strictly identical occurrences are written once; any divergence sends the
+ * piece to review (DIVERGENT_TARGET), whatever the order of the lines.
+ *
  * MANUAL_OVERRIDE / FROZEN rows are never modified. A tariff activates the row
  * (pri_dispo→'1'); a recovered INSERT is active from the start.
  */
@@ -33,8 +37,40 @@ export const DEFAULT_OUTLIER_PCT = 30;
 export type MarginMode = 'PRESERVE_EXISTING' | 'APPLY_GRID';
 export type Operation = 'INSERT' | 'UPDATE';
 
+/** The piece is targeted by lines that do not say the same thing: nothing is written. */
+export const DIVERGENT_TARGET = 'DIVERGENT_TARGET';
+/** The current sale price is 0: a percentage is undefined, review in euros required. */
+export const PREVIOUS_PRICE_ZERO = 'PREVIOUS_PRICE_ZERO';
+/** Reject reasons an owner approval can lift, line by line (nothing else can). */
+export const APPROVABLE_REASONS: readonly string[] = [
+  'DELTA_EXCEEDS_MAX',
+  PREVIOUS_PRICE_ZERO,
+];
+
+/**
+ * Price state read for the computation, sent back with an UPDATE: the database
+ * refuses the row if any of these values changed before the write.
+ * Raw `pieces_price` values (euros, NULL kept), not the defaults used to compute.
+ */
+export interface ExpectedPriceState {
+  achat_ht: number | string | null;
+  marge: number | string | null;
+  vente_ht: number | string | null;
+  frais_port_ht: number | string | null;
+  frais_supp_ht: number | string | null;
+  tva: number | string | null;
+}
+
+/** One price change approved by the owner: this piece, from this price, to this one. */
+export interface ApprovedDelta {
+  oldVenteHtCents: number;
+  newVenteHtCents: number;
+}
+
 export interface ImportLine {
   key: string;
+  /** Full source row, to tell a strict repetition from a divergent line. */
+  sourceSignature?: string;
   matchedBy: 'REF' | 'EAN';
   achatHtCents: number;
   margePct?: number;
@@ -59,6 +95,7 @@ export interface ExistingPriceRow {
   pricingState: string;
   qtySold12m: number;
   dispo: string;
+  expected: ExpectedPriceState;
 }
 
 /** Catalog piece with no price row (INSERT/recovery target). */
@@ -75,6 +112,11 @@ export interface DryRunRow {
   derivationUsed?: Derivation;
   marginSource?: 'existing' | 'import' | 'grid';
   appliedMargePct?: number;
+  /** Values of THIS source line: the commit writes them, it never looks a line up again. */
+  achatHtCents?: number;
+  grosHtCents?: number;
+  remisePct?: number;
+  expected?: ExpectedPriceState;
   oldVenteHtCents?: number;
   newVenteHtCents?: number;
   oldVenteTtcCents?: number;
@@ -85,6 +127,10 @@ export interface DryRunRow {
   rejected?: boolean;
   rejectReason?: string;
   skippedState?: string;
+  /** Strict repetition of a line already kept for the same piece: not written again. */
+  duplicate?: boolean;
+  /** Change above the limit, accepted because the owner approved these exact amounts. */
+  deltaApproved?: boolean;
 }
 
 export interface DryRunReport {
@@ -96,6 +142,8 @@ export interface DryRunReport {
   rejectedCount: number;
   outlierCount: number;
   skippedStateCount: number;
+  duplicateCount: number;
+  divergentCount: number;
   activatedCount: number;
   unmatchedKeys: string[];
   totalDeltaVenteHtCents: number;
@@ -114,12 +162,46 @@ export interface DryRunOptions {
    * preview's activatedCount truthful instead of always predicting activation.
    */
   activate?: boolean;
+  /** Owner-approved changes by piece id. Set by the service only, never from a request. */
+  approvedDeltas?: ReadonlyMap<number, ApprovedDelta>;
   /**
    * L4 grid resolver → the final floored/capped vente_HT (cents) for a cost, or
    * null if no rule matches. Used for APPLY_GRID and for INSERT rows lacking a
    * file marge. Returns the strategy result (floor + cap already applied).
    */
   resolveGridVenteHt?: (costCents: number) => number | null;
+}
+
+const lineSignature = (l: ImportLine): string =>
+  JSON.stringify([
+    l.key,
+    l.achatHtCents,
+    l.margePct ?? null,
+    l.grosHtCents ?? null,
+    l.remisePct ?? null,
+    l.parseError ?? null,
+    l.sourceSignature ?? null,
+  ]);
+
+/**
+ * Pieces targeted by lines that are not strictly identical, over the whole file.
+ * An unreadable line counts when its reference resolves to the piece.
+ */
+function findDivergentTargets(
+  lines: readonly ImportLine[],
+  pieceIdOf: (key: string) => number | undefined,
+): Set<number> {
+  const first = new Map<number, string>();
+  const divergent = new Set<number>();
+  for (const l of lines) {
+    const pieceId = pieceIdOf(l.key);
+    if (pieceId == null) continue;
+    const signature = lineSignature(l);
+    const known = first.get(pieceId);
+    if (known === undefined) first.set(pieceId, signature);
+    else if (known !== signature) divergent.add(pieceId);
+  }
+  return divergent;
 }
 
 export function computeDryRun(
@@ -138,10 +220,17 @@ export function computeDryRun(
   let rejectedCount = 0;
   let outlierCount = 0;
   let skippedStateCount = 0;
+  let duplicateCount = 0;
+  let divergentCount = 0;
   let activatedCount = 0;
   let totalDeltaVenteHtCents = 0;
   let estimatedRevenueDeltaCents = 0;
   const unmatchedKeys: string[] = [];
+  const divergent = findDivergentTargets(
+    lines,
+    (key) => (existingByKey.get(key) ?? catalogByKey.get(key))?.priPieceIdI,
+  );
+  const seen = new Set<number>();
 
   for (const line of lines) {
     if (line.parseError) {
@@ -182,6 +271,34 @@ export function computeDryRun(
       });
       continue;
     }
+
+    if (divergent.has(priPieceIdI)) {
+      rejectedCount++;
+      divergentCount++;
+      rows.push({
+        key: line.key,
+        priPieceIdI,
+        matched: true,
+        operation,
+        confidence: line.confidence,
+        rejected: true,
+        rejectReason: DIVERGENT_TARGET,
+      });
+      continue;
+    }
+    if (seen.has(priPieceIdI)) {
+      duplicateCount++;
+      rows.push({
+        key: line.key,
+        priPieceIdI,
+        matched: true,
+        operation,
+        confidence: line.confidence,
+        duplicate: true,
+      });
+      continue;
+    }
+    seen.add(priPieceIdI);
 
     const fraisPort = existing?.fraisPortHtCents ?? 0;
     const fraisSupp = existing?.fraisSuppHtCents ?? 0;
@@ -239,7 +356,13 @@ export function computeDryRun(
       ? newVenteHtCents - existing.venteHtCents
       : newVenteHtCents;
 
-    const violations = validatePriceChain(
+    const approved = opts.approvedDeltas?.get(priPieceIdI);
+    const deltaApproved =
+      !!existing &&
+      approved?.oldVenteHtCents === existing.venteHtCents &&
+      approved.newVenteHtCents === newVenteHtCents;
+
+    const reasons: string[] = validatePriceChain(
       {
         achatHtCents: line.achatHtCents,
         venteHtCents: newVenteHtCents,
@@ -249,8 +372,11 @@ export function computeDryRun(
         // Delta guard only applies to UPDATE (an INSERT has no prior price).
         currentVenteHtCents: existing?.venteHtCents,
       },
-      opts.invariants,
-    );
+      { ...opts.invariants, allowDeltaOverride: deltaApproved },
+    ).map((v) => v.code);
+    if (existing && existing.venteHtCents <= 0 && !deltaApproved) {
+      reasons.push(PREVIOUS_PRICE_ZERO);
+    }
 
     const outlier =
       !!existing &&
@@ -266,6 +392,11 @@ export function computeDryRun(
       derivationUsed: line.derivation,
       marginSource,
       appliedMargePct,
+      achatHtCents: line.achatHtCents,
+      grosHtCents: line.grosHtCents,
+      remisePct: line.remisePct,
+      expected: existing?.expected,
+      deltaApproved,
       oldVenteHtCents: existing?.venteHtCents,
       newVenteHtCents,
       oldVenteTtcCents: existing?.venteTtcCents,
@@ -277,10 +408,10 @@ export function computeDryRun(
 
     matchedCount++;
     if (outlier) outlierCount++;
-    if (violations.length > 0) {
+    if (reasons.length > 0) {
       rejectedCount++;
       row.rejected = true;
-      row.rejectReason = violations.map((v) => v.code).join(',');
+      row.rejectReason = reasons.join(',');
     } else {
       if (operation === 'INSERT') insertedCount++;
       else updatedCount++;
@@ -303,6 +434,8 @@ export function computeDryRun(
     rejectedCount,
     outlierCount,
     skippedStateCount,
+    duplicateCount,
+    divergentCount,
     activatedCount,
     unmatchedKeys,
     totalDeltaVenteHtCents,

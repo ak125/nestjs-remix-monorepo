@@ -1,5 +1,5 @@
 -- ============================================================================
--- Pricing Control Plane V1 — une création n'écrase jamais un prix existant
+-- Pricing Control Plane V1 — un prix n'est remplacé que s'il est celui du calcul
 -- ----------------------------------------------------------------------------
 -- POURQUOI : pricing_commit_chunk cherche la ligne par pièce (pri_piece_id_i,
 --   pri_type) et ignore p_rows.operation. Une ligne calculée comme première offre
@@ -8,15 +8,25 @@
 --   l'écriture, ou deux lignes d'un même fichier pour la même pièce. Le contrôle
 --   de variation (30 %), la marge en place et les frais n'étaient pas appliqués.
 --
--- QUOI : si la pièce a déjà un prix et que la ligne annonce 'INSERT', la ligne est
---   refusée, rien n'est écrit, et le résultat la compte dans la clé 'conflicts'
---   (ajoutée ; 'committed', 'skipped' et 'missing' inchangées). Le reste du corps
---   est celui de 20261117_pricing_commit_chunk_frs_date_from.sql.
+--   De même, un prix modifié entre le calcul et l'écriture était remplacé sans que
+--   la variation soit mesurée sur le prix réellement remplacé.
+--
+-- QUOI : une ligne est refusée, sans historique ni écriture, et comptée dans la clé
+--   'conflicts' (ajoutée ; 'committed', 'skipped' et 'missing' inchangées) quand :
+--     - elle annonce 'INSERT' et la pièce a déjà un prix ;
+--     - elle annonce 'UPDATE' et la pièce n'a pas de prix ;
+--     - son opération n'est ni 'INSERT' ni 'UPDATE' ;
+--     - elle annonce 'UPDATE' et l'état attendu (p_rows.expected : achat, marge,
+--       vente, frais de port, frais supplémentaires, TVA) est absent ou diffère de
+--       la ligne verrouillée.
+--   Le reste du corps est celui de 20261117_pricing_commit_chunk_frs_date_from.sql.
 --   Les prix MANUAL_OVERRIDE / FROZEN restent comptés dans 'skipped'.
 --
 -- SÛRETÉ : CREATE OR REPLACE à signature identique, droits et search_path
---   conservés, aucune donnée modifiée. Compatible avec le backend antérieur : il
---   envoie déjà operation et ignore la clé ajoutée. 30 s suffisent : aucune table
+--   conservés, aucune donnée modifiée. Le backend antérieur n'envoie pas
+--   'expected' : ses mises à jour sont refusées, pas écrites sans contrôle. Le
+--   nouveau backend s'arrête si la fonction ne renvoie pas 'conflicts' (migration
+--   absente ou annulée). 30 s suffisent : aucune table
 --   n'est lue ni verrouillée.
 --
 -- PRÉPARÉE, NON APPLIQUÉE. Zone prix : accord de Marwane requis.
@@ -48,6 +58,7 @@ DECLARE
   v_pri_ref    TEXT;
   v_frs        TEXT;
   v_date_from  TEXT;
+  v_expected   JSONB;
 BEGIN
   -- Serialize concurrent chunk writes for the same supplier (released at tx end).
   PERFORM pg_advisory_xact_lock(hashtext(coalesce(p_supplier, 'pricing')));
@@ -73,10 +84,19 @@ BEGIN
         CONTINUE;
       END IF;
 
-      -- Annoncée comme création alors que la pièce a déjà un prix : le contrôle de
-      -- variation, la marge en place et les frais n'ont pas été appliqués au calcul.
-      -- La ligne est refusée et comptée, rien n'est écrit.
-      IF v_row->>'operation' = 'INSERT' THEN
+      -- Le contrôle de variation, la marge et les frais ne valent que pour le prix
+      -- lu au calcul. Création annoncée, état attendu absent ou prix changé depuis :
+      -- la ligne est refusée et comptée, rien n'est écrit.
+      v_expected := v_row->'expected';
+      IF v_row->>'operation' IS DISTINCT FROM 'UPDATE'
+        OR jsonb_typeof(v_expected) IS DISTINCT FROM 'object'
+        OR (v_expected->>'achat_ht')::NUMERIC      IS DISTINCT FROM v_existing.pri_achat_ht_n
+        OR (v_expected->>'marge')::NUMERIC         IS DISTINCT FROM v_existing.pri_marge_n
+        OR (v_expected->>'vente_ht')::NUMERIC      IS DISTINCT FROM v_existing.pri_vente_ht_n
+        OR (v_expected->>'frais_port_ht')::NUMERIC IS DISTINCT FROM v_existing.pri_frais_port_ht_n
+        OR (v_expected->>'frais_supp_ht')::NUMERIC IS DISTINCT FROM v_existing.pri_frais_supp_ht_n
+        OR (v_expected->>'tva')::NUMERIC           IS DISTINCT FROM v_existing.pri_tva_n
+      THEN
         v_conflicts := v_conflicts + 1;
         CONTINUE;
       END IF;
@@ -120,6 +140,13 @@ BEGIN
       WHERE pri_piece_id_i = v_existing.pri_piece_id_i
         AND pri_type = v_existing.pri_type;
     ELSE
+      -- Mise à jour annoncée alors que le prix a disparu, ou opération inconnue :
+      -- refusée et comptée, jamais transformée en création.
+      IF v_row->>'operation' IS DISTINCT FROM 'INSERT' THEN
+        v_conflicts := v_conflicts + 1;
+        CONTINUE;
+      END IF;
+
       -- INSERT (recovery): the catalog piece exists but lost its price row.
       -- ACTIVATE → '1' (sellable) ; PENDING → '0' (non-sellable) + reason.
       v_new_dispo := CASE WHEN p_activate THEN '1' ELSE '0' END;
@@ -175,4 +202,4 @@ END;
 $$;
 
 COMMENT ON FUNCTION pricing_commit_chunk(uuid, uuid, text, text, jsonb, boolean) IS
-  'Pricing Control Plane V1 atomic chunk commit. p_activate=false (default) = PENDING (cost only: INSERT pri_dispo=0 + pending_stock_check, UPDATE preserves dispo); p_activate=true = activate (pri_dispo=1). INSERT persists pri_ref = COALESCE(payload ref, pieces.piece_ref). Writes pri_frs = payload frs and pri_date_from = payload date_from on committed rows only (kept when absent), traced in pieces_price_history old/new_frs and old/new_date_from (20261117). A row sent as INSERT whose piece already has a price is refused and counted in conflicts (20270102).';
+  'Pricing Control Plane V1 atomic chunk commit. p_activate=false (default) = PENDING (cost only: INSERT pri_dispo=0 + pending_stock_check, UPDATE preserves dispo); p_activate=true = activate (pri_dispo=1). INSERT persists pri_ref = COALESCE(payload ref, pieces.piece_ref). Writes pri_frs = payload frs and pri_date_from = payload date_from on committed rows only (kept when absent), traced in pieces_price_history old/new_frs and old/new_date_from (20261117). A row whose operation does not match the locked price row, or whose expected price state differs from it, is refused and counted in conflicts (20270102).';

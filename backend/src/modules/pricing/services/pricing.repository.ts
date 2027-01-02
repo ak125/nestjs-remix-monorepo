@@ -9,7 +9,11 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { DISPOS_VENDABLES, ETAT_TARIF_GELE } from '@database/services/vendable';
 import { eurToCents } from './pricing-formula.service';
 import { normalizeSupplierReference } from '../utils/normalize-supplier-reference';
-import type { CatalogPiece, ExistingPriceRow } from './price-import.dry-run';
+import type {
+  CatalogPiece,
+  ExistingPriceRow,
+  ExpectedPriceState,
+} from './price-import.dry-run';
 import type { SupplierPriceProfile } from './supplier-profile.service';
 import type { PricingRule } from './pricing-strategy.service';
 import type { CostBucketAggregate } from './pricing-simulation.core';
@@ -52,6 +56,14 @@ function toExistingPriceRow(r: ExistingPriceRecord): ExistingPriceRow {
     pricingState: r.pricing_state ?? 'ACTIVE',
     qtySold12m: 0, // populated from catalog_pricing_baseline once built
     dispo: (r.pri_dispo ?? '0').toString(),
+    expected: {
+      achat_ht: r.pri_achat_ht_n,
+      marge: r.pri_marge_n,
+      vente_ht: r.pri_vente_ht_n,
+      frais_port_ht: r.pri_frais_port_ht_n,
+      frais_supp_ht: r.pri_frais_supp_ht_n,
+      tva: r.pri_tva_n,
+    },
   };
 }
 
@@ -119,6 +131,8 @@ export interface BatchSummary {
   supplierId: string | null;
   operation: string | null;
   failedRows: number | null;
+  sourceFileHash: string | null;
+  checksum: string | null;
 }
 
 export interface CommitRowPayload {
@@ -143,6 +157,8 @@ export interface CommitRowPayload {
    * committed row only.
    */
   date_from: string;
+  /** UPDATE only: price state used for the computation, checked under lock. */
+  expected?: ExpectedPriceState;
 }
 
 /** Row counts returned by `pricing_commit_chunk`. */
@@ -151,7 +167,10 @@ export interface CommitChunkResult {
   /** MANUAL_OVERRIDE / FROZEN rows left untouched. */
   skipped: number;
   missing: number;
-  /** Rows sent as INSERT whose piece already had a price: refused, not written. */
+  /**
+   * Rows refused, not written: creation on a piece already priced, update on a
+   * piece without a price, or price changed since the computation.
+   */
   conflicts: number;
 }
 
@@ -409,6 +428,22 @@ export class PricingRepository extends SupabaseBaseService {
     return out;
   }
 
+  /**
+   * Refuses to go further when the deployed `pricing_commit_chunk` does not check
+   * the rows it receives (migration 20270102_pricing_commit_chunk_refus_creation
+   * missing or rolled back). The call carries no row: nothing is written.
+   */
+  async assertCommitChecksDeployed(supplier: string): Promise<void> {
+    const nil = '00000000-0000-0000-0000-000000000000';
+    await this.commitChunk({
+      batchId: nil,
+      chunkId: nil,
+      supplier,
+      operator: null,
+      rows: [],
+    });
+  }
+
   /** Atomic per-chunk commit via the server-side function. */
   async commitChunk(input: {
     batchId: string;
@@ -428,11 +463,13 @@ export class PricingRepository extends SupabaseBaseService {
       p_activate: input.activate ?? false,
     });
     if (error) throw error;
-    const res = data as Omit<CommitChunkResult, 'conflicts'> & {
-      conflicts?: number;
-    };
-    // Key absent while migration 20270102_pricing_commit_chunk_refus_creation is pending.
-    return { ...res, conflicts: res.conflicts ?? 0 };
+    const res = data as CommitChunkResult | null;
+    if (typeof res?.conflicts !== 'number') {
+      throw new Error(
+        'pricing_commit_chunk does not report refused rows: migration 20270102_pricing_commit_chunk_refus_creation is not applied, price import stopped',
+      );
+    }
+    return res;
   }
 
   /**
@@ -650,7 +687,9 @@ export class PricingRepository extends SupabaseBaseService {
   async getBatchSummary(batchId: string): Promise<BatchSummary | null> {
     const { data, error } = await this.supabase
       .from('price_import_batches')
-      .select('batch_id, status, supplier_id, operation, failed_rows')
+      .select(
+        'batch_id, status, supplier_id, operation, failed_rows, source_file_hash, checksum',
+      )
       .eq('batch_id', batchId)
       .maybeSingle();
     if (error) throw error;
@@ -662,6 +701,8 @@ export class PricingRepository extends SupabaseBaseService {
       supplierId: (r.supplier_id as string | null) ?? null,
       operation: (r.operation as string | null) ?? null,
       failedRows: r.failed_rows == null ? null : Number(r.failed_rows),
+      sourceFileHash: (r.source_file_hash as string | null) ?? null,
+      checksum: (r.checksum as string | null) ?? null,
     };
   }
 

@@ -7,9 +7,9 @@
  *
  * Threshold note (CORRECTION calibrated on legacy reality): the legacy markup
  * reaches ~500% on cheap parts, so MAX_MARGE must be ≥ ~600% or the calibrated
- * no-op seed would trip its own invariants. DELTA_MAX applies to imports; a
- * deliberate grid shift passes via explicit override (`allowDeltaOverride`),
- * never blocked silently.
+ * no-op seed would trip its own invariants. DELTA_MAX applies to imports. The
+ * import service refuses any request option that loosens a guard: it sets
+ * `allowDeltaOverride` itself, only on a line the owner approved (`deltaApproval`).
  *
  * Pure functions, zero I/O.
  */

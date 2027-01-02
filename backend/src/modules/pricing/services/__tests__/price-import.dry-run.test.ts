@@ -18,6 +18,14 @@ const existing = (over: Partial<ExistingPriceRow> = {}): ExistingPriceRow => ({
   pricingState: 'ACTIVE',
   qtySold12m: 10,
   dispo: '1',
+  expected: {
+    achat_ht: 12.15,
+    marge: 54.6,
+    vente_ht: 18.78,
+    frais_port_ht: 1.34,
+    frais_supp_ht: 0,
+    tva: 0.2,
+  },
   ...over,
 });
 
@@ -163,5 +171,92 @@ describe('computeDryRun — INSERT / recovery path', () => {
     );
     expect(r.rows[0].operation).toBe('UPDATE');
     expect(r.insertedCount).toBe(0);
+  });
+});
+
+describe('computeDryRun — one file, one write per piece', () => {
+  const base = existing({
+    margePct: 0,
+    achatHtCents: 10000,
+    venteHtCents: 10000,
+  });
+  const at = (
+    key: string,
+    achatHtCents: number,
+    over: Partial<ImportLine> = {},
+  ) => line({ key, achatHtCents, ...over });
+  const run = (lines: ImportLine[], row = base) =>
+    computeDryRun(
+      lines,
+      new Map([
+        ['A', row],
+        ['B', row],
+      ]),
+      EMPTY_CATALOG,
+    );
+
+  it('30 % passes, just above is rejected', () => {
+    expect(run([at('A', 13000)]).updatedCount).toBe(1);
+    expect(run([at('A', 13001)]).rows[0].rejectReason).toBe(
+      'DELTA_EXCEEDS_MAX',
+    );
+  });
+
+  it.each([
+    ['two references', at('A', 7500), at('B', 12500)],
+    ['one reference, one line over the limit', at('A', 9500), at('A', 18000)],
+    ['same price under two references', at('A', 9500), at('B', 9500)],
+    [
+      'another column differs',
+      at('A', 9500, { sourceSignature: 'x' }),
+      at('A', 9500, { sourceSignature: 'y' }),
+    ],
+    [
+      'one line unreadable',
+      at('A', 9500),
+      at('A', 0, { parseError: 'bad price' }),
+    ],
+  ])('sends the piece to review in both orders: %s', (_, l1, l2) => {
+    for (const lines of [
+      [l1, l2],
+      [l2, l1],
+    ]) {
+      const r = run(lines);
+      expect(r.updatedCount).toBe(0);
+      expect(r.rows.every((x) => x.rejected)).toBe(true);
+      expect(r.rows.some((x) => x.rejectReason === 'DIVERGENT_TARGET')).toBe(
+        true,
+      );
+    }
+  });
+
+  it('keeps a strict repetition in the report and simulates it once', () => {
+    const r = run([at('A', 9500), at('A', 9500)]);
+    expect(r).toMatchObject({
+      updatedCount: 1,
+      duplicateCount: 1,
+      matchedCount: 1,
+    });
+    expect(r.rows).toHaveLength(2);
+  });
+
+  it('carries the purchase price of the validated line', () => {
+    expect(run([at('A', 9500)]).rows[0]).toMatchObject({
+      achatHtCents: 9500,
+      newVenteHtCents: 9500,
+      expected: base.expected,
+    });
+  });
+
+  it('applies to first offers too', () => {
+    const r = computeDryRun(
+      [at('C', 1000, { margePct: 50 }), at('D', 2000, { margePct: 50 })],
+      new Map(),
+      new Map([
+        ['C', { priPieceIdI: 9 }],
+        ['D', { priPieceIdI: 9 }],
+      ]),
+    );
+    expect(r).toMatchObject({ insertedCount: 0, divergentCount: 2 });
   });
 });

@@ -90,6 +90,7 @@ describe('PricingRepository — existing prices', () => {
       priPieceIdI: 2500,
       achatHtCents: 1000,
       venteHtCents: 1500,
+      expected: { achat_ht: '10.00', marge: 50, vente_ht: '15.00' },
     });
   });
 
@@ -145,9 +146,11 @@ describe('PricingRepository.commitChunk', () => {
     await expect(withRpc(res).commitChunk(input)).resolves.toEqual(res);
   });
 
-  it('reads 0 while the function does not return the key', async () => {
-    await expect(
-      withRpc({ committed: 1, skipped: 0, missing: 0 }).commitChunk(input),
-    ).resolves.toMatchObject({ conflicts: 0 });
+  it('stops when the deployed function does not report refused rows', async () => {
+    const old = withRpc({ committed: 0, skipped: 0, missing: 0 });
+    await expect(old.assertCommitChecksDeployed('71')).rejects.toThrow(
+      'is not applied',
+    );
+    await expect(old.commitChunk(input)).rejects.toThrow('is not applied');
   });
 });

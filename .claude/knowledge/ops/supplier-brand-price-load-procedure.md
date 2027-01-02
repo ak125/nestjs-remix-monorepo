@@ -406,16 +406,28 @@ de type de prix 0. Dans le feed préparé à partir des lignes acceptées, conse
 toutes les lignes source strictement identiques dans le bilan et simuler une seule
 ligne. Les clés rejetées par le parseur Golda restent en revue (§1bis). Pour des prix, quantités,
 conditionnements ou identités divergents, laisser la référence en revue jusqu’à
-résolution. L’ordre du fichier ne décide pas quelle offre retenir.
+résolution. L’ordre du fichier ne décide pas quelle offre retenir. L’import applique
+cette règle sur le fichier entier : une répétition strictement identique est gardée
+au rapport (`duplicate`) et écrite une seule fois ; toute autre ligne visant la même
+pièce met la pièce en revue (`DIVERGENT_TARGET`), sans écriture, même si l’écart porte
+sur la référence, une autre colonne ou une ligne illisible.
 
 ## 4 — Revue + correction
 Sur un ancien prix de vente HT positif, `outlierPct` sert au signalement
 (`outlier`) et `invariants.deltaMaxPct` au rejet (`DELTA_EXCEEDS_MAX`). Les deux
 seuils valent 30 % par défaut et se déclenchent strictement au-delà, à la hausse
 comme à la baisse. Le signalement seul n’écarte pas la ligne du commit.
-`allowDeltaOverride` lève uniquement le rejet de variation. L’accord de Marwane
-reste requis au-delà de 30 % (§7). Sur une offre existante à ancien prix nul,
-le pourcentage est indéfini. Comparer alors prix et marge en euros. Pour un `FIX_FEED`,
+Aucune option de la requête ne peut assouplir un garde-fou (`allowDeltaOverride`,
+`deltaMaxPct` au-dessus de 30, `maxMargePct` au-dessus de 600, `tvaWhitelist`) : elle
+est refusée. L’accord de Marwane reste requis au-delà de 30 % (§7). La simulation
+rend les lignes concernées (`needingApproval`) et son empreinte
+(`projectionChecksum`). Après cet accord, et pour les seules lignes qu’il couvre, les
+recopier au commit dans `deltaApproval` `{ approvedBy, reference, projectionChecksum,
+lines }` ; `reference` dit où l’accord se lit. Le service vérifie le lot, le fichier,
+l’empreinte, la pièce et les deux montants, et inscrit l’accord sur le lot. Il ne
+peut pas vérifier que Marwane l’a réellement donné : l’opérateur en répond.
+Sur une offre existante à ancien prix nul, le pourcentage est indéfini : la ligne est
+rejetée (`PREVIOUS_PRICE_ZERO`) jusqu’au même accord. Comparer alors prix et marge en euros. Pour un `FIX_FEED`,
 confirmer l’identité selon le §2 et le net exact. Corriger les lignes vérifiées ou
 écarter les lignes à reprendre, puis simuler
 à nouveau la sélection exacte avant de la faire approuver.
@@ -445,9 +457,10 @@ recherche d’une première offre dans le catalogue de marque utilise la référ
 normalisée. Faire qualifier l’identité avant de classer la pièce hors catalogue.
 Une pièce trouvée seulement par sa référence au catalogue mais déjà dotée d’un
 prix est traitée en UPDATE, avec tous les contrôles. Après le commit, `conflicts`
-compte les créations refusées parce que la pièce avait déjà un prix (migration
-`20270102_pricing_commit_chunk_refus_creation.sql`, zéro tant qu’elle n’est pas
-appliquée). S’il est positif, refaire une simulation avant de reprendre ces lignes.
+compte les lignes refusées sous verrou, sans historique ni écriture : création sur
+une pièce déjà tarifée, mise à jour sans prix en place, ou prix changé depuis le
+calcul. Sans la migration `20270102_pricing_commit_chunk_refus_creation.sql`, le
+commit s’arrête avant toute écriture. S’il est positif, refaire une simulation avant de reprendre ces lignes.
 À l’activation, `missing` compte une ligne de prix introuvable par marque et
 `pri_ref` ou dont l’identifiant pièce manque. Le résolveur garde une ligne par
 référence même si plusieurs types de prix ou pièces correspondent. Vérifier que
@@ -598,8 +611,8 @@ l’environnement, les écarts et les identifiants nécessaires au retour arriè
    - marge proposée = prix proposé HT − ce même coût.
 
    Les lignes du `DryRunReport` exposent les ventes HT avant/après, le taux
-   appliqué et sa source lorsque la vente a été calculée. L’achat dérivé et la
-   remise ne figurent pas dans ces lignes. Les rapprocher des entrées du profil
+   appliqué, sa source, l’achat dérivé et la remise lorsque la vente a été calculée.
+   Les rapprocher des entrées du profil
    et du justificatif fournisseur pour consigner les deux marges en euros. Signaler immédiatement à Marwane toute marge
    actuelle négative, même si la correction attend la validation des 30 %. Indiquer
    la référence, le fournisseur et la perte par unité. Bloquer tout prix proposé
