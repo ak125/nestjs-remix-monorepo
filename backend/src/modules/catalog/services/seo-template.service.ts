@@ -243,7 +243,9 @@ export class SeoTemplateService {
     const startTime = Date.now();
     // Le modifieur mot-clé fait partie de la clé : sinon une valeur null
     // transitoire (erreur lookup) resterait figée 24h dans le résultat caché.
-    const cacheKey = `seo:processed:${context.pg_id}:${context.type_id}:${context.gamme_keyword_modifier ?? ''}`;
+    // Le prix « dès » aussi : la description l'affiche, et garderait sinon 24h
+    // un prix que la page n'annonce plus.
+    const cacheKey = `seo:processed:${context.pg_id}:${context.type_id}:${context.gamme_keyword_modifier ?? ''}:${context.min_price ?? ''}`;
 
     try {
       // 1. Tentative lecture cache Redis
