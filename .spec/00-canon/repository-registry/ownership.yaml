@@ -6047,6 +6047,72 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Direction (pompe 12, crémaillère 286, colonne 1211) et rodage des plaquettes (fiche 145), 2 janv. 2027
+  - glob: backend/supabase/migrations/20270102_seo_r1_colonne_de_direction_texte_corrige_mandat_qy*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_cremailliere_de_direction_texte_corrige_mandat_qx*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_colonne_de_direction_mandat_qy*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_cremailliere_de_direction_mandat_qx*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_google_pompe_de_direction_assistee_mandat_qw*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r1_pompe_de_direction_assistee_texte_corrige_mandat_qw*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_colonne_de_direction_texte_corrige_mandat_qy*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_cremailliere_de_direction_texte_corrige_mandat_qx*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_colonne_de_direction_mandat_qy*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_cremailliere_de_direction_mandat_qx*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_google_pompe_de_direction_assistee_mandat_qw*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_r3_pompe_de_direction_assistee_texte_corrige_mandat_qw*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20270102_seo_reference_plaquette_de_frein_rodage_urgence*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
